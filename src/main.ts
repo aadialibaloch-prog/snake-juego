@@ -214,6 +214,7 @@ if (app) {
         cosmeticsStore.setSelected(selectedCosmetics);
         audio.setPack(selectedCosmetics.sound as SoundPack);
         audio.play('click');
+        analytics.track({ name: 'cosmetic_change', category: 'customize' });
         renderer.setOptions({ cosmetics: selectedCosmetics });
         renderer.resize(window.innerWidth, state, window.innerHeight);
         renderer.render(state, 0, performance.now());
@@ -371,6 +372,7 @@ if (app) {
         });
         if (settings.showMissions && newAchievements.length > 0) {
           cards.showToast(`🏆 Logro: ${newAchievements[0]!.label}`);
+          analytics.track({ name: 'unlock', id: newAchievements[0]!.id });
         }
         audio.play(isNewRecord || ev.type === 'won' ? 'newRecord' : 'gameOver', { xNorm });
         vibrate([40, 30, 60]);

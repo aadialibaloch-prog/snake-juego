@@ -2,7 +2,9 @@ const CACHE_VERSION = 'sj-v1';
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',
+  '/icons/favicon.svg',
   '/como-jugar/',
+  '/trucos/',
   '/privacidad/',
   '/cookies/',
   '/aviso-legal/',

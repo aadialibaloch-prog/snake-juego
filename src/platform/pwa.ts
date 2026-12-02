@@ -7,7 +7,7 @@ export interface PwaOptions {
   swPath?: string;
 }
 
-export function isFirstSession(backend?: StorageLike | null): boolean {
+export function incrementSessionCount(backend?: StorageLike | null): number {
   let resolved: StorageLike | null = null;
   if (backend !== undefined) {
     resolved = backend;
@@ -19,18 +19,22 @@ export function isFirstSession(backend?: StorageLike | null): boolean {
     }
   }
   if (!resolved) {
-    return true;
+    return 1;
   }
   try {
-    const visited = resolved.getItem(VISITED_KEY);
-    if (visited === '1') {
-      return false;
-    }
-    resolved.setItem(VISITED_KEY, '1');
-    return true;
+    const raw = resolved.getItem(VISITED_KEY);
+    const prev = raw ? Math.max(0, Number.parseInt(raw, 10) || 0) : 0;
+    const next = prev + 1;
+    resolved.setItem(VISITED_KEY, String(next));
+    return next;
   } catch {
-    return true;
+    return 1;
   }
+}
+
+export function shouldAllowInstallPrompt(sessionCount: number): boolean {
+  // RET-09: offer install on 3rd+ session, never on 1st session
+  return sessionCount >= 3;
 }
 
 export function initPwa(options: PwaOptions = {}): void {
@@ -38,11 +42,10 @@ export function initPwa(options: PwaOptions = {}): void {
     return;
   }
 
-  const firstSession = isFirstSession(options.storage);
+  const sessionCount = incrementSessionCount(options.storage);
 
-  // FR-102: suppress automatic install prompt in the first session
   window.addEventListener('beforeinstallprompt', (e) => {
-    if (firstSession) {
+    if (!shouldAllowInstallPrompt(sessionCount)) {
       e.preventDefault();
     }
   });

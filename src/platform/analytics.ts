@@ -11,6 +11,9 @@ export type AnalyticsEvent =
   | { readonly name: 'restart' }
   | { readonly name: 'mute_toggle'; readonly sound: boolean }
   | { readonly name: 'settings_change'; readonly setting: string }
+  | { readonly name: 'cosmetic_change'; readonly category: string }
+  | { readonly name: 'unlock'; readonly id: string }
+  | { readonly name: 'mission_complete'; readonly id: string }
   | { readonly name: 'share' };
 
 export interface AnalyticsAdapter {

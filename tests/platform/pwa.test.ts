@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { SITE_URL } from '../../src/platform/config';
-import { isFirstSession, VISITED_KEY } from '../../src/platform/pwa';
+import { BRAND_NAME, SITE_URL } from '../../src/platform/config';
+import {
+  incrementSessionCount,
+  shouldAllowInstallPrompt,
+  VISITED_KEY,
+} from '../../src/platform/pwa';
 import { type StorageLike } from '../../src/platform/storage';
 
 describe('pwa and config', () => {
-  it('detects first session vs returning session via storage', () => {
+  it('offers install prompt only on 3rd+ session (RET-09)', () => {
     const map = new Map<string, string>();
     const storage: StorageLike = {
       getItem: (k) => map.get(k) ?? null,
@@ -13,16 +17,28 @@ describe('pwa and config', () => {
       },
     };
 
-    expect(isFirstSession(storage)).toBe(true);
-    expect(map.get(VISITED_KEY)).toBe('1');
-    expect(isFirstSession(storage)).toBe(false);
+    const s1 = incrementSessionCount(storage);
+    expect(s1).toBe(1);
+    expect(shouldAllowInstallPrompt(s1)).toBe(false);
+
+    const s2 = incrementSessionCount(storage);
+    expect(s2).toBe(2);
+    expect(shouldAllowInstallPrompt(s2)).toBe(false);
+
+    const s3 = incrementSessionCount(storage);
+    expect(s3).toBe(3);
+    expect(shouldAllowInstallPrompt(s3)).toBe(true);
+    expect(map.get(VISITED_KEY)).toBe('3');
   });
 
-  it('treats unavailable storage as first session without throwing', () => {
-    expect(isFirstSession(null)).toBe(true);
+  it('defaults to session 1 when storage is unavailable', () => {
+    expect(incrementSessionCount(null)).toBe(1);
+    expect(shouldAllowInstallPrompt(1)).toBe(false);
   });
 
-  it('reads SITE_URL from environment config without hard-coding a domain', () => {
+  it('reads BRAND_NAME and SITE_URL from config without hard-coding', () => {
+    expect(typeof BRAND_NAME).toBe('string');
+    expect(BRAND_NAME.length).toBeGreaterThan(0);
     expect(typeof SITE_URL).toBe('string');
   });
 });
