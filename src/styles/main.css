@@ -460,6 +460,150 @@ body {
   animation: none;
 }
 
+.play-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.ad-rail {
+  display: none;
+}
+
+.ad-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: var(--surface-muted);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ad-label {
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+}
+
+.ad-300x250 {
+  width: 300px;
+  min-height: 270px;
+}
+
+.ad-300x600 {
+  width: 300px;
+  min-height: 620px;
+}
+
+.ad-728x90 {
+  width: 728px;
+  max-width: 100%;
+  min-height: 110px;
+  margin-top: 20px;
+}
+
+.ad-320x100 {
+  width: 320px;
+  max-width: 100%;
+  min-height: 120px;
+  margin: 24px auto 0;
+}
+
+.ad-desktop-only {
+  display: none;
+}
+
+.ad-mobile-only {
+  display: flex;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+@media (min-width: 1024px) {
+  .play-layout {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .ad-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .ad-desktop-only {
+    display: flex;
+  }
+
+  .ad-mobile-only {
+    display: none;
+  }
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+.footer-links a {
+  color: var(--text-muted);
+  text-decoration: underline;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.consent-banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  max-height: 25vh;
+  background: var(--surface);
+  border-top: 2px solid var(--border);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.consent-text {
+  margin: 0;
+  font-size: 0.8125rem;
+  flex: 1 1 260px;
+}
+
+.consent-text a {
+  color: var(--accent);
+}
+
+.consent-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.consent-accept {
+  min-width: 110px;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  border-radius: 10px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .overlay-card,
   .icon-btn,

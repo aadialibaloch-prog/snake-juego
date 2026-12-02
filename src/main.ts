@@ -11,6 +11,9 @@ import {
   stepTick,
 } from './game/state';
 import { type Direction, type GameEvent } from './game/types';
+import { createAdManager } from './platform/ads';
+import { createAnalyticsManager } from './platform/analytics';
+import { createConsentManager } from './platform/consent';
 import { formatNumber, getStrings } from './platform/i18n';
 import { createStorageManager } from './platform/storage';
 import { createRenderer } from './render/renderer';
@@ -61,6 +64,32 @@ if (app) {
   renderer.resize(window.innerWidth, state);
   const audio = createAudioSynth(!settings.sound);
 
+  const consent = createConsentManager();
+  const ads = createAdManager();
+  const analytics = createAnalyticsManager();
+
+  const applyConsent = (granted: boolean): void => {
+    ads.setConsentGranted(granted);
+    analytics.setConsentGranted(granted);
+  };
+  applyConsent(consent.getState() === 'granted');
+  consent.onChange((next) => applyConsent(next === 'granted'));
+  consent.mountBanner(document.body);
+
+  ads.registerSlot('ad-rail-top', [[300, 250]], true);
+  ads.registerSlot('ad-rail-tall', [[300, 600]], true);
+  ads.registerSlot('ad-bottom-desktop', [[728, 90]], false);
+  ads.registerSlot(
+    'ad-mobile-top',
+    [
+      [320, 100],
+      [300, 250],
+    ],
+    true,
+  );
+  ads.registerSlot('ad-mobile-mid', [[300, 250]], false);
+  ads.load();
+
   let hasPlayedOnce = false;
   let isNewRecord = false;
   let bestScore = storage.getBestScore(state.mode, state.difficulty);
@@ -72,6 +101,7 @@ if (app) {
       storage.saveSettings(settings);
       hud.setSound(settings.sound);
       audio.setMuted(!settings.sound);
+      analytics.track({ name: 'mute_toggle', sound: settings.sound });
       if (settings.sound) {
         audio.play('click');
       }
@@ -118,6 +148,7 @@ if (app) {
         bestScore = storage.getBestScore(state.mode, state.difficulty);
         hud.updateScore(state.score, bestScore);
       }
+      analytics.track({ name: 'settings_change', setting: 'updated' });
     },
     onClose(): void {
       renderer.render(state, 0, performance.now());
@@ -138,6 +169,7 @@ if (app) {
       if (typeof navigator.share === 'function') {
         try {
           await navigator.share(shareData);
+          analytics.track({ name: 'share' });
           return;
         } catch {
           // Fallback to clipboard if share was cancelled or unsupported
@@ -147,6 +179,7 @@ if (app) {
         try {
           await navigator.clipboard.writeText(window.location.href);
           cards.setShareFeedback(true);
+          analytics.track({ name: 'share' });
         } catch {
           // Ignore clipboard errors
         }
@@ -228,6 +261,13 @@ if (app) {
         cards.showState(state.status, state.score, bestScore, isNewRecord, false);
         const prefix = ev.type === 'won' ? s.won : s.score;
         announcer.announce(`${prefix}: ${formatNumber(state.score)}`);
+        analytics.track({
+          name: 'game_over',
+          score: state.score,
+          mode: state.mode,
+          difficulty: state.difficulty,
+        });
+        ads.refreshIfAllowed(state.status);
       }
     }
   }
@@ -237,6 +277,8 @@ if (app) {
       return;
     }
     audio.unlock();
+    ads.markInteractive();
+    analytics.track({ name: 'game_start' });
     hasPlayedOnce = true;
     isNewRecord = false;
     const events = startGame(state, initialDir);
@@ -253,6 +295,7 @@ if (app) {
       hud.setPaused(true, true);
       cards.showState(state.status, state.score, bestScore, false, false);
       renderer.render(state, 0, performance.now());
+      ads.refreshIfAllowed(state.status);
     }
   }
 
@@ -268,6 +311,7 @@ if (app) {
 
   function handleRestart(): void {
     isNewRecord = false;
+    analytics.track({ name: 'restart' });
     bestScore = storage.getBestScore(settings.wallMode, settings.difficulty);
     const events = restartGame(state, {
       mode: settings.wallMode,

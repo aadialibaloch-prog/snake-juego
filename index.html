@@ -19,10 +19,36 @@
     </header>
     <main class="site-main">
       <h1 class="page-title">Juego de Snake Online Gratis</h1>
-      <div id="app"></div>
+      <div class="play-layout">
+        <div id="app"></div>
+        <aside class="ad-rail" aria-label="Publicidad">
+          <div class="ad-slot ad-300x250" id="ad-rail-top" aria-label="Publicidad">
+            <span class="ad-label">Publicidad</span>
+          </div>
+          <div class="ad-slot ad-300x600" id="ad-rail-tall" aria-label="Publicidad">
+            <span class="ad-label">Publicidad</span>
+          </div>
+        </aside>
+      </div>
+      <div class="ad-slot ad-728x90 ad-desktop-only" id="ad-bottom-desktop" aria-label="Publicidad">
+        <span class="ad-label">Publicidad</span>
+      </div>
+      <div class="ad-slot ad-320x100 ad-mobile-only" id="ad-mobile-top" aria-label="Publicidad">
+        <span class="ad-label">Publicidad</span>
+      </div>
+      <section id="seo-content" class="seo-content"></section>
+      <div class="ad-slot ad-300x250 ad-mobile-only" id="ad-mobile-mid" aria-label="Publicidad">
+        <span class="ad-label">Publicidad</span>
+      </div>
     </main>
     <footer class="site-footer">
-      <nav aria-label="Enlaces legales"></nav>
+      <nav class="footer-links" aria-label="Enlaces legales">
+        <a href="/como-jugar/">Cómo jugar</a>
+        <a href="/privacidad/">Política de privacidad</a>
+        <a href="/cookies/">Política de cookies</a>
+        <a href="/aviso-legal/">Aviso legal</a>
+        <a href="/contacto/">Contacto</a>
+      </nav>
     </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
