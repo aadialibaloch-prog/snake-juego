@@ -1,3 +1,4 @@
+import { type SelectedCosmetics, DEFAULT_COSMETICS } from '../cosmetics/catalog';
 import { type Cell, type Direction, type GameState, type WallMode } from '../game/types';
 import { type ThemePalette } from './themes';
 
@@ -203,6 +204,7 @@ export function drawSnake(
   nowMs: number,
   palette: ThemePalette,
   tier: 0 | 1 | 2,
+  cosmetics: SelectedCosmetics = DEFAULT_COSMETICS,
 ): void {
   const isDead = state.status === 'GAME_OVER';
   const points = buildSnakePoints(
@@ -347,8 +349,43 @@ export function drawSnake(
     ctx.stroke();
   }
 
-  // Head shape
+  // Head shape + optional ears/horns (gatito, conejo, rana, dragon, alien)
   ctx.fillStyle = isDeathFlash ? '#FFFFFF' : isDead ? palette.snakeDead : palette.snakeHead;
+  if (!isDead && (cosmetics.head === 'gatito' || cosmetics.head === 'dragon')) {
+    for (const side of [-1, 1] as const) {
+      ctx.beginPath();
+      ctx.moveTo(-headRadius * 0.1, side * headRadius * 0.55);
+      ctx.lineTo(-headRadius * 0.55, side * headRadius * 1.15);
+      ctx.lineTo(headRadius * 0.3, side * headRadius * 0.85);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (!isDead && cosmetics.head === 'conejo') {
+    for (const side of [-1, 1] as const) {
+      ctx.beginPath();
+      ctx.ellipse(
+        -headRadius * 0.25,
+        side * headRadius * 0.95,
+        headRadius * 0.45,
+        headRadius * 0.2,
+        side * 0.3,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+  } else if (!isDead && cosmetics.head === 'alien') {
+    ctx.strokeStyle = palette.snakeHead;
+    ctx.lineWidth = Math.max(2, cellSize * 0.08);
+    ctx.beginPath();
+    ctx.moveTo(-headRadius * 0.2, 0);
+    ctx.lineTo(-headRadius * 1.15, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-headRadius * 1.2, 0, cellSize * 0.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   ctx.beginPath();
   ctx.arc(0, 0, headRadius, 0, Math.PI * 2);
   ctx.fill();
@@ -357,6 +394,60 @@ export function drawSnake(
     ctx.strokeStyle = '#FFD23F';
     ctx.lineWidth = Math.max(2, cellSize * 0.07);
     ctx.stroke();
+  }
+
+  // Accessories (gafas, corona, gorro, lazo, bigote)
+  if (!isDead && cosmetics.accessory === 'corona') {
+    ctx.fillStyle = '#FFC93C';
+    ctx.beginPath();
+    ctx.moveTo(-headRadius * 0.45, -headRadius * 0.55);
+    ctx.lineTo(-headRadius * 0.85, -headRadius * 0.3);
+    ctx.lineTo(-headRadius * 0.65, 0);
+    ctx.lineTo(-headRadius * 0.85, headRadius * 0.3);
+    ctx.lineTo(-headRadius * 0.45, headRadius * 0.55);
+    ctx.closePath();
+    ctx.fill();
+  } else if (!isDead && cosmetics.accessory === 'gorro') {
+    ctx.fillStyle = '#FF6B57';
+    ctx.beginPath();
+    ctx.moveTo(-headRadius * 0.4, -headRadius * 0.45);
+    ctx.lineTo(-headRadius * 1.25, 0);
+    ctx.lineTo(-headRadius * 0.4, headRadius * 0.45);
+    ctx.closePath();
+    ctx.fill();
+  } else if (!isDead && cosmetics.accessory === 'lazo') {
+    ctx.fillStyle = '#F472B6';
+    ctx.beginPath();
+    ctx.arc(-headRadius * 0.55, -headRadius * 0.45, cellSize * 0.14, 0, Math.PI * 2);
+    ctx.arc(-headRadius * 0.55, -headRadius * 0.72, cellSize * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (!isDead && cosmetics.accessory === 'gafas') {
+    ctx.fillStyle = '#0C2423';
+    ctx.fillRect(cellSize * 0.08, -cellSize * 0.34, cellSize * 0.24, cellSize * 0.26);
+    ctx.fillRect(cellSize * 0.08, cellSize * 0.08, cellSize * 0.24, cellSize * 0.26);
+    ctx.fillRect(cellSize * 0.16, -cellSize * 0.08, cellSize * 0.08, cellSize * 0.16);
+  } else if (!isDead && cosmetics.accessory === 'bigote') {
+    ctx.fillStyle = '#4B2E1E';
+    ctx.beginPath();
+    ctx.ellipse(
+      headRadius * 0.52,
+      -cellSize * 0.1,
+      cellSize * 0.07,
+      cellSize * 0.15,
+      0.3,
+      0,
+      Math.PI * 2,
+    );
+    ctx.ellipse(
+      headRadius * 0.52,
+      cellSize * 0.1,
+      cellSize * 0.07,
+      cellSize * 0.15,
+      -0.3,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
   }
 
   // Cheeks (0.10 x 0.06 cell, #FF9FB8 at 80%, just behind eyes)

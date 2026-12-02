@@ -1,5 +1,7 @@
 import './styles/main.css';
 import { createAudioSynth } from './audio/synth';
+import { computeLevelFromXp, type SelectedCosmetics } from './cosmetics/catalog';
+import { createCosmeticsStore } from './cosmetics/store';
 import { createFixedLoop } from './game/loop';
 import {
   createGameState,
@@ -58,9 +60,13 @@ if (app) {
     difficulty: settings.difficulty,
   });
 
+  const cosmeticsStore = createCosmeticsStore();
+  let selectedCosmetics: SelectedCosmetics = cosmeticsStore.getSelected();
+
   const renderer = createRenderer(canvas, {
     themeId: settings.theme,
     reducedMotion: settings.reducedMotion,
+    cosmetics: selectedCosmetics,
   });
   renderer.resize(window.innerWidth, state, window.innerHeight);
   const audio = createAudioSynth(!settings.sound);
@@ -164,11 +170,59 @@ if (app) {
     },
   });
 
+  let customizePanel: Awaited<ReturnType<typeof loadCustomize>> | null = null;
+  async function loadCustomize() {
+    const mod = await import('./ui/customize');
+    return mod.createCustomizePanel(boardWrap, {
+      onSelect(next): void {
+        selectedCosmetics = { ...next };
+        cosmeticsStore.setSelected(selectedCosmetics);
+        renderer.setOptions({ cosmetics: selectedCosmetics });
+        renderer.resize(window.innerWidth, state, window.innerHeight);
+        renderer.render(state, 0, performance.now());
+      },
+      onSurprise(): SelectedCosmetics {
+        return applySurprise();
+      },
+      onClose(): void {
+        renderer.render(state, 0, performance.now());
+      },
+    });
+  }
+
+  function currentUnlockCtx() {
+    const { level } = computeLevelFromXp(bestScore * 10);
+    return { level, maxStreak: 1, bestEverScore: bestScore };
+  }
+
+  function applySurprise(): SelectedCosmetics {
+    selectedCosmetics = cosmeticsStore.randomizeUnlocked(currentUnlockCtx());
+    renderer.setOptions({ cosmetics: selectedCosmetics });
+    renderer.resize(window.innerWidth, state, window.innerHeight);
+    renderer.render(state, 0, performance.now());
+    audio.play('click');
+    return selectedCosmetics;
+  }
+
+  async function openCustomize(trigger: HTMLElement): Promise<void> {
+    if (!customizePanel) {
+      customizePanel = await loadCustomize();
+    }
+    customizePanel.open(selectedCosmetics, currentUnlockCtx(), trigger);
+  }
+
+  const teaserBtn = document.getElementById('teaser-customize');
+  teaserBtn?.addEventListener('click', () => {
+    void openCustomize(teaserBtn);
+  });
+
   const cards = createCards(boardWrap, {
     onStart: () => handleStart(),
     onResume: () => handleResume(),
     onRestart: () => handleRestart(),
     onOpenSettings: (trigger) => settingsSheet.open(settings, trigger),
+    onOpenCustomize: (trigger) => void openCustomize(trigger),
+    onSurprise: () => void applySurprise(),
     onShare: async () => {
       const shareData = {
         title: 'Snake Juego',
@@ -344,7 +398,7 @@ if (app) {
   }
 
   attachInputListeners(boardWrap, {
-    isBlocked: () => settingsSheet.isOpen(),
+    isBlocked: () => settingsSheet.isOpen() || (customizePanel?.isOpen() ?? false),
     onDirection: handleDirection,
     onActionKey(): void {
       if (state.status === 'READY') {

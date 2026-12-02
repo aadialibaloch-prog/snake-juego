@@ -43,6 +43,36 @@ const CHARACTER_SVG: Record<ThemeId, string> = {
     <circle class="char-pupil" cx="26" cy="18" r="1.5" fill="#052e16" />
     <path d="M22 22 Q24 24 26 22" stroke="#052e16" stroke-width="1.5" fill="none" stroke-linecap="round" />
   </svg>`,
+
+  nieve: `<svg class="ambient-char" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+    <circle cx="24" cy="31" r="11" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="2" />
+    <circle cx="24" cy="17" r="7.5" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="2" />
+    <circle cx="21.5" cy="16" r="1.5" fill="#0C2423" />
+    <circle cx="26.5" cy="16" r="1.5" fill="#0C2423" />
+    <polygon points="24,17.5 29,19 24,20.5" fill="#F97316" />
+  </svg>`,
+
+  playa: `<svg class="ambient-char" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+    <ellipse cx="24" cy="28" rx="11" ry="7" fill="#FF6B57" />
+    <circle cx="20" cy="20" r="2.2" fill="#FFFFFF" />
+    <circle cx="28" cy="20" r="2.2" fill="#FFFFFF" />
+    <circle cx="20" cy="20" r="1.1" fill="#0C2423" />
+    <circle cx="28" cy="20" r="1.1" fill="#0C2423" />
+  </svg>`,
+
+  otono: `<svg class="ambient-char" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+    <ellipse cx="24" cy="28" rx="10" ry="12" fill="#C75B2A" />
+    <polygon points="16,20 13,12 21,17" fill="#C75B2A" />
+    <polygon points="32,20 35,12 27,17" fill="#C75B2A" />
+    <circle cx="20" cy="26" r="1.6" fill="#0C2423" />
+    <circle cx="28" cy="26" r="1.6" fill="#0C2423" />
+  </svg>`,
+
+  volcan: `<svg class="ambient-char" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+    <polygon points="10,40 19,16 29,16 38,40" fill="#57534E" />
+    <polygon points="19,16 24,22 29,16" fill="#FF7A3D" />
+    <circle cx="24" cy="10" r="2.5" fill="#FFC93C" />
+  </svg>`,
 };
 
 export function getAmbientCharacterSvg(theme: ThemeId): string {

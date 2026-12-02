@@ -10,6 +10,8 @@ export interface CardCallbacks {
   onResume(): void;
   onRestart(): void;
   onOpenSettings(trigger: HTMLElement): void;
+  onOpenCustomize(trigger: HTMLElement): void;
+  onSurprise(): void;
   onShare(): Promise<void> | void;
 }
 
@@ -43,6 +45,12 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
         ${iconSvg('play')} <span>${s.play}</span>
       </button>
       <div class="card-secondary-actions">
+        <button type="button" class="btn-secondary" data-card="start-customize" aria-label="${s.customize}">
+          ${iconSvg('palette')}
+        </button>
+        <button type="button" class="btn-secondary" data-card="start-surprise" aria-label="${s.surprise}">
+          ${iconSvg('dice')}
+        </button>
         <button type="button" class="btn-secondary" data-card="start-settings" aria-label="${s.settings}">
           ${iconSvg('gear')}
         </button>
@@ -84,6 +92,9 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
       ${iconSvg('play')} <span>${s.playAgain}</span>
     </button>
     <div class="card-secondary-actions">
+      <button type="button" class="btn-secondary" data-card="end-customize" aria-label="${s.customize}">
+        ${iconSvg('palette')}
+      </button>
       <button type="button" class="btn-secondary" data-card="end-settings" aria-label="${s.settings}">
         ${iconSvg('gear')}
       </button>
@@ -100,6 +111,12 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
   const startBest = startCard.querySelector<HTMLElement>('[data-card="start-best"]')!;
   const hintEl = startCard.querySelector<HTMLElement>('[data-card="hint"]')!;
   const playBtn = startCard.querySelector<HTMLButtonElement>('[data-card="play"]')!;
+  const startCustomizeBtn = startCard.querySelector<HTMLButtonElement>(
+    '[data-card="start-customize"]',
+  )!;
+  const startSurpriseBtn = startCard.querySelector<HTMLButtonElement>(
+    '[data-card="start-surprise"]',
+  )!;
   const startSettingsBtn = startCard.querySelector<HTMLButtonElement>(
     '[data-card="start-settings"]',
   )!;
@@ -112,6 +129,7 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
   const endScore = endCard.querySelector<HTMLElement>('[data-card="end-score"]')!;
   const endBest = endCard.querySelector<HTMLElement>('[data-card="end-best"]')!;
   const restartBtn = endCard.querySelector<HTMLButtonElement>('[data-card="restart"]')!;
+  const endCustomizeBtn = endCard.querySelector<HTMLButtonElement>('[data-card="end-customize"]')!;
   const endSettingsBtn = endCard.querySelector<HTMLButtonElement>('[data-card="end-settings"]')!;
   const shareBtn = endCard.querySelector<HTMLButtonElement>('[data-card="share"]')!;
   const shareLabel = endCard.querySelector<HTMLElement>('[data-card="share-label"]')!;
@@ -145,8 +163,11 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
   playBtn.addEventListener('click', () => callbacks.onStart());
   resumeBtn.addEventListener('click', () => callbacks.onResume());
   restartBtn.addEventListener('click', () => callbacks.onRestart());
+  startCustomizeBtn.addEventListener('click', () => callbacks.onOpenCustomize(startCustomizeBtn));
+  startSurpriseBtn.addEventListener('click', () => callbacks.onSurprise());
   startSettingsBtn.addEventListener('click', () => callbacks.onOpenSettings(startSettingsBtn));
   pauseSettingsBtn.addEventListener('click', () => callbacks.onOpenSettings(pauseSettingsBtn));
+  endCustomizeBtn.addEventListener('click', () => callbacks.onOpenCustomize(endCustomizeBtn));
   endSettingsBtn.addEventListener('click', () => callbacks.onOpenSettings(endSettingsBtn));
   shareBtn.addEventListener('click', () => void callbacks.onShare());
 

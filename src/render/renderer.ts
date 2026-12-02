@@ -1,13 +1,15 @@
+import { DEFAULT_COSMETICS, type SelectedCosmetics } from '../cosmetics/catalog';
 import { type Cell, type Direction, type GameEvent, type GameState } from '../game/types';
 import { createBoardSurface } from './canvas';
 import { createParticlePool, createPerfMonitor, type EffectTier } from './effects';
 import { drawApple, drawBonusFruit } from './food';
 import { directionToAngle, drawSnake, type SnakeAnimState } from './snake';
-import { THEMES, type ThemeId } from './themes';
+import { resolvePalette } from './themes';
 
 export interface RenderOptions {
-  themeId: ThemeId;
+  themeId: string;
   reducedMotion: boolean;
+  cosmetics?: SelectedCosmetics;
 }
 
 export interface BoardRenderer {
@@ -28,7 +30,15 @@ export function createRenderer(
   const particles = createParticlePool();
   const perf = createPerfMonitor(initialOptions.reducedMotion ? 0 : 2);
 
-  const options: RenderOptions = { ...initialOptions };
+  const options: {
+    themeId: string;
+    reducedMotion: boolean;
+    cosmetics: SelectedCosmetics;
+  } = {
+    themeId: initialOptions.themeId,
+    reducedMotion: initialOptions.reducedMotion,
+    cosmetics: initialOptions.cosmetics ?? { ...DEFAULT_COSMETICS },
+  };
   let lastViewportWidth = 600;
   let lastViewportHeight = 900;
   let lastRenderMs = 0;
@@ -53,6 +63,13 @@ export function createRenderer(
     return cell ? { x: cell.x, y: cell.y } : null;
   }
 
+  function currentPalette() {
+    return resolvePalette(
+      options.cosmetics.environment || options.themeId,
+      options.cosmetics.color,
+    );
+  }
+
   return {
     resize(viewportWidth: number, state: GameState, viewportHeight = window.innerHeight): void {
       lastViewportWidth = viewportWidth;
@@ -61,7 +78,7 @@ export function createRenderer(
         viewportWidth,
         state.cols,
         state.rows,
-        THEMES[options.themeId],
+        currentPalette(),
         perf.getTier() === 0,
         viewportHeight,
       );
@@ -82,7 +99,12 @@ export function createRenderer(
           anim.eatUntilMs = nowMs + 250;
           anim.bulgeStartMs = nowMs;
           foodSpawnMs = nowMs;
-          if (!options.reducedMotion && perf.getTier() >= 1 && state.snake[0]) {
+          if (
+            !options.reducedMotion &&
+            perf.getTier() >= 1 &&
+            options.cosmetics.effect !== 'ninguno' &&
+            state.snake[0]
+          ) {
             const cx = (state.snake[0].x + 0.5) * surface.cellSize;
             const cy = (state.snake[0].y + 0.5) * surface.cellSize;
             particles.spawnBurst(cx, cy, surface.cellSize);
@@ -125,7 +147,7 @@ export function createRenderer(
             lastViewportWidth,
             state.cols,
             state.rows,
-            THEMES[options.themeId],
+            currentPalette(),
             true,
             lastViewportHeight,
           );
@@ -133,10 +155,9 @@ export function createRenderer(
       }
 
       const tier: EffectTier = options.reducedMotion ? 0 : perf.getTier();
-      const palette = THEMES[options.themeId];
+      const palette = currentPalette();
       const ctx = surface.ctx;
 
-      // Death 6px shake for 200ms (ANI-08)
       const deathElapsed = state.status === 'GAME_OVER' ? nowMs - anim.deathStartMs : 999;
       const isShaking = tier >= 1 && state.status === 'GAME_OVER' && deathElapsed < 200;
 
@@ -149,12 +170,21 @@ export function createRenderer(
 
       surface.drawBackground();
       if (state.food !== null) {
-        drawApple(ctx, state.food, surface.cellSize, nowMs, foodSpawnMs, palette, tier);
+        drawApple(
+          ctx,
+          state.food,
+          surface.cellSize,
+          nowMs,
+          foodSpawnMs,
+          palette,
+          tier,
+          options.cosmetics.fruit,
+        );
       }
       if (state.bonus !== null) {
         drawBonusFruit(ctx, state.bonus, surface.cellSize, nowMs, palette, tier);
       }
-      drawSnake(ctx, state, anim, alpha, surface.cellSize, nowMs, palette, tier);
+      drawSnake(ctx, state, anim, alpha, surface.cellSize, nowMs, palette, tier, options.cosmetics);
       particles.updateAndDraw(ctx, dtMs, palette.particleColors, tier === 0);
 
       ctx.restore();
@@ -166,6 +196,9 @@ export function createRenderer(
       }
       if (next.reducedMotion !== undefined) {
         options.reducedMotion = next.reducedMotion;
+      }
+      if (next.cosmetics !== undefined) {
+        options.cosmetics = { ...next.cosmetics };
       }
     },
 

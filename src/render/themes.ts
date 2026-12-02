@@ -1,4 +1,26 @@
-export type ThemeId = 'laguna' | 'pradera' | 'noche' | 'desierto';
+export type ThemeId =
+  'laguna' | 'pradera' | 'noche' | 'desierto' | 'nieve' | 'playa' | 'otono' | 'volcan';
+
+export interface SnakeColorSpec {
+  readonly body: string;
+  readonly highlight: string;
+  readonly shade: string;
+}
+
+export const SNAKE_COLORS: Record<string, SnakeColorSpec> = {
+  violeta: { body: '#7B5CFF', highlight: '#A794FF', shade: '#5E41E6' },
+  coral: { body: '#FF6B57', highlight: '#FFA396', shade: '#D94330' },
+  turquesa: { body: '#17967F', highlight: '#5EEAD4', shade: '#0E5F57' },
+  lima: { body: '#84CC16', highlight: '#BEF264', shade: '#4D7C0F' },
+  dorada: { body: '#FFC93C', highlight: '#FFF3B0', shade: '#D97706' },
+  rosa: { body: '#F472B6', highlight: '#FBCFE8', shade: '#DB2777' },
+  azul: { body: '#2563EB', highlight: '#93C5FD', shade: '#1D4ED8' },
+  mandarina: { body: '#F97316', highlight: '#FDBA74', shade: '#C2410C' },
+  noche: { body: '#312E81', highlight: '#818CF8', shade: '#1E1B4B' },
+  hielo: { body: '#38BDF8', highlight: '#BAE6FD', shade: '#0284C7' },
+  arcoiris: { body: '#EC4899', highlight: '#FDE047', shade: '#8B5CF6' },
+  neon: { body: '#06B6D4', highlight: '#67E8F9', shade: '#0E7490' },
+};
 
 export interface ThemePalette {
   readonly id: ThemeId;
@@ -28,7 +50,8 @@ export interface ThemePalette {
   readonly particleColors: readonly [string, string, string];
 }
 
-const DEFAULT_SNAKE = {
+const BASE_PALETTE = {
+  boardFrame: '#0C2423',
   snakeBody: '#7B5CFF',
   snakeHighlight: '#A794FF',
   snakeShade: '#5E41E6',
@@ -53,41 +76,36 @@ const DEFAULT_SNAKE = {
 };
 
 export const THEMES: Record<ThemeId, ThemePalette> = {
-  laguna: {
-    id: 'laguna',
-    boardLight: '#B8ECD4',
-    boardDark: '#A6E0C8',
-    boardFrame: '#0C2423',
-    ...DEFAULT_SNAKE,
-  },
-  pradera: {
-    id: 'pradera',
-    boardLight: '#C4EC8C',
-    boardDark: '#B6E37C',
-    boardFrame: '#0C2423',
-    ...DEFAULT_SNAKE,
-  },
+  laguna: { id: 'laguna', boardLight: '#B8ECD4', boardDark: '#A6E0C8', ...BASE_PALETTE },
+  pradera: { id: 'pradera', boardLight: '#C4EC8C', boardDark: '#B6E37C', ...BASE_PALETTE },
   noche: {
     id: 'noche',
     boardLight: '#1F2A52',
     boardDark: '#25315F',
-    boardFrame: '#0C2423',
-    ...DEFAULT_SNAKE,
-    snakeBody: '#84CC16',
-    snakeHighlight: '#BEF264',
-    snakeShade: '#4D7C0F',
-    snakeHead: '#84CC16',
+    ...BASE_PALETTE,
     bonusRing: '#FFF3B0',
   },
-  desierto: {
-    id: 'desierto',
-    boardLight: '#F3D9A4',
-    boardDark: '#EBCB8E',
-    boardFrame: '#0C2423',
-    ...DEFAULT_SNAKE,
-    snakeBody: '#0F766E',
-    snakeHighlight: '#5EEAD4',
-    snakeShade: '#115E59',
-    snakeHead: '#0F766E',
+  desierto: { id: 'desierto', boardLight: '#F3D9A4', boardDark: '#EBCB8E', ...BASE_PALETTE },
+  nieve: { id: 'nieve', boardLight: '#EAF6FF', boardDark: '#DCEEFB', ...BASE_PALETTE },
+  playa: { id: 'playa', boardLight: '#F6E2B3', boardDark: '#EFD59C', ...BASE_PALETTE },
+  otono: { id: 'otono', boardLight: '#E8B77A', boardDark: '#DFA868', ...BASE_PALETTE },
+  volcan: {
+    id: 'volcan',
+    boardLight: '#3A2A2F',
+    boardDark: '#46333A',
+    ...BASE_PALETTE,
+    bonusRing: '#FFF3B0',
   },
 };
+
+export function resolvePalette(envId: string, snakeColorId: string): ThemePalette {
+  const env = THEMES[envId as ThemeId] ?? THEMES.laguna;
+  const snake = SNAKE_COLORS[snakeColorId] ?? SNAKE_COLORS['violeta']!;
+  return {
+    ...env,
+    snakeBody: snake.body,
+    snakeHighlight: snake.highlight,
+    snakeShade: snake.shade,
+    snakeHead: snake.body,
+  };
+}
