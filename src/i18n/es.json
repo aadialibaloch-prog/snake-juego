@@ -1,0 +1,35 @@
+{
+  "play": "Jugar",
+  "playAgain": "Jugar de nuevo",
+  "pause": "Pausa",
+  "resume": "Continuar",
+  "share": "Compartir",
+  "newRecord": "¡Nuevo récord!",
+  "score": "Puntos",
+  "bestScore": "Récord",
+  "settings": "Ajustes",
+  "difficulty": "Dificultad",
+  "difficulties": {
+    "calm": "Tranquilo",
+    "normal": "Normal",
+    "fast": "Rápido"
+  },
+  "mode": "Modo",
+  "modes": {
+    "walls": "Con paredes",
+    "wrap": "Sin paredes"
+  },
+  "theme": "Tema",
+  "themes": {
+    "pradera": "Pradera",
+    "noche": "Noche",
+    "desierto": "Desierto"
+  },
+  "sound": "Sonido",
+  "reducedMotion": "Reducir movimiento",
+  "dpad": "Botones en pantalla",
+  "lowData": "Modo ahorro de datos",
+  "adLabel": "Publicidad",
+  "hint": "Desliza o usa las flechas",
+  "won": "¡Has ganado!"
+}
