@@ -30,7 +30,7 @@ export function defaultSettings(systemReducedMotion = false): StoredSettings {
     v: 1,
     difficulty: 'normal',
     wallMode: 'walls',
-    theme: 'pradera',
+    theme: 'laguna',
     sound: true,
     reducedMotion: systemReducedMotion,
     dpad: false,
@@ -104,7 +104,10 @@ export function createStorageManager(backend?: StorageLike | null) {
               ? parsed.wallMode
               : defaults.wallMode,
           theme:
-            parsed.theme === 'pradera' || parsed.theme === 'noche' || parsed.theme === 'desierto'
+            parsed.theme === 'laguna' ||
+            parsed.theme === 'pradera' ||
+            parsed.theme === 'noche' ||
+            parsed.theme === 'desierto'
               ? parsed.theme
               : defaults.theme,
           sound: typeof parsed.sound === 'boolean' ? parsed.sound : defaults.sound,

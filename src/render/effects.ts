@@ -1,5 +1,7 @@
 export const PARTICLE_POOL_SIZE = 12;
 export const PARTICLE_DURATION_MS = 380;
+export const FLOATER_DURATION_MS = 500;
+export const FLOATER_POOL_SIZE = 4;
 
 interface Particle {
   active: boolean;
@@ -12,9 +14,18 @@ interface Particle {
   colorIdx: number;
 }
 
+interface Floater {
+  active: boolean;
+  x: number;
+  y: number;
+  text: string;
+  lifeMs: number;
+}
+
 export interface ParticlePool {
   readonly items: readonly Particle[];
   spawnBurst(xPx: number, yPx: number, cellSize: number): void;
+  spawnFloater(xPx: number, yPx: number, text: string): void;
   updateAndDraw(
     ctx: CanvasRenderingContext2D,
     dtMs: number,
@@ -36,12 +47,20 @@ export function createParticlePool(): ParticlePool {
     colorIdx: 0,
   }));
 
+  const floaters: Floater[] = Array.from({ length: FLOATER_POOL_SIZE }, () => ({
+    active: false,
+    x: 0,
+    y: 0,
+    text: '+1',
+    lifeMs: 0,
+  }));
+
   return {
     items,
 
     spawnBurst(xPx: number, yPx: number, cellSize: number): void {
-      const speed = cellSize * 0.14;
-      const baseRadius = Math.max(2, cellSize * 0.11);
+      const speed = cellSize * 0.13;
+      const baseRadius = Math.max(2, cellSize * 0.1);
       for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
         const p = items[i]!;
         const angle = (i / PARTICLE_POOL_SIZE) * Math.PI * 2 + (i % 2) * 0.2;
@@ -54,6 +73,20 @@ export function createParticlePool(): ParticlePool {
         p.lifeMs = PARTICLE_DURATION_MS;
         p.radius = baseRadius * (i % 2 === 0 ? 1 : 0.75);
         p.colorIdx = i % 3;
+      }
+    },
+
+    spawnFloater(xPx: number, yPx: number, text: string): void {
+      for (let i = 0; i < FLOATER_POOL_SIZE; i++) {
+        const f = floaters[i]!;
+        if (!f.active) {
+          f.active = true;
+          f.x = xPx;
+          f.y = yPx;
+          f.text = text;
+          f.lifeMs = FLOATER_DURATION_MS;
+          return;
+        }
       }
     },
 
@@ -89,6 +122,28 @@ export function createParticlePool(): ParticlePool {
         ctx.arc(p.x, p.y, p.radius * ratio, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      // Floating "+1" / "+5" rising 24px and fading over 500ms (ANI-05)
+      ctx.font = 'bold 15px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      for (let i = 0; i < FLOATER_POOL_SIZE; i++) {
+        const f = floaters[i]!;
+        if (!f.active) {
+          continue;
+        }
+        f.lifeMs -= dtMs;
+        if (f.lifeMs <= 0) {
+          f.active = false;
+          continue;
+        }
+        const progress = 1 - f.lifeMs / FLOATER_DURATION_MS;
+        ctx.globalAlpha = 1 - progress;
+        ctx.fillStyle = '#0C2423';
+        ctx.fillText(f.text, f.x + 1, f.y - progress * 24 + 1);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(f.text, f.x, f.y - progress * 24);
+      }
+
       ctx.globalAlpha = 1;
     },
 
@@ -96,43 +151,52 @@ export function createParticlePool(): ParticlePool {
       for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
         items[i]!.active = false;
       }
+      for (let i = 0; i < FLOATER_POOL_SIZE; i++) {
+        floaters[i]!.active = false;
+      }
     },
   };
 }
 
+export type EffectTier = 0 | 1 | 2;
+
 export interface PerfMonitor {
-  recordFrame(frameDurationMs: number): boolean;
+  recordFrame(frameDurationMs: number): EffectTier;
+  getTier(): EffectTier;
   reset(): void;
 }
 
 const PERF_WINDOW = 60;
 const LOW_POWER_THRESHOLD_MS = 22;
 
-export function createPerfMonitor(): PerfMonitor {
+export function createPerfMonitor(initialTier: EffectTier = 2): PerfMonitor {
   let sumMs = 0;
   let count = 0;
-  let triggered = false;
+  let tier: EffectTier = initialTier;
 
   return {
-    recordFrame(frameDurationMs: number): boolean {
-      if (triggered) {
-        return true;
+    recordFrame(frameDurationMs: number): EffectTier {
+      if (tier === 0) {
+        return 0;
       }
       sumMs += frameDurationMs;
       count++;
       if (count >= PERF_WINDOW) {
         if (sumMs / count > LOW_POWER_THRESHOLD_MS) {
-          triggered = true;
+          tier = tier === 2 ? 1 : 0;
         }
         sumMs = 0;
         count = 0;
       }
-      return triggered;
+      return tier;
+    },
+    getTier(): EffectTier {
+      return tier;
     },
     reset(): void {
       sumMs = 0;
       count = 0;
-      triggered = false;
+      tier = initialTier;
     },
   };
 }

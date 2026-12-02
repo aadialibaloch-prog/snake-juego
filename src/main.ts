@@ -62,7 +62,7 @@ if (app) {
     themeId: settings.theme,
     reducedMotion: settings.reducedMotion,
   });
-  renderer.resize(window.innerWidth, state);
+  renderer.resize(window.innerWidth, state, window.innerHeight);
   const audio = createAudioSynth(!settings.sound);
 
   const consent = createConsentManager();
@@ -128,6 +128,7 @@ if (app) {
   hud.setSound(settings.sound);
   hud.updateScore(0, bestScore);
   hud.setPaused(false, false);
+  renderer.setBestScore(bestScore);
 
   const dpad = createDpad((dir) => handleDirection(dir));
   dpad.hidden = !settings.dpad;
@@ -321,6 +322,7 @@ if (app) {
     isNewRecord = false;
     analytics.track({ name: 'restart' });
     bestScore = storage.getBestScore(settings.wallMode, settings.difficulty);
+    renderer.setBestScore(bestScore);
     const events = restartGame(state, {
       mode: settings.wallMode,
       difficulty: settings.difficulty,
@@ -363,7 +365,7 @@ if (app) {
   });
 
   window.addEventListener('resize', () => {
-    renderer.resize(window.innerWidth, state);
+    renderer.resize(window.innerWidth, state, window.innerHeight);
     renderer.render(state, 0, performance.now());
   });
 

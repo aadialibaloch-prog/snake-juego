@@ -52,6 +52,7 @@ export function createSettingsSheet(
     <label class="setting-row">
       <span>${s.theme}</span>
       <select data-set="theme">
+        <option value="laguna">${s.themes.laguna}</option>
         <option value="pradera">${s.themes.pradera}</option>
         <option value="noche">${s.themes.noche}</option>
         <option value="desierto">${s.themes.desierto}</option>

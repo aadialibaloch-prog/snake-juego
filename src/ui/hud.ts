@@ -28,6 +28,9 @@ export function createHud(callbacks: HudCallbacks): HudController {
         ${iconSvg('trophy')}
         <span data-hud="best">0</span>
       </div>
+      <div class="hud-progress" aria-hidden="true">
+        <div class="hud-progress-fill" data-hud="progress"></div>
+      </div>
     </div>
     <div class="hud-actions">
       <button type="button" class="icon-btn" data-hud="sound" aria-label="${s.sound}" aria-pressed="true">
@@ -41,6 +44,7 @@ export function createHud(callbacks: HudCallbacks): HudController {
 
   const scoreEl = hud.querySelector<HTMLElement>('[data-hud="score"]')!;
   const bestEl = hud.querySelector<HTMLElement>('[data-hud="best"]')!;
+  const progressEl = hud.querySelector<HTMLElement>('[data-hud="progress"]')!;
   const soundBtn = hud.querySelector<HTMLButtonElement>('[data-hud="sound"]')!;
   const pauseBtn = hud.querySelector<HTMLButtonElement>('[data-hud="pause"]')!;
 
@@ -50,8 +54,16 @@ export function createHud(callbacks: HudCallbacks): HudController {
   return {
     element: hud,
     updateScore(score: number, best: number): void {
-      scoreEl.textContent = formatNumber(score);
+      const formatted = formatNumber(score);
+      if (scoreEl.textContent !== formatted) {
+        scoreEl.textContent = formatted;
+        scoreEl.classList.remove('pop');
+        void scoreEl.offsetWidth;
+        scoreEl.classList.add('pop');
+      }
       bestEl.textContent = formatNumber(best);
+      const pct = best > 0 ? Math.min(100, Math.round((score / best) * 100)) : 0;
+      progressEl.style.width = `${pct}%`;
     },
     setSound(enabled: boolean): void {
       soundBtn.setAttribute('aria-pressed', String(enabled));

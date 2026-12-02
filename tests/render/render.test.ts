@@ -5,7 +5,12 @@ import {
   createPerfMonitor,
   PARTICLE_POOL_SIZE,
 } from '../../src/render/effects';
-import { buildSnakePoints, splitWrapSegments } from '../../src/render/snake';
+import { computePopScale, POP_IN_MS } from '../../src/render/food';
+import {
+  buildSnakePoints,
+  resolveChispaExpression,
+  splitWrapSegments,
+} from '../../src/render/snake';
 
 describe('render helpers', () => {
   it('computes responsive cell size for 1920x1080, 1366x657, and 390x844', () => {
@@ -69,16 +74,45 @@ describe('render helpers', () => {
     expect(pool.items.every((p) => !p.active)).toBe(true);
   });
 
-  it('triggers low-power mode only when 60-frame average exceeds 22ms', () => {
+  it('downgrades effect tier from 2 -> 1 -> 0 when 60-frame average exceeds 22ms', () => {
     const fastMonitor = createPerfMonitor();
     for (let i = 0; i < 60; i++) {
-      expect(fastMonitor.recordFrame(16.6)).toBe(false);
+      expect(fastMonitor.recordFrame(16.6)).toBe(2);
     }
 
     const slowMonitor = createPerfMonitor();
-    for (let i = 0; i < 59; i++) {
-      expect(slowMonitor.recordFrame(25)).toBe(false);
+    for (let i = 0; i < 60; i++) {
+      slowMonitor.recordFrame(25);
     }
-    expect(slowMonitor.recordFrame(25)).toBe(true);
+    expect(slowMonitor.getTier()).toBe(1);
+    for (let i = 0; i < 60; i++) {
+      slowMonitor.recordFrame(25);
+    }
+    expect(slowMonitor.getTier()).toBe(0);
+  });
+
+  it('resolves all 7 Chispa expressions accurately', () => {
+    const base = {
+      isDead: false,
+      isEating: false,
+      foodDist: 5,
+      score: 3,
+      bestScore: 5,
+      idleMs: 0,
+      hasFood: true,
+    };
+    expect(resolveChispaExpression({ ...base, isDead: true })).toBe('dizzy');
+    expect(resolveChispaExpression({ ...base, isEating: true })).toBe('happy');
+    expect(resolveChispaExpression({ ...base, foodDist: 2 })).toBe('surprised');
+    expect(resolveChispaExpression({ ...base, idleMs: 5000 })).toBe('sleepy');
+    expect(resolveChispaExpression({ ...base, score: 6 })).toBe('determined');
+    expect(resolveChispaExpression(base)).toBe('looking');
+    expect(resolveChispaExpression({ ...base, hasFood: false })).toBe('neutral');
+  });
+
+  it('computes apple pop-in spring scale over 180ms', () => {
+    expect(computePopScale(0)).toBeLessThan(0.1);
+    expect(computePopScale(POP_IN_MS * 0.65)).toBeCloseTo(1.1, 2);
+    expect(computePopScale(POP_IN_MS)).toBe(1);
   });
 });

@@ -19,12 +19,15 @@
     "walls": "Con paredes",
     "wrap": "Sin paredes"
   },
-  "theme": "Tema",
+  "theme": "Entorno",
   "themes": {
+    "laguna": "Laguna",
     "pradera": "Pradera",
     "noche": "Noche",
     "desierto": "Desierto"
   },
+  "customize": "Personalizar",
+  "surprise": "Sorpresa",
   "sound": "Sonido",
   "reducedMotion": "Reducir movimiento",
   "dpad": "Botones en pantalla",

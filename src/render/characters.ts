@@ -1,6 +1,17 @@
 import { type ThemeId } from './themes';
 
 const CHARACTER_SVG: Record<ThemeId, string> = {
+  laguna: `<svg class="ambient-char ambient-butterfly" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+    <ellipse cx="24" cy="30" rx="14" ry="10" fill="#3FBF72" />
+    <circle cx="17" cy="20" r="6" fill="#3FBF72" />
+    <circle cx="31" cy="20" r="6" fill="#3FBF72" />
+    <circle cx="17" cy="20" r="3.2" fill="#FFFFFF" />
+    <circle cx="31" cy="20" r="3.2" fill="#FFFFFF" />
+    <circle class="char-pupil" cx="17" cy="20" r="1.6" fill="#0C2423" />
+    <circle class="char-pupil" cx="31" cy="20" r="1.6" fill="#0C2423" />
+    <path d="M18 32 Q24 36 30 32" stroke="#0C2423" stroke-width="2" fill="none" stroke-linecap="round" />
+  </svg>`,
+
   pradera: `<svg class="ambient-char ambient-butterfly" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
     <g class="wing-left">
       <ellipse cx="15" cy="18" rx="9" ry="11" fill="#f59e0b" />

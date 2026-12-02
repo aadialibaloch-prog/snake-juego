@@ -1,5 +1,6 @@
 import { type GameStatus } from '../game/types';
 import { formatNumber, getStrings } from '../platform/i18n';
+import { getSunriseBackdropSvg } from '../render/backdrop';
 import { getAmbientCharacterSvg } from '../render/characters';
 import { type ThemeId } from '../render/themes';
 import { iconSvg } from './icons';
@@ -28,16 +29,25 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
   const s = getStrings();
 
   const startCard = document.createElement('section');
-  startCard.className = 'overlay-card';
+  startCard.className = 'overlay-card start-card';
   startCard.setAttribute('aria-label', s.play);
   startCard.innerHTML = `
-    <div class="ambient-slot" data-card="ambient-start"></div>
-    <h2 class="card-title">Snake Juego</h2>
-    <p class="first-hint" data-card="hint">${s.hint}</p>
-    <button type="button" class="btn-primary" data-card="play">${s.play}</button>
-    <button type="button" class="btn-secondary" data-card="start-settings">
-      ${iconSvg('gear')} <span>${s.settings}</span>
-    </button>
+    ${getSunriseBackdropSvg()}
+    <div class="card-content">
+      <div class="ambient-slot" data-card="ambient-start"></div>
+      <div class="start-stats" data-card="start-stats">
+        <span>${iconSvg('trophy')} <strong data-card="start-best">0</strong></span>
+      </div>
+      <p class="first-hint" data-card="hint">${s.hint}</p>
+      <button type="button" class="btn-primary btn-pulse" data-card="play">
+        ${iconSvg('play')} <span>${s.play}</span>
+      </button>
+      <div class="card-secondary-actions">
+        <button type="button" class="btn-secondary" data-card="start-settings" aria-label="${s.settings}">
+          ${iconSvg('gear')}
+        </button>
+      </div>
+    </div>
   `;
 
   const pauseCard = document.createElement('section');
@@ -70,10 +80,12 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
         <strong data-card="end-best">0</strong>
       </div>
     </div>
-    <button type="button" class="btn-primary" data-card="restart">${s.playAgain}</button>
+    <button type="button" class="btn-primary" data-card="restart">
+      ${iconSvg('play')} <span>${s.playAgain}</span>
+    </button>
     <div class="card-secondary-actions">
-      <button type="button" class="btn-secondary" data-card="end-settings">
-        ${iconSvg('gear')} <span>${s.settings}</span>
+      <button type="button" class="btn-secondary" data-card="end-settings" aria-label="${s.settings}">
+        ${iconSvg('gear')}
       </button>
       <button type="button" class="btn-secondary" data-card="share">
         ${iconSvg('share')} <span data-card="share-label">${s.share}</span>
@@ -85,6 +97,7 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
 
   const ambientStart = startCard.querySelector<HTMLElement>('[data-card="ambient-start"]')!;
   const ambientEnd = endCard.querySelector<HTMLElement>('[data-card="ambient-end"]')!;
+  const startBest = startCard.querySelector<HTMLElement>('[data-card="start-best"]')!;
   const hintEl = startCard.querySelector<HTMLElement>('[data-card="hint"]')!;
   const playBtn = startCard.querySelector<HTMLButtonElement>('[data-card="play"]')!;
   const startSettingsBtn = startCard.querySelector<HTMLButtonElement>(
@@ -102,6 +115,32 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
   const endSettingsBtn = endCard.querySelector<HTMLButtonElement>('[data-card="end-settings"]')!;
   const shareBtn = endCard.querySelector<HTMLButtonElement>('[data-card="share"]')!;
   const shareLabel = endCard.querySelector<HTMLElement>('[data-card="share-label"]')!;
+
+  let countUpRaf = 0;
+
+  function animateScoreCountUp(target: number): void {
+    if (countUpRaf) {
+      window.cancelAnimationFrame(countUpRaf);
+      countUpRaf = 0;
+    }
+    if (target <= 0) {
+      endScore.textContent = formatNumber(0);
+      return;
+    }
+    const startMs = performance.now();
+    const durationMs = 600;
+    const step = (now: number): void => {
+      const t = Math.min(1, (now - startMs) / durationMs);
+      const eased = 1 - Math.pow(1 - t, 3);
+      endScore.textContent = formatNumber(Math.round(target * eased));
+      if (t < 1) {
+        countUpRaf = window.requestAnimationFrame(step);
+      } else {
+        countUpRaf = 0;
+      }
+    };
+    countUpRaf = window.requestAnimationFrame(step);
+  }
 
   playBtn.addEventListener('click', () => callbacks.onStart());
   resumeBtn.addEventListener('click', () => callbacks.onResume());
@@ -123,13 +162,14 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
       pauseCard.hidden = status !== 'PAUSED';
       endCard.hidden = status !== 'GAME_OVER' && status !== 'WON';
 
+      startBest.textContent = formatNumber(best);
       hintEl.hidden = !showHint;
 
       if (status === 'PAUSED') {
         resumeBtn.focus();
       } else if (status === 'GAME_OVER' || status === 'WON') {
         endTitle.textContent = status === 'WON' ? s.won : s.score;
-        endScore.textContent = formatNumber(score);
+        animateScoreCountUp(score);
         endBest.textContent = formatNumber(best);
         recordBadge.hidden = !isNewRecord;
         shareLabel.textContent = s.share;

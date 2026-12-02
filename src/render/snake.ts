@@ -6,18 +6,68 @@ export interface Point {
   readonly y: number;
 }
 
+export type ChispaExpression =
+  'neutral' | 'looking' | 'happy' | 'surprised' | 'determined' | 'sleepy' | 'dizzy';
+
 export interface SnakeAnimState {
   prevHead: Cell | null;
   prevTail: Cell | null;
   eatUntilMs: number;
+  bulgeStartMs: number;
+  lastMoveMs: number;
+  headAngle: number;
+  targetAngle: number;
+  angleFrom: number;
+  angleStartMs: number;
+  deathStartMs: number;
+  bestScore: number;
 }
 
-const DIR_VECTOR: Record<Direction, Point> = {
-  up: { x: 0, y: -1 },
-  down: { x: 0, y: 1 },
-  left: { x: -1, y: 0 },
-  right: { x: 1, y: 0 },
+const DIR_ANGLE: Record<Direction, number> = {
+  right: 0,
+  down: Math.PI / 2,
+  left: Math.PI,
+  up: -Math.PI / 2,
 };
+
+export function directionToAngle(dir: Direction): number {
+  return DIR_ANGLE[dir];
+}
+
+export function shortestAngleDelta(from: number, to: number): number {
+  let diff = ((to - from + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (diff < -Math.PI) {
+    diff += Math.PI * 2;
+  }
+  return diff;
+}
+
+export function resolveChispaExpression(params: {
+  isDead: boolean;
+  isEating: boolean;
+  foodDist: number;
+  score: number;
+  bestScore: number;
+  idleMs: number;
+  hasFood: boolean;
+}): ChispaExpression {
+  if (params.isDead) {
+    return 'dizzy';
+  }
+  if (params.isEating) {
+    return 'happy';
+  }
+  if (params.foodDist <= 2) {
+    return 'surprised';
+  }
+  if (params.idleMs >= 5000) {
+    return 'sleepy';
+  }
+  if (params.bestScore > 0 && params.score > params.bestScore) {
+    return 'determined';
+  }
+  return params.hasFood ? 'looking' : 'neutral';
+}
 
 function interpolateCoord(
   from: number,
@@ -41,9 +91,6 @@ function interpolateCoord(
   return raw;
 }
 
-/**
- * Computes cell-space points for the snake with only head and tail interpolated.
- */
 export function buildSnakePoints(
   snake: readonly Cell[],
   prevHead: Cell | null,
@@ -83,9 +130,6 @@ export function buildSnakePoints(
   return points;
 }
 
-/**
- * Splits a polyline into continuous sub-paths wherever a wrap-around jump occurs.
- */
 export function splitWrapSegments(points: readonly Point[], cellSize: number): Point[][] {
   if (points.length === 0) {
     return [];
@@ -104,31 +148,49 @@ export function splitWrapSegments(points: readonly Point[], cellSize: number): P
   return segments;
 }
 
-function strokeSegments(
+function traceRoundedSegments(
   ctx: CanvasRenderingContext2D,
   segments: readonly (readonly Point[])[],
-  width: number,
-  color: string,
+  cornerRadius: number,
+  offsetX: number,
+  offsetY: number,
+  slitherAmp: number,
+  nowMs: number,
 ): void {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
+  ctx.beginPath();
   for (const seg of segments) {
     if (seg.length === 0) {
       continue;
     }
-    ctx.beginPath();
-    ctx.moveTo(seg[0]!.x, seg[0]!.y);
+    const p0 = seg[0]!;
+    ctx.moveTo(p0.x + offsetX, p0.y + offsetY);
     if (seg.length === 1) {
-      ctx.lineTo(seg[0]!.x + 0.01, seg[0]!.y);
-    } else {
-      for (let i = 1; i < seg.length; i++) {
-        ctx.lineTo(seg[i]!.x, seg[i]!.y);
+      ctx.lineTo(p0.x + offsetX + 0.01, p0.y + offsetY);
+      continue;
+    }
+    for (let i = 1; i < seg.length - 1; i++) {
+      const prev = seg[i - 1]!;
+      const curr = seg[i]!;
+      const next = seg[i + 1]!;
+      const slither = slitherAmp > 0 ? Math.sin(nowMs * 0.0125 + i * 0.9) * slitherAmp : 0;
+      const cx = curr.x + offsetX + slither;
+      const cy = curr.y + offsetY + slither * 0.5;
+      const dx1 = cx - (prev.x + offsetX);
+      const dy1 = cy - (prev.y + offsetY);
+      const dx2 = next.x + offsetX - cx;
+      const dy2 = next.y + offsetY - cy;
+      const len1 = Math.hypot(dx1, dy1);
+      const len2 = Math.hypot(dx2, dy2);
+      if (len1 > 0.01 && len2 > 0.01) {
+        const r = Math.min(cornerRadius, len1 * 0.45, len2 * 0.45);
+        ctx.lineTo(cx - (dx1 / len1) * r, cy - (dy1 / len1) * r);
+        ctx.quadraticCurveTo(cx, cy, cx + (dx2 / len2) * r, cy + (dy2 / len2) * r);
+      } else {
+        ctx.lineTo(cx, cy);
       }
     }
-    ctx.stroke();
+    const last = seg[seg.length - 1]!;
+    ctx.lineTo(last.x + offsetX, last.y + offsetY);
   }
 }
 
@@ -140,7 +202,7 @@ export function drawSnake(
   cellSize: number,
   nowMs: number,
   palette: ThemePalette,
-  staticMotion: boolean,
+  tier: 0 | 1 | 2,
 ): void {
   const isDead = state.status === 'GAME_OVER';
   const points = buildSnakePoints(
@@ -158,137 +220,267 @@ export function drawSnake(
   }
 
   const segments = splitWrapSegments(points, cellSize);
-  const bodyColor = isDead ? palette.snakeDead : palette.snakeBody;
-  const bodyWidth = cellSize * 0.78;
+  const cornerRadius = cellSize * 0.45;
+  const slitherAmp = tier >= 2 && state.status === 'PLAYING' ? cellSize * 0.04 : 0;
 
-  // Body & belly stripe
-  strokeSegments(ctx, segments, bodyWidth, bodyColor);
+  // White flash during the first 80ms of death (ANI-08)
+  const deathElapsed = isDead ? nowMs - anim.deathStartMs : 999;
+  const isDeathFlash = isDead && deathElapsed < 80;
+  const baseColor = isDeathFlash ? '#FFFFFF' : isDead ? palette.snakeDead : palette.snakeBody;
+
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Stroke 1: soft shadow (offset +0.10 cell down and right, width 0.80)
+  traceRoundedSegments(
+    ctx,
+    segments,
+    cornerRadius,
+    cellSize * 0.1,
+    cellSize * 0.1,
+    slitherAmp,
+    nowMs,
+  );
+  ctx.strokeStyle = 'rgba(12, 36, 35, 0.18)';
+  ctx.lineWidth = cellSize * 0.8;
+  ctx.stroke();
+
+  // Stroke 2: base color (width 0.78)
+  traceRoundedSegments(ctx, segments, cornerRadius, 0, 0, slitherAmp, nowMs);
+  ctx.strokeStyle = baseColor;
+  ctx.lineWidth = cellSize * 0.78;
+  ctx.stroke();
+
+  // Stroke 3: highlight stripe (highlight at 60%, width 0.28, offset -0.10 cell up and left)
   if (!isDead) {
-    strokeSegments(ctx, segments, cellSize * 0.34, palette.snakeBelly);
+    ctx.save();
+    ctx.globalAlpha = 0.6;
+    traceRoundedSegments(
+      ctx,
+      segments,
+      cornerRadius,
+      -cellSize * 0.1,
+      -cellSize * 0.1,
+      slitherAmp,
+      nowMs,
+    );
+    ctx.strokeStyle = palette.snakeHighlight;
+    ctx.lineWidth = cellSize * 0.28;
+    ctx.stroke();
+    ctx.restore();
   }
 
-  // Tapered tail tip
+  // Swallow bulge travelling down the body at 5 cells/s (ANI-04)
+  if (tier >= 1 && !isDead && anim.bulgeStartMs > 0) {
+    const bulgeIndex = ((nowMs - anim.bulgeStartMs) / 1000) * 5;
+    if (bulgeIndex >= 0 && bulgeIndex < points.length - 1) {
+      const idx = Math.floor(bulgeIndex);
+      const frac = bulgeIndex - idx;
+      const a = points[idx]!;
+      const b = points[idx + 1]!;
+      const bx = a.x + (b.x - a.x) * frac;
+      const by = a.y + (b.y - a.y) * frac;
+      ctx.fillStyle = baseColor;
+      ctx.beginPath();
+      ctx.arc(bx, by, cellSize * 0.46, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Tapered tail tip (0.78 down to 0.35 cell + lighter dot)
   const tailPt = points[points.length - 1]!;
-  ctx.fillStyle = bodyColor;
+  ctx.fillStyle = baseColor;
   ctx.beginPath();
-  ctx.arc(tailPt.x, tailPt.y, bodyWidth * 0.38, 0, Math.PI * 2);
+  ctx.arc(tailPt.x, tailPt.y, cellSize * 0.175, 0, Math.PI * 2);
   ctx.fill();
+  if (!isDead) {
+    ctx.fillStyle = palette.snakeHighlight;
+    ctx.beginPath();
+    ctx.arc(tailPt.x, tailPt.y, cellSize * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
-  // Head
+  // Smooth 120ms head rotation
+  const rotElapsed = Math.min(1, Math.max(0, (nowMs - anim.angleStartMs) / 120));
+  const easeRot = 1 - Math.pow(1 - rotElapsed, 3);
+  const headAngle = anim.angleFrom + shortestAngleDelta(anim.angleFrom, anim.targetAngle) * easeRot;
+  anim.headAngle = headAngle;
+
   const headPt = points[0]!;
-  const dirVec = DIR_VECTOR[state.dir];
-  const perpX = -dirVec.y;
-  const perpY = dirVec.x;
-
-  const isEating = !staticMotion && nowMs < anim.eatUntilMs;
-  const headScale = isEating ? 1.15 : 1;
-  const headRadius = cellSize * 0.44 * headScale;
-
-  // Tongue flick (idle every ~5s for 250ms, or when food is 1 cell away)
   const foodDist =
     state.food !== null
       ? Math.abs(state.food.x - state.snake[0]!.x) + Math.abs(state.food.y - state.snake[0]!.y)
       : 99;
-  const idleFlick = !staticMotion && !isDead && nowMs % 5000 < 250;
-  const nearFoodFlick = !staticMotion && !isDead && foodDist <= 1;
-  if (idleFlick || nearFoodFlick) {
-    const tongueStart = headRadius * 0.78;
-    const tongueLen = cellSize * 0.34;
-    const tx = headPt.x + dirVec.x * tongueStart;
-    const ty = headPt.y + dirVec.y * tongueStart;
-    const tipX = headPt.x + dirVec.x * (tongueStart + tongueLen);
-    const tipY = headPt.y + dirVec.y * (tongueStart + tongueLen);
-    const fork = cellSize * 0.11;
+  const isEating = tier >= 1 && nowMs < anim.eatUntilMs;
+  const idleMs = state.status === 'READY' ? nowMs - anim.lastMoveMs : 0;
 
+  const expr = resolveChispaExpression({
+    isDead,
+    isEating,
+    foodDist,
+    score: state.score,
+    bestScore: anim.bestScore,
+    idleMs,
+    hasFood: state.food !== null,
+  });
+
+  ctx.save();
+  ctx.translate(headPt.x, headPt.y);
+  ctx.rotate(headAngle);
+
+  const headRadius = cellSize * 0.56 * (isEating ? 1.08 : 1);
+
+  // Forked tongue (0.35 cell)
+  if (!isDead && (expr === 'surprised' || (tier >= 1 && nowMs % 4800 < 240))) {
+    const tStart = headRadius * 0.78;
+    const tEnd = tStart + cellSize * 0.35;
+    const fork = cellSize * 0.1;
     ctx.strokeStyle = palette.tongue;
-    ctx.lineWidth = Math.max(1.5, cellSize * 0.08);
-    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(1.5, cellSize * 0.075);
     ctx.beginPath();
-    ctx.moveTo(tx, ty);
-    ctx.lineTo(tipX, tipY);
-    ctx.moveTo(tipX, tipY);
-    ctx.lineTo(tipX + dirVec.x * fork + perpX * fork, tipY + dirVec.y * fork + perpY * fork);
-    ctx.moveTo(tipX, tipY);
-    ctx.lineTo(tipX + dirVec.x * fork - perpX * fork, tipY + dirVec.y * fork - perpY * fork);
+    ctx.moveTo(tStart, 0);
+    ctx.lineTo(tEnd, 0);
+    ctx.moveTo(tEnd, 0);
+    ctx.lineTo(tEnd + fork, -fork);
+    ctx.moveTo(tEnd, 0);
+    ctx.lineTo(tEnd + fork, fork);
     ctx.stroke();
   }
 
-  // Head circle
-  ctx.fillStyle = isDead ? palette.snakeDead : palette.snakeHead;
+  // Head shape
+  ctx.fillStyle = isDeathFlash ? '#FFFFFF' : isDead ? palette.snakeDead : palette.snakeHead;
   ctx.beginPath();
-  ctx.arc(headPt.x, headPt.y, headRadius, 0, Math.PI * 2);
+  ctx.arc(0, 0, headRadius, 0, Math.PI * 2);
   ctx.fill();
 
-  // Eyes
-  const eyeForward = headRadius * 0.28;
-  const eyeSpread = headRadius * 0.48;
-  const eyeR = Math.max(2.2, cellSize * 0.13);
-  const isBlinking = !staticMotion && !isDead && nowMs % 3800 < 120;
+  if (expr === 'determined') {
+    ctx.strokeStyle = '#FFD23F';
+    ctx.lineWidth = Math.max(2, cellSize * 0.07);
+    ctx.stroke();
+  }
 
-  let lookX = dirVec.x * eyeR * 0.35;
-  let lookY = dirVec.y * eyeR * 0.35;
+  // Cheeks (0.10 x 0.06 cell, #FF9FB8 at 80%, just behind eyes)
+  if (!isDead) {
+    ctx.fillStyle = palette.cheek;
+    for (const side of [-1, 1] as const) {
+      ctx.beginPath();
+      ctx.ellipse(
+        cellSize * 0.04,
+        side * cellSize * 0.32,
+        cellSize * 0.06,
+        cellSize * 0.1,
+        0,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+  }
+
+  // Eyes (0.17 cell radius, 0.20 forward, 0.20 each side)
+  const eyeX = cellSize * 0.2;
+  const eyeY = cellSize * 0.2;
+  const eyeR = cellSize * 0.17 * (expr === 'surprised' ? 1.15 : 1);
+  const isBlinking =
+    tier >= 1 && !isDead && expr !== 'happy' && expr !== 'sleepy' && nowMs % 3800 < 120;
+
+  // Pupil look offset in rotated head space
+  let lookLocalX = 0.02 * cellSize;
+  let lookLocalY = 0;
   if (state.food !== null && !isDead) {
-    const fx = (state.food.x + 0.5) * cellSize - headPt.x;
-    const fy = (state.food.y + 0.5) * cellSize - headPt.y;
-    const len = Math.hypot(fx, fy);
-    if (len > 0.001) {
-      lookX = (fx / len) * eyeR * 0.38;
-      lookY = (fy / len) * eyeR * 0.38;
+    const dx = (state.food.x + 0.5) * cellSize - headPt.x;
+    const dy = (state.food.y + 0.5) * cellSize - headPt.y;
+    const len = Math.hypot(dx, dy);
+    if (len > 0.01) {
+      const cos = Math.cos(-headAngle);
+      const sin = Math.sin(-headAngle);
+      const rx = (dx * cos - dy * sin) / len;
+      const ry = (dx * sin + dy * cos) / len;
+      lookLocalX = rx * cellSize * 0.06;
+      lookLocalY = ry * cellSize * 0.06;
     }
   }
 
   for (const side of [-1, 1] as const) {
-    const ex = headPt.x + dirVec.x * eyeForward + perpX * eyeSpread * side;
-    const ey = headPt.y + dirVec.y * eyeForward + perpY * eyeSpread * side;
-
-    if (isDead) {
+    const ey = side * eyeY;
+    if (expr === 'dizzy') {
       ctx.strokeStyle = palette.eyePupil;
-      ctx.lineWidth = Math.max(1.5, cellSize * 0.07);
-      const xr = eyeR * 0.55;
+      ctx.lineWidth = Math.max(1.5, cellSize * 0.06);
       ctx.beginPath();
-      ctx.moveTo(ex - xr, ey - xr);
-      ctx.lineTo(ex + xr, ey + xr);
-      ctx.moveTo(ex + xr, ey - xr);
-      ctx.lineTo(ex - xr, ey + xr);
+      ctx.arc(eyeX, ey, eyeR * 0.55, 0, Math.PI * 1.6);
       ctx.stroke();
-    } else if (isEating) {
+    } else if (expr === 'happy') {
       ctx.strokeStyle = palette.eyePupil;
-      ctx.lineWidth = Math.max(1.6, cellSize * 0.08);
-      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(1.8, cellSize * 0.075);
       ctx.beginPath();
-      ctx.arc(ex, ey + eyeR * 0.15, eyeR * 0.72, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.arc(eyeX, ey, eyeR * 0.65, -Math.PI * 0.45, Math.PI * 0.45);
       ctx.stroke();
-    } else if (isBlinking) {
+    } else if (isBlinking || expr === 'sleepy') {
       ctx.strokeStyle = palette.eyePupil;
-      ctx.lineWidth = Math.max(1.5, cellSize * 0.07);
+      ctx.lineWidth = Math.max(1.6, cellSize * 0.07);
       ctx.beginPath();
-      ctx.moveTo(ex - eyeR * 0.7, ey);
-      ctx.lineTo(ex + eyeR * 0.7, ey);
+      ctx.moveTo(eyeX, ey - eyeR * 0.65);
+      ctx.lineTo(eyeX, ey + eyeR * 0.65);
       ctx.stroke();
     } else {
       ctx.fillStyle = palette.eyeWhite;
       ctx.beginPath();
-      ctx.arc(ex, ey, eyeR, 0, Math.PI * 2);
+      ctx.arc(eyeX, ey, eyeR, 0, Math.PI * 2);
       ctx.fill();
 
+      const pupilR = cellSize * 0.09 * (expr === 'determined' ? 0.85 : 1);
       ctx.fillStyle = palette.eyePupil;
       ctx.beginPath();
-      ctx.arc(ex + lookX, ey + lookY, eyeR * 0.54, 0, Math.PI * 2);
+      ctx.arc(eyeX + lookLocalX, ey + lookLocalY, pupilR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // White highlight dot (0.035 cell) at upper-right of pupil
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(
+        eyeX + lookLocalX + cellSize * 0.03,
+        ey + lookLocalY - cellSize * 0.03,
+        cellSize * 0.035,
+        0,
+        Math.PI * 2,
+      );
       ctx.fill();
     }
   }
 
-  // Dizzy stars on game over
-  if (isDead && !staticMotion) {
+  // Mouth
+  if (!isDead) {
+    ctx.strokeStyle = palette.eyePupil;
+    ctx.lineWidth = Math.max(1.5, cellSize * 0.06);
+    if (expr === 'surprised') {
+      ctx.beginPath();
+      ctx.arc(headRadius * 0.68, 0, cellSize * 0.065, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(headRadius * 0.56, 0, cellSize * 0.1, -0.7, 0.7);
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+
+  // Sleepy floating "z" (5s idle) or Dizzy circling stars (game over)
+  if (expr === 'sleepy' && tier >= 1) {
+    const floatY = (nowMs % 1600) / 1600;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `bold ${Math.round(cellSize * 0.42)}px sans-serif`;
+    ctx.fillText('z', headPt.x + headRadius * 0.6, headPt.y - headRadius * (0.7 + floatY * 0.6));
+  } else if (isDead && tier >= 1) {
     const orbitR = headRadius * 1.15;
     const baseAngle = nowMs * 0.006;
     ctx.fillStyle = palette.dizzyStar;
     for (let i = 0; i < 3; i++) {
-      const angle = baseAngle + (i * Math.PI * 2) / 3;
-      const sx = headPt.x + Math.cos(angle) * orbitR;
-      const sy = headPt.y - headRadius * 0.65 + Math.sin(angle) * (orbitR * 0.35);
+      const a = baseAngle + (i * Math.PI * 2) / 3;
+      const sx = headPt.x + Math.cos(a) * orbitR;
+      const sy = headPt.y - headRadius * 0.75 + Math.sin(a) * (orbitR * 0.35);
       ctx.beginPath();
-      ctx.arc(sx, sy, Math.max(2, cellSize * 0.09), 0, Math.PI * 2);
+      ctx.arc(sx, sy, Math.max(2.2, cellSize * 0.09), 0, Math.PI * 2);
       ctx.fill();
     }
   }

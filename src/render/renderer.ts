@@ -1,8 +1,8 @@
-import { type Cell, type GameEvent, type GameState } from '../game/types';
+import { type Cell, type Direction, type GameEvent, type GameState } from '../game/types';
 import { createBoardSurface } from './canvas';
-import { createParticlePool, createPerfMonitor } from './effects';
+import { createParticlePool, createPerfMonitor, type EffectTier } from './effects';
 import { drawApple, drawBonusFruit } from './food';
-import { drawSnake, type SnakeAnimState } from './snake';
+import { directionToAngle, drawSnake, type SnakeAnimState } from './snake';
 import { THEMES, type ThemeId } from './themes';
 
 export interface RenderOptions {
@@ -13,6 +13,7 @@ export interface RenderOptions {
 export interface BoardRenderer {
   resize(viewportWidth: number, state: GameState, viewportHeight?: number): void;
   capturePrevPositions(state: GameState): void;
+  setBestScore(best: number): void;
   handleEvents(events: readonly GameEvent[], state: GameState, nowMs: number): void;
   render(state: GameState, alpha: number, nowMs: number): void;
   setOptions(options: Partial<RenderOptions>): void;
@@ -21,21 +22,31 @@ export interface BoardRenderer {
 
 export function createRenderer(
   canvas: HTMLCanvasElement,
-  initialOptions: RenderOptions = { themeId: 'pradera', reducedMotion: false },
+  initialOptions: RenderOptions = { themeId: 'laguna', reducedMotion: false },
 ): BoardRenderer {
   const surface = createBoardSurface(canvas);
   const particles = createParticlePool();
-  const perf = createPerfMonitor();
+  const perf = createPerfMonitor(initialOptions.reducedMotion ? 0 : 2);
 
   const options: RenderOptions = { ...initialOptions };
-  let autoLowPower = false;
-  let lastViewportWidth = 444;
+  let lastViewportWidth = 600;
+  let lastViewportHeight = 900;
   let lastRenderMs = 0;
+  let foodSpawnMs = 0;
+  let lastDir: Direction = 'right';
 
   const anim: SnakeAnimState = {
     prevHead: null,
     prevTail: null,
     eatUntilMs: 0,
+    bulgeStartMs: 0,
+    lastMoveMs: 0,
+    headAngle: 0,
+    targetAngle: 0,
+    angleFrom: 0,
+    angleStartMs: 0,
+    deathStartMs: 0,
+    bestScore: 0,
   };
 
   function cloneCell(cell: Cell | undefined): Cell | null {
@@ -45,12 +56,13 @@ export function createRenderer(
   return {
     resize(viewportWidth: number, state: GameState, viewportHeight = window.innerHeight): void {
       lastViewportWidth = viewportWidth;
+      lastViewportHeight = viewportHeight;
       surface.resize(
         viewportWidth,
         state.cols,
         state.rows,
         THEMES[options.themeId],
-        autoLowPower,
+        perf.getTier() === 0,
         viewportHeight,
       );
     },
@@ -60,19 +72,36 @@ export function createRenderer(
       anim.prevTail = cloneCell(state.snake[state.snake.length - 1]);
     },
 
+    setBestScore(best: number): void {
+      anim.bestScore = best;
+    },
+
     handleEvents(events: readonly GameEvent[], state: GameState, nowMs: number): void {
       for (const ev of events) {
         if (ev.type === 'eat' || ev.type === 'bonus_eat') {
-          anim.eatUntilMs = nowMs + 120;
-          if (!options.reducedMotion && !autoLowPower && state.snake[0]) {
+          anim.eatUntilMs = nowMs + 250;
+          anim.bulgeStartMs = nowMs;
+          foodSpawnMs = nowMs;
+          if (!options.reducedMotion && perf.getTier() >= 1 && state.snake[0]) {
             const cx = (state.snake[0].x + 0.5) * surface.cellSize;
             const cy = (state.snake[0].y + 0.5) * surface.cellSize;
             particles.spawnBurst(cx, cy, surface.cellSize);
+            particles.spawnFloater(cx, cy, ev.type === 'bonus_eat' ? '+5' : '+1');
           }
         } else if (ev.type === 'start') {
           anim.prevHead = cloneCell(state.snake[0]);
           anim.prevTail = cloneCell(state.snake[state.snake.length - 1]);
+          anim.lastMoveMs = nowMs;
+          anim.bulgeStartMs = 0;
+          anim.deathStartMs = 0;
+          lastDir = state.dir;
+          anim.headAngle = directionToAngle(state.dir);
+          anim.targetAngle = anim.headAngle;
+          anim.angleFrom = anim.headAngle;
+          foodSpawnMs = nowMs;
           particles.clear();
+        } else if (ev.type === 'game_over') {
+          anim.deathStartMs = nowMs;
         }
       }
     },
@@ -81,23 +110,54 @@ export function createRenderer(
       const dtMs = lastRenderMs === 0 ? 16.67 : Math.max(0, nowMs - lastRenderMs);
       lastRenderMs = nowMs;
 
-      if (!autoLowPower && state.status === 'PLAYING' && perf.recordFrame(dtMs)) {
-        autoLowPower = true;
-        surface.resize(lastViewportWidth, state.cols, state.rows, THEMES[options.themeId], true);
+      if (state.dir !== lastDir) {
+        lastDir = state.dir;
+        anim.angleFrom = anim.headAngle;
+        anim.targetAngle = directionToAngle(state.dir);
+        anim.angleStartMs = nowMs;
       }
 
+      if (state.status === 'PLAYING') {
+        const prevTier = perf.getTier();
+        const nextTier = perf.recordFrame(dtMs);
+        if (prevTier !== nextTier && nextTier === 0) {
+          surface.resize(
+            lastViewportWidth,
+            state.cols,
+            state.rows,
+            THEMES[options.themeId],
+            true,
+            lastViewportHeight,
+          );
+        }
+      }
+
+      const tier: EffectTier = options.reducedMotion ? 0 : perf.getTier();
       const palette = THEMES[options.themeId];
-      const staticMotion = options.reducedMotion || autoLowPower;
+      const ctx = surface.ctx;
+
+      // Death 6px shake for 200ms (ANI-08)
+      const deathElapsed = state.status === 'GAME_OVER' ? nowMs - anim.deathStartMs : 999;
+      const isShaking = tier >= 1 && state.status === 'GAME_OVER' && deathElapsed < 200;
+
+      ctx.save();
+      if (isShaking) {
+        const sx = Math.sin(deathElapsed * 0.18) * 6;
+        const sy = Math.cos(deathElapsed * 0.22) * 4;
+        ctx.translate(sx, sy);
+      }
 
       surface.drawBackground();
       if (state.food !== null) {
-        drawApple(surface.ctx, state.food, surface.cellSize, nowMs, palette, staticMotion);
+        drawApple(ctx, state.food, surface.cellSize, nowMs, foodSpawnMs, palette, tier);
       }
       if (state.bonus !== null) {
-        drawBonusFruit(surface.ctx, state.bonus, surface.cellSize, nowMs, palette, staticMotion);
+        drawBonusFruit(ctx, state.bonus, surface.cellSize, nowMs, palette, tier);
       }
-      drawSnake(surface.ctx, state, anim, alpha, surface.cellSize, nowMs, palette, staticMotion);
-      particles.updateAndDraw(surface.ctx, dtMs, palette.particleColors, staticMotion);
+      drawSnake(ctx, state, anim, alpha, surface.cellSize, nowMs, palette, tier);
+      particles.updateAndDraw(ctx, dtMs, palette.particleColors, tier === 0);
+
+      ctx.restore();
     },
 
     setOptions(next: Partial<RenderOptions>): void {
@@ -110,7 +170,7 @@ export function createRenderer(
     },
 
     isLowPower(): boolean {
-      return autoLowPower;
+      return perf.getTier() === 0;
     },
   };
 }
