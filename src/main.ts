@@ -1,23 +1,154 @@
+import './styles/main.css';
 import { createFixedLoop } from './game/loop';
-import { createGameState, startGame, stepTick } from './game/state';
+import {
+  createGameState,
+  pauseGame,
+  queueInput,
+  restartGame,
+  resumeGame,
+  startGame,
+  stepTick,
+} from './game/state';
+import { type Direction, type GameEvent } from './game/types';
+import { formatNumber, getStrings } from './platform/i18n';
+import { createStorageManager } from './platform/storage';
 import { createRenderer } from './render/renderer';
+import { createLiveAnnouncer } from './ui/a11y';
+import { createCards } from './ui/cards';
+import { createDpad } from './ui/dpad';
+import { createHud } from './ui/hud';
+import { ICON_SPRITE_HTML } from './ui/icons';
+import { attachInputListeners } from './ui/input';
+import { createSettingsSheet } from './ui/settings';
 
-const canvas = document.getElementById('board');
-if (canvas instanceof HTMLCanvasElement) {
-  const state = createGameState();
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const renderer = createRenderer(canvas, { themeId: 'pradera', reducedMotion });
+const app = document.getElementById('app');
+if (app) {
+  const s = getStrings();
+  const storage = createStorageManager();
+  const systemReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let settings = storage.loadSettings(systemReduced);
+
+  const spriteWrap = document.createElement('div');
+  spriteWrap.innerHTML = ICON_SPRITE_HTML;
+  document.body.prepend(spriteWrap.firstElementChild!);
+
+  document.documentElement.dataset['theme'] = settings.theme;
+
+  const card = document.createElement('section');
+  card.className = 'game-card';
+  card.setAttribute('aria-label', 'Juego de Snake');
+
+  const boardWrap = document.createElement('div');
+  boardWrap.className = 'board-wrap';
+
+  const canvas = document.createElement('canvas');
+  canvas.id = 'board';
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', 'Tablero del juego de Snake');
+  boardWrap.appendChild(canvas);
+
+  const announcer = createLiveAnnouncer(card);
+  const state = createGameState({
+    mode: settings.wallMode,
+    difficulty: settings.difficulty,
+  });
+
+  const renderer = createRenderer(canvas, {
+    themeId: settings.theme,
+    reducedMotion: settings.reducedMotion,
+  });
   renderer.resize(window.innerWidth, state);
 
-  window.addEventListener('resize', () => {
-    renderer.resize(window.innerWidth, state);
+  let hasPlayedOnce = false;
+  let isNewRecord = false;
+  let bestScore = storage.getBestScore(state.mode, state.difficulty);
+
+  const hud = createHud({
+    onToggleSound(): void {
+      settings = { ...settings, sound: !settings.sound };
+      storage.saveSettings(settings);
+      hud.setSound(settings.sound);
+    },
+    onTogglePause(): void {
+      if (state.status === 'PLAYING') {
+        handlePause();
+      } else if (state.status === 'PAUSED') {
+        handleResume();
+      }
+    },
   });
+
+  hud.setSound(settings.sound);
+  hud.updateScore(0, bestScore);
+  hud.setPaused(false, false);
+
+  const dpad = createDpad((dir) => handleDirection(dir));
+  dpad.hidden = !settings.dpad;
+
+  card.append(hud.element, boardWrap);
+  app.append(card, dpad);
+
+  const settingsSheet = createSettingsSheet(boardWrap, {
+    onChange(next): void {
+      const modeChanged =
+        next.difficulty !== settings.difficulty || next.wallMode !== settings.wallMode;
+      settings = { ...next };
+      storage.saveSettings(settings);
+      document.documentElement.dataset['theme'] = settings.theme;
+      dpad.hidden = !settings.dpad;
+      hud.setSound(settings.sound);
+      renderer.setOptions({ themeId: settings.theme, reducedMotion: settings.reducedMotion });
+      renderer.resize(window.innerWidth, state);
+
+      if (modeChanged) {
+        state.difficulty = settings.difficulty;
+        state.mode = settings.wallMode;
+        bestScore = storage.getBestScore(state.mode, state.difficulty);
+        hud.updateScore(state.score, bestScore);
+      }
+    },
+    onClose(): void {
+      renderer.render(state, 0, performance.now());
+    },
+  });
+
+  const cards = createCards(boardWrap, {
+    onStart: () => handleStart(),
+    onResume: () => handleResume(),
+    onRestart: () => handleRestart(),
+    onOpenSettings: (trigger) => settingsSheet.open(settings, trigger),
+    onShare: async () => {
+      const shareData = {
+        title: 'Snake Juego',
+        text: `¡He conseguido ${formatNumber(state.score)} puntos en Snake Juego!`,
+        url: window.location.href,
+      };
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share(shareData);
+          return;
+        } catch {
+          // Fallback to clipboard if share was cancelled or unsupported
+        }
+      }
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          cards.setShareFeedback(true);
+        } catch {
+          // Ignore clipboard errors
+        }
+      }
+    },
+  });
+
+  cards.showState(state.status, state.score, bestScore, false, !hasPlayedOnce);
 
   const loop = createFixedLoop(
     () => {
       renderer.capturePrevPositions(state);
       const events = stepTick(state);
-      renderer.handleEvents(events, state, performance.now());
+      processEvents(events);
     },
     (alpha) => {
       renderer.render(state, alpha, performance.now());
@@ -28,9 +159,7 @@ if (canvas instanceof HTMLCanvasElement) {
 
   let rafId = 0;
   const frame = (now: number): void => {
-    if (state.status === 'READY') {
-      renderer.render(state, 0, now);
-    } else if (state.status === 'PLAYING') {
+    if (state.status === 'PLAYING') {
       loop.onFrame(now);
     } else {
       renderer.render(state, 0, now);
@@ -43,25 +172,129 @@ if (canvas instanceof HTMLCanvasElement) {
     }
   };
 
-  const ensureRaf = (): void => {
+  function ensureRaf(): void {
     if (rafId === 0 && !document.hidden) {
       rafId = window.requestAnimationFrame(frame);
     }
-  };
+  }
 
-  canvas.addEventListener('click', () => {
-    if (state.status === 'READY') {
-      const events = startGame(state);
-      renderer.handleEvents(events, state, performance.now());
+  function processEvents(events: readonly GameEvent[]): void {
+    renderer.handleEvents(events, state, performance.now());
+    for (const ev of events) {
+      if (ev.type === 'eat' || ev.type === 'bonus_eat') {
+        if (ev.score > bestScore) {
+          bestScore = ev.score;
+          isNewRecord = true;
+        }
+        hud.updateScore(ev.score, bestScore);
+        if (ev.score > 0 && ev.score % 5 === 0) {
+          announcer.announce(`${s.score}: ${formatNumber(ev.score)}`);
+        }
+      } else if (ev.type === 'game_over' || ev.type === 'won') {
+        if (storage.updateBestScore(state.mode, state.difficulty, state.score)) {
+          isNewRecord = true;
+        }
+        bestScore = Math.max(bestScore, storage.getBestScore(state.mode, state.difficulty));
+        hud.updateScore(state.score, bestScore);
+        hud.setPaused(false, false);
+        cards.showState(state.status, state.score, bestScore, isNewRecord, false);
+        const prefix = ev.type === 'won' ? s.won : s.score;
+        announcer.announce(`${prefix}: ${formatNumber(state.score)}`);
+      }
+    }
+  }
+
+  function handleStart(initialDir?: Direction): void {
+    if (state.status !== 'READY') {
+      return;
+    }
+    hasPlayedOnce = true;
+    isNewRecord = false;
+    const events = startGame(state, initialDir);
+    processEvents(events);
+    hud.setPaused(false, true);
+    cards.showState(state.status, state.score, bestScore, false, false);
+    loop.reset();
+    ensureRaf();
+  }
+
+  function handlePause(): void {
+    const events = pauseGame(state);
+    if (events.length > 0) {
+      hud.setPaused(true, true);
+      cards.showState(state.status, state.score, bestScore, false, false);
+      renderer.render(state, 0, performance.now());
+    }
+  }
+
+  function handleResume(): void {
+    const events = resumeGame(state);
+    if (events.length > 0) {
+      hud.setPaused(false, true);
+      cards.showState(state.status, state.score, bestScore, false, false);
       loop.reset();
       ensureRaf();
     }
+  }
+
+  function handleRestart(): void {
+    isNewRecord = false;
+    bestScore = storage.getBestScore(settings.wallMode, settings.difficulty);
+    const events = restartGame(state, {
+      mode: settings.wallMode,
+      difficulty: settings.difficulty,
+    });
+    hud.updateScore(0, bestScore);
+    hud.setPaused(false, true);
+    cards.showState(state.status, 0, bestScore, false, false);
+    processEvents(events);
+    loop.reset();
+    ensureRaf();
+  }
+
+  function handleDirection(dir: Direction): void {
+    if (state.status === 'READY') {
+      handleStart(dir);
+    } else if (state.status === 'PLAYING') {
+      queueInput(state, dir);
+    }
+  }
+
+  attachInputListeners(boardWrap, {
+    isBlocked: () => settingsSheet.isOpen(),
+    onDirection: handleDirection,
+    onActionKey(): void {
+      if (state.status === 'READY') {
+        handleStart();
+      } else if (state.status === 'PAUSED') {
+        handleResume();
+      } else if (state.status === 'GAME_OVER' || state.status === 'WON') {
+        handleRestart();
+      }
+    },
+    onPauseKey(): void {
+      if (state.status === 'PLAYING') {
+        handlePause();
+      } else if (state.status === 'PAUSED') {
+        handleResume();
+      }
+    },
+  });
+
+  window.addEventListener('resize', () => {
+    renderer.resize(window.innerWidth, state);
+    renderer.render(state, 0, performance.now());
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-      loop.reset();
-      ensureRaf();
+    if (document.hidden && state.status === 'PLAYING') {
+      handlePause();
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    if (state.status === 'PLAYING') {
+      handlePause();
     }
   });
 

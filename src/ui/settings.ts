@@ -1,0 +1,178 @@
+import { type Difficulty, type WallMode } from '../game/types';
+import { getStrings } from '../platform/i18n';
+import { type StoredSettings } from '../platform/storage';
+import { type ThemeId } from '../render/themes';
+import { iconSvg } from './icons';
+
+export interface SettingsCallbacks {
+  onChange(next: StoredSettings): void;
+  onClose(): void;
+}
+
+export interface SettingsController {
+  open(settings: StoredSettings, trigger: HTMLElement): void;
+  close(): void;
+  isOpen(): boolean;
+}
+
+export function createSettingsSheet(
+  boardWrap: HTMLElement,
+  callbacks: SettingsCallbacks,
+): SettingsController {
+  const s = getStrings();
+  const sheet = document.createElement('section');
+  sheet.className = 'settings-sheet';
+  sheet.hidden = true;
+  sheet.setAttribute('role', 'dialog');
+  sheet.setAttribute('aria-modal', 'true');
+  sheet.setAttribute('aria-label', s.settings);
+
+  sheet.innerHTML = `
+    <div class="settings-header">
+      <h2>${s.settings}</h2>
+      <button type="button" class="icon-btn" data-set="close" aria-label="Cerrar ${s.settings}">
+        ${iconSvg('close')}
+      </button>
+    </div>
+    <label class="setting-row">
+      <span>${s.difficulty}</span>
+      <select data-set="difficulty">
+        <option value="calm">${s.difficulties.calm}</option>
+        <option value="normal">${s.difficulties.normal}</option>
+        <option value="fast">${s.difficulties.fast}</option>
+      </select>
+    </label>
+    <label class="setting-row">
+      <span>${s.mode}</span>
+      <select data-set="wallMode">
+        <option value="walls">${s.modes.walls}</option>
+        <option value="wrap">${s.modes.wrap}</option>
+      </select>
+    </label>
+    <label class="setting-row">
+      <span>${s.theme}</span>
+      <select data-set="theme">
+        <option value="pradera">${s.themes.pradera}</option>
+        <option value="noche">${s.themes.noche}</option>
+        <option value="desierto">${s.themes.desierto}</option>
+      </select>
+    </label>
+    <label class="setting-row">
+      <span>${s.sound}</span>
+      <input type="checkbox" data-set="sound" />
+    </label>
+    <label class="setting-row">
+      <span>${s.reducedMotion}</span>
+      <input type="checkbox" data-set="reducedMotion" />
+    </label>
+    <label class="setting-row">
+      <span>${s.dpad}</span>
+      <input type="checkbox" data-set="dpad" />
+    </label>
+    <label class="setting-row">
+      <span>${s.lowData}</span>
+      <input type="checkbox" data-set="lowData" />
+    </label>
+  `;
+
+  boardWrap.appendChild(sheet);
+
+  const closeBtn = sheet.querySelector<HTMLButtonElement>('[data-set="close"]')!;
+  const diffSelect = sheet.querySelector<HTMLSelectElement>('[data-set="difficulty"]')!;
+  const modeSelect = sheet.querySelector<HTMLSelectElement>('[data-set="wallMode"]')!;
+  const themeSelect = sheet.querySelector<HTMLSelectElement>('[data-set="theme"]')!;
+  const soundChk = sheet.querySelector<HTMLInputElement>('[data-set="sound"]')!;
+  const motionChk = sheet.querySelector<HTMLInputElement>('[data-set="reducedMotion"]')!;
+  const dpadChk = sheet.querySelector<HTMLInputElement>('[data-set="dpad"]')!;
+  const lowDataChk = sheet.querySelector<HTMLInputElement>('[data-set="lowData"]')!;
+
+  let current: StoredSettings | null = null;
+  let lastTrigger: HTMLElement | null = null;
+
+  function emitChange(): void {
+    if (!current) {
+      return;
+    }
+    current = {
+      v: 1,
+      difficulty: diffSelect.value as Difficulty,
+      wallMode: modeSelect.value as WallMode,
+      theme: themeSelect.value as ThemeId,
+      sound: soundChk.checked,
+      reducedMotion: motionChk.checked,
+      dpad: dpadChk.checked,
+      lowData: lowDataChk.checked,
+    };
+    callbacks.onChange(current);
+  }
+
+  for (const el of [
+    diffSelect,
+    modeSelect,
+    themeSelect,
+    soundChk,
+    motionChk,
+    dpadChk,
+    lowDataChk,
+  ]) {
+    el.addEventListener('change', emitChange);
+  }
+
+  function closeSheet(): void {
+    if (sheet.hidden) {
+      return;
+    }
+    sheet.hidden = true;
+    callbacks.onClose();
+    lastTrigger?.focus();
+  }
+
+  closeBtn.addEventListener('click', closeSheet);
+
+  sheet.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeSheet();
+      return;
+    }
+    if (e.key !== 'Tab') {
+      return;
+    }
+    const focusables = Array.from(
+      sheet.querySelectorAll<HTMLElement>('button, select, input'),
+    ).filter((el) => !el.hasAttribute('disabled'));
+    if (focusables.length === 0) {
+      return;
+    }
+    const first = focusables[0]!;
+    const last = focusables[focusables.length - 1]!;
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+
+  return {
+    open(settings: StoredSettings, trigger: HTMLElement): void {
+      current = { ...settings };
+      lastTrigger = trigger;
+      diffSelect.value = settings.difficulty;
+      modeSelect.value = settings.wallMode;
+      themeSelect.value = settings.theme;
+      soundChk.checked = settings.sound;
+      motionChk.checked = settings.reducedMotion;
+      dpadChk.checked = settings.dpad;
+      lowDataChk.checked = settings.lowData;
+      sheet.hidden = false;
+      closeBtn.focus();
+    },
+    close: closeSheet,
+    isOpen(): boolean {
+      return !sheet.hidden;
+    },
+  };
+}
