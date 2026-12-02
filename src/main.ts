@@ -1,4 +1,5 @@
 import './styles/main.css';
+import { createAudioSynth } from './audio/synth';
 import { createFixedLoop } from './game/loop';
 import {
   createGameState,
@@ -58,6 +59,7 @@ if (app) {
     reducedMotion: settings.reducedMotion,
   });
   renderer.resize(window.innerWidth, state);
+  const audio = createAudioSynth(!settings.sound);
 
   let hasPlayedOnce = false;
   let isNewRecord = false;
@@ -65,11 +67,18 @@ if (app) {
 
   const hud = createHud({
     onToggleSound(): void {
+      audio.unlock();
       settings = { ...settings, sound: !settings.sound };
       storage.saveSettings(settings);
       hud.setSound(settings.sound);
+      audio.setMuted(!settings.sound);
+      if (settings.sound) {
+        audio.play('click');
+      }
     },
     onTogglePause(): void {
+      audio.unlock();
+      audio.play('click');
       if (state.status === 'PLAYING') {
         handlePause();
       } else if (state.status === 'PAUSED') {
@@ -97,8 +106,11 @@ if (app) {
       document.documentElement.dataset['theme'] = settings.theme;
       dpad.hidden = !settings.dpad;
       hud.setSound(settings.sound);
+      audio.setMuted(!settings.sound);
+      audio.play('click');
       renderer.setOptions({ themeId: settings.theme, reducedMotion: settings.reducedMotion });
       renderer.resize(window.innerWidth, state);
+      cards.setTheme(settings.theme, !settings.reducedMotion && !renderer.isLowPower());
 
       if (modeChanged) {
         state.difficulty = settings.difficulty;
@@ -142,6 +154,7 @@ if (app) {
     },
   });
 
+  cards.setTheme(settings.theme, !settings.reducedMotion && !renderer.isLowPower());
   cards.showState(state.status, state.score, bestScore, false, !hasPlayedOnce);
 
   const loop = createFixedLoop(
@@ -181,7 +194,20 @@ if (app) {
   function processEvents(events: readonly GameEvent[]): void {
     renderer.handleEvents(events, state, performance.now());
     for (const ev of events) {
-      if (ev.type === 'eat' || ev.type === 'bonus_eat') {
+      if (ev.type === 'start') {
+        audio.play('ready');
+      } else if (ev.type === 'eat') {
+        audio.play('eat');
+        if (ev.score > bestScore) {
+          bestScore = ev.score;
+          isNewRecord = true;
+        }
+        hud.updateScore(ev.score, bestScore);
+        if (ev.score > 0 && ev.score % 5 === 0) {
+          announcer.announce(`${s.score}: ${formatNumber(ev.score)}`);
+        }
+      } else if (ev.type === 'bonus_eat') {
+        audio.play('bonus');
         if (ev.score > bestScore) {
           bestScore = ev.score;
           isNewRecord = true;
@@ -194,9 +220,11 @@ if (app) {
         if (storage.updateBestScore(state.mode, state.difficulty, state.score)) {
           isNewRecord = true;
         }
+        audio.play(isNewRecord || ev.type === 'won' ? 'newRecord' : 'gameOver');
         bestScore = Math.max(bestScore, storage.getBestScore(state.mode, state.difficulty));
         hud.updateScore(state.score, bestScore);
         hud.setPaused(false, false);
+        cards.setTheme(settings.theme, !settings.reducedMotion && !renderer.isLowPower());
         cards.showState(state.status, state.score, bestScore, isNewRecord, false);
         const prefix = ev.type === 'won' ? s.won : s.score;
         announcer.announce(`${prefix}: ${formatNumber(state.score)}`);
@@ -208,6 +236,7 @@ if (app) {
     if (state.status !== 'READY') {
       return;
     }
+    audio.unlock();
     hasPlayedOnce = true;
     isNewRecord = false;
     const events = startGame(state, initialDir);

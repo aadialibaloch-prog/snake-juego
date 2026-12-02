@@ -241,14 +241,7 @@ export function drawSnake(
     const ex = headPt.x + dirVec.x * eyeForward + perpX * eyeSpread * side;
     const ey = headPt.y + dirVec.y * eyeForward + perpY * eyeSpread * side;
 
-    if (isBlinking) {
-      ctx.strokeStyle = palette.eyePupil;
-      ctx.lineWidth = Math.max(1.5, cellSize * 0.07);
-      ctx.beginPath();
-      ctx.moveTo(ex - eyeR * 0.7, ey);
-      ctx.lineTo(ex + eyeR * 0.7, ey);
-      ctx.stroke();
-    } else if (isDead) {
+    if (isDead) {
       ctx.strokeStyle = palette.eyePupil;
       ctx.lineWidth = Math.max(1.5, cellSize * 0.07);
       const xr = eyeR * 0.55;
@@ -257,6 +250,20 @@ export function drawSnake(
       ctx.lineTo(ex + xr, ey + xr);
       ctx.moveTo(ex + xr, ey - xr);
       ctx.lineTo(ex - xr, ey + xr);
+      ctx.stroke();
+    } else if (isEating) {
+      ctx.strokeStyle = palette.eyePupil;
+      ctx.lineWidth = Math.max(1.6, cellSize * 0.08);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(ex, ey + eyeR * 0.15, eyeR * 0.72, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    } else if (isBlinking) {
+      ctx.strokeStyle = palette.eyePupil;
+      ctx.lineWidth = Math.max(1.5, cellSize * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(ex - eyeR * 0.7, ey);
+      ctx.lineTo(ex + eyeR * 0.7, ey);
       ctx.stroke();
     } else {
       ctx.fillStyle = palette.eyeWhite;

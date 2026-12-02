@@ -403,10 +403,68 @@ body {
   grid-row: 2;
 }
 
+.ambient-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.ambient-butterfly .wing-left {
+  transform-origin: 22px 24px;
+  animation: wingLeft 1.2s ease-in-out infinite alternate;
+}
+
+.ambient-butterfly .wing-right {
+  transform-origin: 26px 24px;
+  animation: wingRight 1.2s ease-in-out infinite alternate;
+}
+
+.ambient-owl .char-pupil,
+.ambient-cactus .char-pupil {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: charBlink 4s ease-in-out infinite;
+}
+
+@keyframes wingLeft {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0.65);
+  }
+}
+
+@keyframes wingRight {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0.65);
+  }
+}
+
+@keyframes charBlink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+.no-motion .ambient-char * {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .overlay-card,
   .icon-btn,
-  .btn-primary {
+  .btn-primary,
+  .ambient-char * {
     animation: none;
     transition: none;
   }

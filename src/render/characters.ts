@@ -1,0 +1,39 @@
+import { type ThemeId } from './themes';
+
+const CHARACTER_SVG: Record<ThemeId, string> = {
+  pradera: `<svg class="ambient-char ambient-butterfly" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+    <g class="wing-left">
+      <ellipse cx="15" cy="18" rx="9" ry="11" fill="#f59e0b" />
+      <ellipse cx="16" cy="31" rx="6" ry="7" fill="#fbbf24" />
+    </g>
+    <g class="wing-right">
+      <ellipse cx="33" cy="18" rx="9" ry="11" fill="#f59e0b" />
+      <ellipse cx="32" cy="31" rx="6" ry="7" fill="#fbbf24" />
+    </g>
+    <rect x="22" y="13" width="4" height="22" rx="2" fill="#3f2e21" />
+    <path d="M23 14 Q19 8 16 9 M25 14 Q29 8 32 9" stroke="#3f2e21" stroke-width="1.8" fill="none" stroke-linecap="round" />
+  </svg>`,
+
+  noche: `<svg class="ambient-char ambient-owl" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+    <ellipse cx="24" cy="27" rx="13" ry="15" fill="#64748b" />
+    <ellipse cx="24" cy="31" rx="8" ry="9" fill="#cbd5e1" />
+    <circle cx="19" cy="20" r="4.5" fill="#ffffff" />
+    <circle cx="29" cy="20" r="4.5" fill="#ffffff" />
+    <circle class="char-pupil" cx="19" cy="20" r="2.2" fill="#0f172a" />
+    <circle class="char-pupil" cx="29" cy="20" r="2.2" fill="#0f172a" />
+    <polygon points="24,22 21.5,26 26.5,26" fill="#facc15" />
+  </svg>`,
+
+  desierto: `<svg class="ambient-char ambient-cactus" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+    <rect x="19" y="10" width="10" height="30" rx="5" fill="#15803d" />
+    <path d="M19 25 H13 a3 3 0 0 1 -3 -3 V17 a3 3 0 0 1 6 0 V21 H19 Z" fill="#15803d" />
+    <path d="M29 22 H35 a3 3 0 0 0 3 -3 V14 a3 3 0 0 0 -6 0 V18 H29 Z" fill="#15803d" />
+    <circle class="char-pupil" cx="22" cy="18" r="1.5" fill="#052e16" />
+    <circle class="char-pupil" cx="26" cy="18" r="1.5" fill="#052e16" />
+    <path d="M22 22 Q24 24 26 22" stroke="#052e16" stroke-width="1.5" fill="none" stroke-linecap="round" />
+  </svg>`,
+};
+
+export function getAmbientCharacterSvg(theme: ThemeId): string {
+  return CHARACTER_SVG[theme];
+}
