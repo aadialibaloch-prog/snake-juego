@@ -12,6 +12,37 @@
       name="description"
       content="Juega gratis a Snake online en español. Rápido, sin registros, compatible con móvil y escritorio."
     />
+    <style>
+      body {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        background: #f4f7f5;
+        color: #16221b;
+      }
+      header,
+      main,
+      footer {
+        max-width: 1024px;
+        margin: 0 auto;
+        padding: 12px;
+      }
+      .board-frame {
+        display: inline-block;
+        padding: 6px;
+        border-radius: 14px;
+        background: #1e5631;
+      }
+      canvas {
+        display: block;
+        border-radius: 8px;
+      }
+    </style>
   </head>
   <body>
     <header>
@@ -19,7 +50,11 @@
     </header>
     <main>
       <h1>Juego de Snake Online Gratis</h1>
-      <div id="app"></div>
+      <div id="app">
+        <div class="board-frame">
+          <canvas id="board" role="img" aria-label="Tablero del juego de Snake"></canvas>
+        </div>
+      </div>
     </main>
     <footer>
       <nav aria-label="Enlaces legales"></nav>
