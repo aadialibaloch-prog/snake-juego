@@ -19,6 +19,7 @@ import { createConsentManager } from './platform/consent';
 import { formatNumber, getStrings } from './platform/i18n';
 import { initPwa } from './platform/pwa';
 import { createStorageManager } from './platform/storage';
+import { createProgressStore, MISSION_POOL } from './progress/store';
 import { createRenderer } from './render/renderer';
 import { createLiveAnnouncer } from './ui/a11y';
 import { createCards } from './ui/cards';
@@ -61,6 +62,7 @@ if (app) {
   });
 
   const cosmeticsStore = createCosmeticsStore();
+  const progressStore = createProgressStore();
   let selectedCosmetics: SelectedCosmetics = cosmeticsStore.getSelected();
 
   const renderer = createRenderer(canvas, {
@@ -107,7 +109,28 @@ if (app) {
 
   let hasPlayedOnce = false;
   let isNewRecord = false;
+  let gameStartMs = 0;
+  let gameBonusEaten = 0;
   let bestScore = storage.getBestScore(state.mode, state.difficulty);
+
+  function buildRetentionSummary() {
+    const p = progressStore.getState();
+    const lvl = computeLevelFromXp(p.xp);
+    const openMission = p.missions.find((m) => !m.completed);
+    const missionDef = openMission ? MISSION_POOL.find((d) => d.id === openMission.id) : null;
+    const missionLabel =
+      openMission && missionDef
+        ? `${missionDef.label} (${openMission.progress}/${missionDef.target})`
+        : null;
+    return {
+      totalApples: p.totalApples,
+      streak: p.streak,
+      level: lvl.level,
+      xpPct: Math.round((lvl.xpIntoLevel / lvl.xpNeeded) * 100),
+      missionLabel,
+      showMissions: settings.showMissions,
+    };
+  }
 
   const hud = createHud({
     onToggleSound(): void {
@@ -167,7 +190,17 @@ if (app) {
       }
       analytics.track({ name: 'settings_change', setting: 'updated' });
     },
+    onExportCode: () => progressStore.exportCode(),
+    onImportCode: (code) => progressStore.importCode(code),
     onClose(): void {
+      cards.showState(
+        state.status,
+        state.score,
+        bestScore,
+        isNewRecord,
+        !hasPlayedOnce,
+        buildRetentionSummary(),
+      );
       renderer.render(state, 0, performance.now());
     },
   });
@@ -195,8 +228,9 @@ if (app) {
   }
 
   function currentUnlockCtx() {
-    const { level } = computeLevelFromXp(bestScore * 10);
-    return { level, maxStreak: 1, bestEverScore: bestScore };
+    const p = progressStore.getState();
+    const { level } = computeLevelFromXp(p.xp);
+    return { level, maxStreak: p.maxStreak, bestEverScore: p.bestEverScore };
   }
 
   function applySurprise(): SelectedCosmetics {
@@ -229,34 +263,31 @@ if (app) {
     onOpenCustomize: (trigger) => void openCustomize(trigger),
     onSurprise: () => void applySurprise(),
     onShare: async () => {
-      const shareData = {
-        title: 'Snake Juego',
-        text: `¡He conseguido ${formatNumber(state.score)} puntos en Snake Juego!`,
-        url: window.location.href,
-      };
-      if (typeof navigator.share === 'function') {
-        try {
-          await navigator.share(shareData);
-          analytics.track({ name: 'share' });
-          return;
-        } catch {
-          // Fallback to clipboard if share was cancelled or unsupported
-        }
+      const p = progressStore.getState();
+      const { shareScoreCard } = await import('./progress/share-card');
+      const result = await shareScoreCard(
+        state.score,
+        bestScore,
+        p.streak,
+        selectedCosmetics.environment,
+        selectedCosmetics.color,
+      );
+      if (result === 'copied' || result === 'downloaded') {
+        cards.setShareFeedback(true);
       }
-      if (navigator.clipboard?.writeText) {
-        try {
-          await navigator.clipboard.writeText(window.location.href);
-          cards.setShareFeedback(true);
-          analytics.track({ name: 'share' });
-        } catch {
-          // Ignore clipboard errors
-        }
-      }
+      analytics.track({ name: 'share' });
     },
   });
 
   cards.setTheme(settings.theme, !settings.reducedMotion && !renderer.isLowPower());
-  cards.showState(state.status, state.score, bestScore, false, !hasPlayedOnce);
+  cards.showState(
+    state.status,
+    state.score,
+    bestScore,
+    false,
+    !hasPlayedOnce,
+    buildRetentionSummary(),
+  );
 
   const loop = createFixedLoop(
     () => {
@@ -304,8 +335,13 @@ if (app) {
     renderer.handleEvents(events, state, nowMs);
     for (const ev of events) {
       if (ev.type === 'start') {
+        gameStartMs = nowMs;
+        gameBonusEaten = 0;
         audio.play('ready');
       } else if (ev.type === 'eat' || ev.type === 'bonus_eat') {
+        if (ev.type === 'bonus_eat') {
+          gameBonusEaten += 1;
+        }
         audio.play(ev.type === 'eat' ? 'eat' : 'bonus', { xNorm, nowMs });
         vibrate(ev.type === 'eat' ? 15 : [20, 20, 20]);
         if (ev.score > bestScore) {
@@ -323,13 +359,33 @@ if (app) {
         if (storage.updateBestScore(state.mode, state.difficulty, state.score)) {
           isNewRecord = true;
         }
+        const durationSec = gameStartMs > 0 ? Math.round((nowMs - gameStartMs) / 1000) : 0;
+        const { newAchievements } = progressStore.recordGame({
+          score: state.score,
+          apples: state.foodsEaten,
+          bonusEaten: gameBonusEaten,
+          durationSec,
+          snakeLength: state.snake.length,
+          mode: state.mode,
+          difficulty: state.difficulty,
+        });
+        if (settings.showMissions && newAchievements.length > 0) {
+          cards.showToast(`🏆 Logro: ${newAchievements[0]!.label}`);
+        }
         audio.play(isNewRecord || ev.type === 'won' ? 'newRecord' : 'gameOver', { xNorm });
         vibrate([40, 30, 60]);
         bestScore = Math.max(bestScore, storage.getBestScore(state.mode, state.difficulty));
         hud.updateScore(state.score, bestScore);
         hud.setPaused(false, false);
         cards.setTheme(settings.theme, !settings.reducedMotion && !renderer.isLowPower());
-        cards.showState(state.status, state.score, bestScore, isNewRecord, false);
+        cards.showState(
+          state.status,
+          state.score,
+          bestScore,
+          isNewRecord,
+          false,
+          buildRetentionSummary(),
+        );
         const prefix = ev.type === 'won' ? s.won : s.score;
         announcer.announce(`${prefix}: ${formatNumber(state.score)}`);
         analytics.track({

@@ -249,6 +249,59 @@ body {
   gap: 6px;
 }
 
+.mission-chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(12, 36, 35, 0.85);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.xp-wrap {
+  width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: #b8dcd0;
+}
+
+.xp-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.xp-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--sun);
+  transition: width 300ms ease-out;
+}
+
+.setting-code {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.toast-banner {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(12, 36, 35, 0.28);
+}
+
 .btn-pulse {
   animation: btnPulse 4s ease-in-out infinite;
 }

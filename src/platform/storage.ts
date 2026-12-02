@@ -12,6 +12,7 @@ export interface StoredSettings {
   sound: boolean;
   volume: number;
   haptics: boolean;
+  showMissions: boolean;
   reducedMotion: boolean;
   dpad: boolean;
   lowData: boolean;
@@ -36,6 +37,7 @@ export function defaultSettings(systemReducedMotion = false): StoredSettings {
     sound: true,
     volume: 70,
     haptics: false,
+    showMissions: true,
     reducedMotion: systemReducedMotion,
     dpad: false,
     lowData: false,
@@ -120,6 +122,8 @@ export function createStorageManager(backend?: StorageLike | null) {
               ? Math.round(parsed.volume)
               : defaults.volume,
           haptics: typeof parsed.haptics === 'boolean' ? parsed.haptics : defaults.haptics,
+          showMissions:
+            typeof parsed.showMissions === 'boolean' ? parsed.showMissions : defaults.showMissions,
           reducedMotion:
             typeof parsed.reducedMotion === 'boolean'
               ? parsed.reducedMotion

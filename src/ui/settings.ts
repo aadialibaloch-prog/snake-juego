@@ -6,6 +6,8 @@ import { iconSvg } from './icons';
 
 export interface SettingsCallbacks {
   onChange(next: StoredSettings): void;
+  onExportCode(): string;
+  onImportCode(code: string): boolean;
   onClose(): void;
 }
 
@@ -71,6 +73,10 @@ export function createSettingsSheet(
       <input type="checkbox" data-set="haptics" />
     </label>
     <label class="setting-row">
+      <span>Misiones y racha</span>
+      <input type="checkbox" data-set="showMissions" />
+    </label>
+    <label class="setting-row">
       <span>${s.reducedMotion}</span>
       <input type="checkbox" data-set="reducedMotion" />
     </label>
@@ -82,6 +88,11 @@ export function createSettingsSheet(
       <span>${s.lowData}</span>
       <input type="checkbox" data-set="lowData" />
     </label>
+    <div class="setting-code">
+      <button type="button" class="btn-secondary" data-set="export">Exportar código</button>
+      <button type="button" class="btn-secondary" data-set="import">Importar código</button>
+    </div>
+    <p class="customize-status" data-set="code-status" aria-live="polite"></p>
   `;
 
   boardWrap.appendChild(sheet);
@@ -93,9 +104,13 @@ export function createSettingsSheet(
   const soundChk = sheet.querySelector<HTMLInputElement>('[data-set="sound"]')!;
   const volumeRange = sheet.querySelector<HTMLInputElement>('[data-set="volume"]')!;
   const hapticsChk = sheet.querySelector<HTMLInputElement>('[data-set="haptics"]')!;
+  const missionsChk = sheet.querySelector<HTMLInputElement>('[data-set="showMissions"]')!;
   const motionChk = sheet.querySelector<HTMLInputElement>('[data-set="reducedMotion"]')!;
   const dpadChk = sheet.querySelector<HTMLInputElement>('[data-set="dpad"]')!;
   const lowDataChk = sheet.querySelector<HTMLInputElement>('[data-set="lowData"]')!;
+  const exportBtn = sheet.querySelector<HTMLButtonElement>('[data-set="export"]')!;
+  const importBtn = sheet.querySelector<HTMLButtonElement>('[data-set="import"]')!;
+  const codeStatus = sheet.querySelector<HTMLElement>('[data-set="code-status"]')!;
 
   let current: StoredSettings | null = null;
   let lastTrigger: HTMLElement | null = null;
@@ -112,6 +127,7 @@ export function createSettingsSheet(
       sound: soundChk.checked,
       volume: Number(volumeRange.value),
       haptics: hapticsChk.checked,
+      showMissions: missionsChk.checked,
       reducedMotion: motionChk.checked,
       dpad: dpadChk.checked,
       lowData: lowDataChk.checked,
@@ -126,12 +142,31 @@ export function createSettingsSheet(
     soundChk,
     volumeRange,
     hapticsChk,
+    missionsChk,
     motionChk,
     dpadChk,
     lowDataChk,
   ]) {
     el.addEventListener('change', emitChange);
   }
+
+  exportBtn.addEventListener('click', () => {
+    const code = callbacks.onExportCode();
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(code);
+    }
+    codeStatus.textContent = `Código copiado (${code.length} car.)`;
+  });
+
+  importBtn.addEventListener('click', () => {
+    const code = window.prompt('Pega tu código de progreso:');
+    if (!code) {
+      return;
+    }
+    codeStatus.textContent = callbacks.onImportCode(code)
+      ? 'Progreso importado correctamente.'
+      : 'Código inválido.';
+  });
 
   function closeSheet(): void {
     if (sheet.hidden) {
@@ -181,6 +216,7 @@ export function createSettingsSheet(
       soundChk.checked = settings.sound;
       volumeRange.value = String(settings.volume);
       hapticsChk.checked = settings.haptics;
+      missionsChk.checked = settings.showMissions;
       motionChk.checked = settings.reducedMotion;
       dpadChk.checked = settings.dpad;
       lowDataChk.checked = settings.lowData;

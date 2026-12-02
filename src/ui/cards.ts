@@ -15,6 +15,15 @@ export interface CardCallbacks {
   onShare(): Promise<void> | void;
 }
 
+export interface RetentionSummary {
+  totalApples: number;
+  streak: number;
+  level: number;
+  xpPct: number;
+  missionLabel: string | null;
+  showMissions: boolean;
+}
+
 export interface CardsController {
   showState(
     status: GameStatus,
@@ -22,9 +31,11 @@ export interface CardsController {
     best: number,
     isNewRecord: boolean,
     showHint: boolean,
+    retention?: RetentionSummary,
   ): void;
   setTheme(theme: ThemeId, animate: boolean): void;
   setShareFeedback(copied: boolean): void;
+  showToast(text: string): void;
 }
 
 export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): CardsController {
@@ -39,7 +50,10 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
       <div class="ambient-slot" data-card="ambient-start"></div>
       <div class="start-stats" data-card="start-stats">
         <span>${iconSvg('trophy')} <strong data-card="start-best">0</strong></span>
+        <span>${iconSvg('apple')} <strong data-card="start-apples">0</strong></span>
+        <span data-card="streak-wrap">🔥 <strong data-card="start-streak">0</strong></span>
       </div>
+      <div class="mission-chip" data-card="mission-chip" hidden></div>
       <p class="first-hint" data-card="hint">${s.hint}</p>
       <button type="button" class="btn-primary btn-pulse" data-card="play">
         ${iconSvg('play')} <span>${s.play}</span>
@@ -88,6 +102,10 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
         <strong data-card="end-best">0</strong>
       </div>
     </div>
+    <div class="xp-wrap" data-card="xp-wrap" hidden>
+      <span class="xp-label" data-card="xp-label">Nivel 1</span>
+      <div class="xp-bar"><div class="xp-bar-fill" data-card="xp-fill"></div></div>
+    </div>
     <button type="button" class="btn-primary" data-card="restart">
       ${iconSvg('play')} <span>${s.playAgain}</span>
     </button>
@@ -109,6 +127,10 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
   const ambientStart = startCard.querySelector<HTMLElement>('[data-card="ambient-start"]')!;
   const ambientEnd = endCard.querySelector<HTMLElement>('[data-card="ambient-end"]')!;
   const startBest = startCard.querySelector<HTMLElement>('[data-card="start-best"]')!;
+  const startApples = startCard.querySelector<HTMLElement>('[data-card="start-apples"]')!;
+  const startStreak = startCard.querySelector<HTMLElement>('[data-card="start-streak"]')!;
+  const streakWrap = startCard.querySelector<HTMLElement>('[data-card="streak-wrap"]')!;
+  const missionChip = startCard.querySelector<HTMLElement>('[data-card="mission-chip"]')!;
   const hintEl = startCard.querySelector<HTMLElement>('[data-card="hint"]')!;
   const playBtn = startCard.querySelector<HTMLButtonElement>('[data-card="play"]')!;
   const startCustomizeBtn = startCard.querySelector<HTMLButtonElement>(
@@ -128,6 +150,9 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
   const endTitle = endCard.querySelector<HTMLElement>('[data-card="end-title"]')!;
   const endScore = endCard.querySelector<HTMLElement>('[data-card="end-score"]')!;
   const endBest = endCard.querySelector<HTMLElement>('[data-card="end-best"]')!;
+  const xpWrap = endCard.querySelector<HTMLElement>('[data-card="xp-wrap"]')!;
+  const xpLabel = endCard.querySelector<HTMLElement>('[data-card="xp-label"]')!;
+  const xpFill = endCard.querySelector<HTMLElement>('[data-card="xp-fill"]')!;
   const restartBtn = endCard.querySelector<HTMLButtonElement>('[data-card="restart"]')!;
   const endCustomizeBtn = endCard.querySelector<HTMLButtonElement>('[data-card="end-customize"]')!;
   const endSettingsBtn = endCard.querySelector<HTMLButtonElement>('[data-card="end-settings"]')!;
@@ -178,6 +203,7 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
       best: number,
       isNewRecord: boolean,
       showHint: boolean,
+      retention?: RetentionSummary,
     ): void {
       startCard.hidden = status !== 'READY';
       pauseCard.hidden = status !== 'PAUSED';
@@ -185,6 +211,17 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
 
       startBest.textContent = formatNumber(best);
       hintEl.hidden = !showHint;
+
+      if (retention) {
+        startApples.textContent = formatNumber(retention.totalApples);
+        streakWrap.hidden = !retention.showMissions;
+        startStreak.textContent = formatNumber(retention.streak);
+        missionChip.hidden = !retention.showMissions || !retention.missionLabel;
+        missionChip.textContent = retention.missionLabel ?? '';
+        xpWrap.hidden = !retention.showMissions;
+        xpLabel.textContent = `Nivel ${retention.level}`;
+        xpFill.style.width = `${retention.xpPct}%`;
+      }
 
       if (status === 'PAUSED') {
         resumeBtn.focus();
@@ -208,6 +245,15 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
 
     setShareFeedback(copied: boolean): void {
       shareLabel.textContent = copied ? '✓' : s.share;
+    },
+
+    showToast(text: string): void {
+      const toast = document.createElement('div');
+      toast.className = 'toast-banner';
+      toast.setAttribute('role', 'status');
+      toast.textContent = text;
+      document.body.appendChild(toast);
+      window.setTimeout(() => toast.remove(), 2600);
     },
   };
 }
