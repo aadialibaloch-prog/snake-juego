@@ -15,6 +15,7 @@ import { createAdManager } from './platform/ads';
 import { createAnalyticsManager } from './platform/analytics';
 import { createConsentManager } from './platform/consent';
 import { formatNumber, getStrings } from './platform/i18n';
+import { initPwa } from './platform/pwa';
 import { createStorageManager } from './platform/storage';
 import { createRenderer } from './render/renderer';
 import { createLiveAnnouncer } from './ui/a11y';
@@ -65,6 +66,7 @@ if (app) {
   const audio = createAudioSynth(!settings.sound);
 
   const consent = createConsentManager();
+  initPwa();
   const ads = createAdManager();
   const analytics = createAnalyticsManager();
 

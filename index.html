@@ -5,13 +5,98 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self';"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self';"
     />
     <title>Juego de Snake Online Gratis | Snake Juego</title>
     <meta
       name="description"
-      content="Juega gratis a Snake online en español. Rápido, sin registros, compatible con móvil y escritorio."
+      content="Juega gratis a Snake online en español. Rápido, sin registros, compatible con móvil y escritorio, y listo para jugar sin conexión."
     />
+    <meta name="theme-color" content="#1e5631" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg" />
+    <link rel="canonical" href="%VITE_SITE_URL%/" />
+    <link rel="alternate" hreflang="es-ES" href="%VITE_SITE_URL%/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:title" content="Juego de Snake Online Gratis | Snake Juego" />
+    <meta
+      property="og:description"
+      content="El clásico juego de la serpiente gratis en tu navegador, rápido y adaptado a móvil y ordenador."
+    />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Juego de Snake Online Gratis | Snake Juego" />
+    <meta
+      name="twitter:description"
+      content="Juega gratis a Snake online en español sin registros ni descargas."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "VideoGame",
+            "name": "Snake Juego",
+            "description": "Juego clásico de Snake online gratis en español para navegador móvil y de escritorio.",
+            "genre": "Arcade",
+            "inLanguage": "es-ES",
+            "gamePlatform": "Web Browser",
+            "applicationCategory": "Game",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "EUR"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "¿Cómo se juega a Snake online gratis?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Pulsa Jugar o presiona una flecha de dirección. Guía a la serpiente hacia las manzanas para sumar puntos y crecer sin chocar contigo mismo ni contra las paredes."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Puedo jugar a la culebrita desde el móvil sin descargar nada?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sí. Desliza el dedo sobre el tablero para girar en cualquier dirección o activa los botones en pantalla desde Ajustes."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Qué es la fruta dorada con estrella?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Aparece cada 7 manzanas normales durante 6 segundos y otorga 5 puntos extra si la recoges antes de que se agote su anillo temporizador."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cuál es la diferencia entre Con paredes y Sin paredes?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "En Con paredes la partida termina al tocar los bordes del tablero; en Sin paredes la serpiente atraviesa un borde y reaparece por el lado opuesto."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Funciona Snake Juego sin conexión a internet?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sí. Tras la primera visita, el juego queda guardado en tu dispositivo para que puedas abrirlo y jugar incluso sin cobertura."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <header class="site-header">
@@ -36,7 +121,91 @@
       <div class="ad-slot ad-320x100 ad-mobile-only" id="ad-mobile-top" aria-label="Publicidad">
         <span class="ad-label">Publicidad</span>
       </div>
-      <section id="seo-content" class="seo-content"></section>
+
+      <section id="seo-content" class="seo-content" aria-label="Guía del juego">
+        <h2>Cómo jugar al juego de la serpiente</h2>
+        <p>
+          Snake Juego recupera la esencia del clásico juego de la culebrita con controles inmediatos
+          y animaciones fluidas. Abre la página, pulsa <strong>Jugar</strong> (o presiona
+          directamente una tecla de dirección en ordenador) y guía a Serpi por la cuadrícula de 15 ×
+          15 casillas.
+        </p>
+        <ul>
+          <li>
+            <strong>En ordenador:</strong> muévete con las teclas de flecha o <code>WASD</code>.
+            Pausa con <code>P</code> o <code>Esc</code> y reinicia al instante con
+            <code>Enter</code> o <code>Espacio</code>.
+          </li>
+          <li>
+            <strong>En móvil o tableta:</strong> desliza el dedo en cualquier dirección sobre el
+            tablero sin que la pantalla se desplace, o activa la cruceta táctil en Ajustes.
+          </li>
+        </ul>
+
+        <h2>Consejos para conseguir más puntos</h2>
+        <p>
+          Planifica tus giros con antelación: el juego memoriza hasta dos giros rápidos seguidos
+          para que nunca pierdas una esquina cerrada. Rodea los bordes en espiral o en zigzag para
+          dejar espacio libre en el centro y no encerrar tu propia cola. Cuando aparezca la
+          <strong>fruta dorada</strong> cada 7 manzanas, aprovecha sus 6 segundos para sumar 5
+          puntos extra de golpe.
+        </p>
+
+        <h2>Modos y dificultades</h2>
+        <p>
+          Adapta cada partida desde el menú de <strong>Ajustes</strong>. Puedes elegir entre tres
+          velocidades —<em>Tranquilo</em>, <em>Normal</em> y <em>Rápido</em>— que se aceleran
+          gradualmente conforme sumas puntos, y alternar entre el modo clásico
+          <strong>Con paredes</strong> o <strong>Sin paredes</strong> para atravesar los bordes.
+          Además, dispones de tres temas visuales originales (<em>Pradera</em>, <em>Noche</em> y
+          <em>Desierto</em>) con contraste cuidado y opción de reducir movimiento.
+        </p>
+
+        <h2>Preguntas frecuentes</h2>
+        <details>
+          <summary>¿Cómo se juega a Snake online gratis?</summary>
+          <p>
+            Pulsa Jugar o presiona una flecha de dirección. Guía a la serpiente hacia las manzanas
+            para sumar puntos y crecer sin chocar contigo mismo ni contra las paredes.
+          </p>
+        </details>
+        <details>
+          <summary>¿Puedo jugar a la culebrita desde el móvil sin descargar nada?</summary>
+          <p>
+            Sí. Desliza el dedo sobre el tablero para girar en cualquier dirección o activa los
+            botones en pantalla desde Ajustes.
+          </p>
+        </details>
+        <details>
+          <summary>¿Qué es la fruta dorada con estrella?</summary>
+          <p>
+            Aparece cada 7 manzanas normales durante 6 segundos y otorga 5 puntos extra si la
+            recoges antes de que se agote su anillo temporizador.
+          </p>
+        </details>
+        <details>
+          <summary>¿Cuál es la diferencia entre Con paredes y Sin paredes?</summary>
+          <p>
+            En Con paredes la partida termina al tocar los bordes del tablero; en Sin paredes la
+            serpiente atraviesa un borde y reaparece por el lado opuesto.
+          </p>
+        </details>
+        <details>
+          <summary>¿Funciona Snake Juego sin conexión a internet?</summary>
+          <p>
+            Sí. Tras la primera visita, el juego queda guardado en tu dispositivo para que puedas
+            abrirlo y jugar incluso sin cobertura.
+          </p>
+        </details>
+
+        <h2>Sobre el juego</h2>
+        <p>
+          Snake Juego está diseñado como una aplicación web ligera, accesible y sin registros. Tus
+          récords por modo y dificultad se guardan localmente en tu navegador sin enviar datos
+          personales.
+        </p>
+      </section>
+
       <div class="ad-slot ad-300x250 ad-mobile-only" id="ad-mobile-mid" aria-label="Publicidad">
         <span class="ad-label">Publicidad</span>
       </div>

@@ -547,6 +547,32 @@ body {
   }
 }
 
+.seo-content {
+  margin-top: 28px;
+  max-width: 720px;
+  content-visibility: auto;
+  contain-intrinsic-size: 520px;
+}
+
+.seo-content h2 {
+  margin: 20px 0 8px;
+  font-size: 1.125rem;
+}
+
+.seo-content details {
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.seo-content summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 28px;
+}
+
 .footer-links {
   display: flex;
   flex-wrap: wrap;
