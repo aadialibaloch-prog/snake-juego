@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createAudioSynth, MAX_CONCURRENT_VOICES } from '../../src/audio/synth';
+import {
+  COMBO_WINDOW_MS,
+  computeStereoPan,
+  createAudioSynth,
+  MAX_CONCURRENT_VOICES,
+  nextLadderStep,
+} from '../../src/audio/synth';
 
 function createMockAudioContext() {
   const createdOscillators: Array<{
@@ -9,6 +15,7 @@ function createMockAudioContext() {
 
   const ctx = {
     currentTime: 0,
+    sampleRate: 44100,
     state: 'suspended' as AudioContextState,
     destination: {},
     resume: vi.fn().mockResolvedValue(undefined),
@@ -25,6 +32,15 @@ function createMockAudioContext() {
     createBiquadFilter: () => ({
       type: 'lowpass',
       frequency: { setValueAtTime: vi.fn() },
+      connect: vi.fn(),
+    }),
+    createStereoPanner: () => ({
+      pan: { setValueAtTime: vi.fn() },
+      connect: vi.fn(),
+    }),
+    createDynamicsCompressor: () => ({
+      threshold: { value: 0 },
+      ratio: { value: 1 },
       connect: vi.fn(),
     }),
     createOscillator: () => {
@@ -58,31 +74,54 @@ describe('audio synth', () => {
     }).not.toThrow();
   });
 
-  it('unlocks suspended context and plays all sound effects', () => {
+  it('unlocks suspended context, supports volume and pack switching', () => {
     const { ctx, createdOscillators, resume } = createMockAudioContext();
-    const synth = createAudioSynth(false, () => ctx);
+    const synth = createAudioSynth(false, () => ctx, 70);
 
     synth.unlock();
     expect(resume).toHaveBeenCalledTimes(1);
+    expect(synth.getVolume()).toBe(70);
 
-    synth.play('eat');
-    expect(createdOscillators.length).toBe(1);
+    synth.setPack('cristal');
+    synth.play('eat', { xNorm: 0.8, nowMs: 1000 });
+    expect(createdOscillators.length).toBe(2); // fundamental + octaveUp
 
     synth.setMuted(true);
-    expect(synth.isMuted()).toBe(true);
     synth.play('click');
-    expect(createdOscillators.length).toBe(1);
+    expect(createdOscillators.length).toBe(2);
 
     synth.setMuted(false);
+    synth.setVolume(0);
+    synth.play('click');
+    expect(createdOscillators.length).toBe(2);
+
+    synth.setVolume(80);
+    synth.setPack('arcade');
     synth.play('ready');
-    expect(createdOscillators.length).toBe(3);
+    expect(createdOscillators.length).toBe(4);
   });
 
-  it('caps concurrent voices at MAX_CONCURRENT_VOICES', () => {
+  it('caps non-priority concurrent voices at MAX_CONCURRENT_VOICES (6)', () => {
     const { ctx, createdOscillators } = createMockAudioContext();
     const synth = createAudioSynth(false, () => ctx);
 
-    synth.play('newRecord'); // 5 notes requested, capped at 4 active voices
+    synth.play('bonus'); // 4 notes × 2 (octaveUp) = 8 requested, capped at 6
     expect(createdOscillators.length).toBe(MAX_CONCURRENT_VOICES);
+
+    // Priority gameOver still plays
+    synth.play('gameOver');
+    expect(createdOscillators.length).toBe(8);
+  });
+
+  it('clamps stereo pan to [-0.4, +0.4] and advances pentatonic ladder within 2.5s', () => {
+    expect(computeStereoPan(0)).toBeCloseTo(-0.4);
+    expect(computeStereoPan(0.5)).toBeCloseTo(0);
+    expect(computeStereoPan(1)).toBeCloseTo(0.4);
+
+    expect(nextLadderStep(-1, 500)).toBe(0);
+    expect(nextLadderStep(0, 1000)).toBe(1);
+    expect(nextLadderStep(4, 1000)).toBe(5);
+    expect(nextLadderStep(5, 1000)).toBe(5);
+    expect(nextLadderStep(3, COMBO_WINDOW_MS + 1)).toBe(0);
   });
 });

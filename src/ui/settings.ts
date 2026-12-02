@@ -63,6 +63,14 @@ export function createSettingsSheet(
       <input type="checkbox" data-set="sound" />
     </label>
     <label class="setting-row">
+      <span>Volumen</span>
+      <input type="range" min="0" max="100" step="5" data-set="volume" />
+    </label>
+    <label class="setting-row">
+      <span>Vibración</span>
+      <input type="checkbox" data-set="haptics" />
+    </label>
+    <label class="setting-row">
       <span>${s.reducedMotion}</span>
       <input type="checkbox" data-set="reducedMotion" />
     </label>
@@ -83,6 +91,8 @@ export function createSettingsSheet(
   const modeSelect = sheet.querySelector<HTMLSelectElement>('[data-set="wallMode"]')!;
   const themeSelect = sheet.querySelector<HTMLSelectElement>('[data-set="theme"]')!;
   const soundChk = sheet.querySelector<HTMLInputElement>('[data-set="sound"]')!;
+  const volumeRange = sheet.querySelector<HTMLInputElement>('[data-set="volume"]')!;
+  const hapticsChk = sheet.querySelector<HTMLInputElement>('[data-set="haptics"]')!;
   const motionChk = sheet.querySelector<HTMLInputElement>('[data-set="reducedMotion"]')!;
   const dpadChk = sheet.querySelector<HTMLInputElement>('[data-set="dpad"]')!;
   const lowDataChk = sheet.querySelector<HTMLInputElement>('[data-set="lowData"]')!;
@@ -100,6 +110,8 @@ export function createSettingsSheet(
       wallMode: modeSelect.value as WallMode,
       theme: themeSelect.value as ThemeId,
       sound: soundChk.checked,
+      volume: Number(volumeRange.value),
+      haptics: hapticsChk.checked,
       reducedMotion: motionChk.checked,
       dpad: dpadChk.checked,
       lowData: lowDataChk.checked,
@@ -112,6 +124,8 @@ export function createSettingsSheet(
     modeSelect,
     themeSelect,
     soundChk,
+    volumeRange,
+    hapticsChk,
     motionChk,
     dpadChk,
     lowDataChk,
@@ -165,6 +179,8 @@ export function createSettingsSheet(
       modeSelect.value = settings.wallMode;
       themeSelect.value = settings.theme;
       soundChk.checked = settings.sound;
+      volumeRange.value = String(settings.volume);
+      hapticsChk.checked = settings.haptics;
       motionChk.checked = settings.reducedMotion;
       dpadChk.checked = settings.dpad;
       lowDataChk.checked = settings.lowData;

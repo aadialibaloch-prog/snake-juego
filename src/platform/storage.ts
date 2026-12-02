@@ -10,6 +10,8 @@ export interface StoredSettings {
   wallMode: WallMode;
   theme: ThemeId;
   sound: boolean;
+  volume: number;
+  haptics: boolean;
   reducedMotion: boolean;
   dpad: boolean;
   lowData: boolean;
@@ -32,6 +34,8 @@ export function defaultSettings(systemReducedMotion = false): StoredSettings {
     wallMode: 'walls',
     theme: 'laguna',
     sound: true,
+    volume: 70,
+    haptics: false,
     reducedMotion: systemReducedMotion,
     dpad: false,
     lowData: false,
@@ -111,6 +115,11 @@ export function createStorageManager(backend?: StorageLike | null) {
               ? parsed.theme
               : defaults.theme,
           sound: typeof parsed.sound === 'boolean' ? parsed.sound : defaults.sound,
+          volume:
+            typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 100
+              ? Math.round(parsed.volume)
+              : defaults.volume,
+          haptics: typeof parsed.haptics === 'boolean' ? parsed.haptics : defaults.haptics,
           reducedMotion:
             typeof parsed.reducedMotion === 'boolean'
               ? parsed.reducedMotion

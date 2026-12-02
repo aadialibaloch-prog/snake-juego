@@ -1,5 +1,5 @@
 import './styles/main.css';
-import { createAudioSynth } from './audio/synth';
+import { createAudioSynth, type SoundPack } from './audio/synth';
 import { computeLevelFromXp, type SelectedCosmetics } from './cosmetics/catalog';
 import { createCosmeticsStore } from './cosmetics/store';
 import { createFixedLoop } from './game/loop';
@@ -69,7 +69,8 @@ if (app) {
     cosmetics: selectedCosmetics,
   });
   renderer.resize(window.innerWidth, state, window.innerHeight);
-  const audio = createAudioSynth(!settings.sound);
+  const audio = createAudioSynth(!settings.sound, undefined, settings.volume);
+  audio.setPack(selectedCosmetics.sound as SoundPack);
 
   const consent = createConsentManager();
   initPwa();
@@ -152,6 +153,7 @@ if (app) {
       dpad.hidden = !settings.dpad;
       hud.setSound(settings.sound);
       audio.setMuted(!settings.sound);
+      audio.setVolume(settings.volume);
       audio.play('click');
       renderer.setOptions({ themeId: settings.theme, reducedMotion: settings.reducedMotion });
       renderer.resize(window.innerWidth, state);
@@ -177,6 +179,8 @@ if (app) {
       onSelect(next): void {
         selectedCosmetics = { ...next };
         cosmeticsStore.setSelected(selectedCosmetics);
+        audio.setPack(selectedCosmetics.sound as SoundPack);
+        audio.play('click');
         renderer.setOptions({ cosmetics: selectedCosmetics });
         renderer.resize(window.innerWidth, state, window.innerHeight);
         renderer.render(state, 0, performance.now());
@@ -197,6 +201,7 @@ if (app) {
 
   function applySurprise(): SelectedCosmetics {
     selectedCosmetics = cosmeticsStore.randomizeUnlocked(currentUnlockCtx());
+    audio.setPack(selectedCosmetics.sound as SoundPack);
     renderer.setOptions({ cosmetics: selectedCosmetics });
     renderer.resize(window.innerWidth, state, window.innerHeight);
     renderer.render(state, 0, performance.now());
@@ -287,26 +292,28 @@ if (app) {
     }
   }
 
+  function vibrate(pattern: number | number[]): void {
+    if (settings.haptics && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+    }
+  }
+
   function processEvents(events: readonly GameEvent[]): void {
-    renderer.handleEvents(events, state, performance.now());
+    const nowMs = performance.now();
+    const xNorm = (state.snake[0]?.x ?? 7) / state.cols;
+    renderer.handleEvents(events, state, nowMs);
     for (const ev of events) {
       if (ev.type === 'start') {
         audio.play('ready');
-      } else if (ev.type === 'eat') {
-        audio.play('eat');
+      } else if (ev.type === 'eat' || ev.type === 'bonus_eat') {
+        audio.play(ev.type === 'eat' ? 'eat' : 'bonus', { xNorm, nowMs });
+        vibrate(ev.type === 'eat' ? 15 : [20, 20, 20]);
         if (ev.score > bestScore) {
           bestScore = ev.score;
           isNewRecord = true;
         }
-        hud.updateScore(ev.score, bestScore);
-        if (ev.score > 0 && ev.score % 5 === 0) {
-          announcer.announce(`${s.score}: ${formatNumber(ev.score)}`);
-        }
-      } else if (ev.type === 'bonus_eat') {
-        audio.play('bonus');
-        if (ev.score > bestScore) {
-          bestScore = ev.score;
-          isNewRecord = true;
+        if (ev.score === 10 || ev.score === 25 || ev.score === 50 || ev.score === 100) {
+          audio.play('milestone');
         }
         hud.updateScore(ev.score, bestScore);
         if (ev.score > 0 && ev.score % 5 === 0) {
@@ -316,7 +323,8 @@ if (app) {
         if (storage.updateBestScore(state.mode, state.difficulty, state.score)) {
           isNewRecord = true;
         }
-        audio.play(isNewRecord || ev.type === 'won' ? 'newRecord' : 'gameOver');
+        audio.play(isNewRecord || ev.type === 'won' ? 'newRecord' : 'gameOver', { xNorm });
+        vibrate([40, 30, 60]);
         bestScore = Math.max(bestScore, storage.getBestScore(state.mode, state.difficulty));
         hud.updateScore(state.score, bestScore);
         hud.setPaused(false, false);
