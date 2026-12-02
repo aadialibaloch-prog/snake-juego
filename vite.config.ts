@@ -4,13 +4,16 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
   const siteUrl = (env['VITE_SITE_URL'] ?? '').replace(/\/+$/, '');
+  const brandName = env['VITE_BRAND_NAME'] || 'Snake Juego';
 
   return {
     plugins: [
       {
-        name: 'inject-site-url',
+        name: 'inject-site-config',
         transformIndexHtml(html) {
-          return html.replaceAll('%VITE_SITE_URL%', siteUrl);
+          return html
+            .replaceAll('%VITE_SITE_URL%', siteUrl)
+            .replaceAll('%VITE_BRAND_NAME%', brandName);
         },
       },
     ],

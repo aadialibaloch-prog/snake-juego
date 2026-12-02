@@ -1,14 +1,29 @@
 import { GRID_SIZE } from '../game/types';
 import { type ThemePalette } from './themes';
 
-export const MAX_CELL_SIZE = 28;
-export const MAX_BOARD_PX = GRID_SIZE * MAX_CELL_SIZE; // 420 px
-export const MIN_CELL_SIZE = 12;
+export const MAX_CELL_SIZE = 36;
+export const MAX_BOARD_PX = GRID_SIZE * MAX_CELL_SIZE; // 540 px inside 600 px frame
+export const MIN_DESKTOP_CELL = 24;
+export const MIN_MOBILE_CELL = 16;
 
-export function computeCellSize(viewportWidth: number, cols = GRID_SIZE): number {
-  const available = Math.min(viewportWidth - 24, MAX_BOARD_PX);
-  const raw = Math.floor(available / cols);
-  return Math.max(MIN_CELL_SIZE, Math.min(MAX_CELL_SIZE, raw));
+export function computeCellSize(
+  viewportWidth: number,
+  cols = GRID_SIZE,
+  viewportHeight = 900,
+  rows = GRID_SIZE,
+): number {
+  const isMobile = viewportWidth < 640;
+  const frameWidth = isMobile ? Math.min(viewportWidth - 16, 600) : 600;
+  const framePaddingX = isMobile ? 24 : 60; // 30px each side on desktop (LAY-01)
+  const byWidth = Math.floor((frameWidth - framePaddingX) / cols);
+
+  const headerH = isMobile ? 48 : 56;
+  const hudH = 56;
+  const verticalChrome = isMobile ? 64 : 84;
+  const byHeight = Math.floor((viewportHeight - headerH - hudH - verticalChrome) / rows);
+
+  const minCell = isMobile ? MIN_MOBILE_CELL : MIN_DESKTOP_CELL;
+  return Math.max(minCell, Math.min(MAX_CELL_SIZE, byWidth, byHeight));
 }
 
 export function computeDpr(devicePixelRatio: number, lowPower: boolean): number {
@@ -30,6 +45,7 @@ export interface BoardSurface {
     rows: number,
     theme: ThemePalette,
     lowPower: boolean,
+    viewportHeight?: number,
   ): void;
   drawBackground(): void;
 }
@@ -55,8 +71,9 @@ export function createBoardSurface(canvas: HTMLCanvasElement): BoardSurface {
       rows: number,
       theme: ThemePalette,
       lowPower: boolean,
+      viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 900,
     ): void {
-      const cellSize = computeCellSize(viewportWidth, cols);
+      const cellSize = computeCellSize(viewportWidth, cols, viewportHeight, rows);
       const dpr = computeDpr(window.devicePixelRatio || 1, lowPower);
       const widthPx = cols * cellSize;
       const heightPx = rows * cellSize;
@@ -91,6 +108,14 @@ export function createBoardSurface(canvas: HTMLCanvasElement): BoardSurface {
               bgCtx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
             }
           }
+          // Soft vignette (transparent center to rgba(12,36,35,0.12) at edges, section 4.2)
+          const cx = widthPx / 2;
+          const cy = heightPx / 2;
+          const grad = bgCtx.createRadialGradient(cx, cy, widthPx * 0.28, cx, cy, widthPx * 0.72);
+          grad.addColorStop(0, 'rgba(12, 36, 35, 0)');
+          grad.addColorStop(1, 'rgba(12, 36, 35, 0.12)');
+          bgCtx.fillStyle = grad;
+          bgCtx.fillRect(0, 0, widthPx, heightPx);
         }
       }
     },

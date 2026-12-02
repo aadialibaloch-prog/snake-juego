@@ -11,7 +11,7 @@ export interface RenderOptions {
 }
 
 export interface BoardRenderer {
-  resize(viewportWidth: number, state: GameState): void;
+  resize(viewportWidth: number, state: GameState, viewportHeight?: number): void;
   capturePrevPositions(state: GameState): void;
   handleEvents(events: readonly GameEvent[], state: GameState, nowMs: number): void;
   render(state: GameState, alpha: number, nowMs: number): void;
@@ -43,9 +43,16 @@ export function createRenderer(
   }
 
   return {
-    resize(viewportWidth: number, state: GameState): void {
+    resize(viewportWidth: number, state: GameState, viewportHeight = window.innerHeight): void {
       lastViewportWidth = viewportWidth;
-      surface.resize(viewportWidth, state.cols, state.rows, THEMES[options.themeId], autoLowPower);
+      surface.resize(
+        viewportWidth,
+        state.cols,
+        state.rows,
+        THEMES[options.themeId],
+        autoLowPower,
+        viewportHeight,
+      );
     },
 
     capturePrevPositions(state: GameState): void {

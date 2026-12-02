@@ -78,18 +78,24 @@ if (app) {
   consent.onChange((next) => applyConsent(next === 'granted'));
   consent.mountBanner(document.body);
 
-  ads.registerSlot('ad-rail-top', [[300, 250]], true);
-  ads.registerSlot('ad-rail-tall', [[300, 600]], true);
-  ads.registerSlot('ad-bottom-desktop', [[728, 90]], false);
   ads.registerSlot(
-    'ad-mobile-top',
+    'ad-rail-left',
     [
-      [320, 100],
+      [300, 600],
       [300, 250],
     ],
     true,
   );
-  ads.registerSlot('ad-mobile-mid', [[300, 250]], false);
+  ads.registerSlot(
+    'ad-rail-right',
+    [
+      [300, 600],
+      [300, 250],
+    ],
+    true,
+  );
+  ads.registerSlot('ad-bottom-desktop', [[728, 90]], false);
+  ads.registerSlot('ad-mobile-top', [[320, 100]], true);
   ads.load();
 
   let hasPlayedOnce = false;

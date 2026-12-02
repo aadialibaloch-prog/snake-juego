@@ -8,12 +8,12 @@ import {
 import { buildSnakePoints, splitWrapSegments } from '../../src/render/snake';
 
 describe('render helpers', () => {
-  it('computes responsive cell size clamped between 12 and 28 px', () => {
-    expect(computeCellSize(1280, 15)).toBe(28);
-    expect(computeCellSize(444, 15)).toBe(28);
-    expect(computeCellSize(360, 15)).toBe(22);
-    expect(computeCellSize(320, 15)).toBe(19);
-    expect(computeCellSize(150, 15)).toBe(12);
+  it('computes responsive cell size for 1920x1080, 1366x657, and 390x844', () => {
+    expect(computeCellSize(1920, 15, 1080, 15)).toBe(36);
+    expect(computeCellSize(1366, 15, 768, 15)).toBe(36);
+    expect(computeCellSize(1366, 15, 657, 15)).toBe(30);
+    expect(computeCellSize(390, 15, 844, 15)).toBe(23);
+    expect(computeCellSize(320, 15, 568, 15)).toBe(18);
   });
 
   it('caps DPR at 2 and forces 1 in low-power mode', () => {
