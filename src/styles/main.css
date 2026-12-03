@@ -661,8 +661,20 @@ body {
 
 .modes-controls {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+}
+
+.modes-controls .setting-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  font-size: 0.8125rem;
+}
+
+.modes-controls select {
+  width: 100%;
+  min-width: 0;
 }
 
 .modes-grid {
