@@ -269,6 +269,18 @@ export function drawSnake(
     ctx.strokeStyle = palette.snakeHighlight;
     ctx.lineWidth = cellSize * 0.28;
     ctx.stroke();
+
+    // Subtle iridescent highlight specks along body (from master sheet)
+    if (tier >= 2) {
+      ctx.globalAlpha = 0.75;
+      for (let i = 1; i < points.length - 1; i += 2) {
+        const pt = points[i]!;
+        ctx.fillStyle = i % 4 === 1 ? '#98F5D4' : '#FFD23F';
+        ctx.beginPath();
+        ctx.arc(pt.x - cellSize * 0.12, pt.y - cellSize * 0.12, cellSize * 0.05, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.restore();
   }
 
@@ -387,8 +399,26 @@ export function drawSnake(
   }
 
   ctx.beginPath();
-  ctx.arc(0, 0, headRadius, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, headRadius * 0.94, headRadius * 1.06, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // Warm top-left rim glow + tapered forehead highlight stripe (master sheet)
+  if (!isDead) {
+    ctx.strokeStyle = 'rgba(255, 228, 184, 0.5)';
+    ctx.lineWidth = Math.max(1.5, cellSize * 0.08);
+    ctx.beginPath();
+    ctx.arc(0, 0, headRadius * 0.92, Math.PI * 0.9, Math.PI * 1.55);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.beginPath();
+    ctx.moveTo(-headRadius * 0.85, -cellSize * 0.11);
+    ctx.lineTo(-headRadius * 0.85, cellSize * 0.11);
+    ctx.lineTo(-headRadius * 0.15, cellSize * 0.03);
+    ctx.lineTo(-headRadius * 0.15, -cellSize * 0.03);
+    ctx.closePath();
+    ctx.fill();
+  }
 
   if (expr === 'determined') {
     ctx.strokeStyle = '#FFD23F';
@@ -496,9 +526,12 @@ export function drawSnake(
     const ey = side * eyeY;
     if (expr === 'dizzy') {
       ctx.strokeStyle = palette.eyePupil;
-      ctx.lineWidth = Math.max(1.5, cellSize * 0.06);
+      ctx.lineWidth = Math.max(1.4, cellSize * 0.055);
       ctx.beginPath();
-      ctx.arc(eyeX, ey, eyeR * 0.55, 0, Math.PI * 1.6);
+      ctx.arc(eyeX, ey, eyeR * 0.62, 0, Math.PI * 1.7);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(eyeX, ey, eyeR * 0.28, Math.PI * 0.3, Math.PI * 1.9);
       ctx.stroke();
     } else if (expr === 'happy') {
       ctx.strokeStyle = palette.eyePupil;
@@ -519,7 +552,7 @@ export function drawSnake(
       ctx.arc(eyeX, ey, eyeR, 0, Math.PI * 2);
       ctx.fill();
 
-      const pupilR = cellSize * 0.09 * (expr === 'determined' ? 0.85 : 1);
+      const pupilR = cellSize * 0.095 * (expr === 'surprised' ? 0.72 : 1);
       ctx.fillStyle = palette.eyePupil;
       ctx.beginPath();
       ctx.arc(eyeX + lookLocalX, ey + lookLocalY, pupilR, 0, Math.PI * 2);
@@ -536,20 +569,54 @@ export function drawSnake(
         Math.PI * 2,
       );
       ctx.fill();
+
+      // Determined angled brow lid (expression #5)
+      if (expr === 'determined') {
+        ctx.fillStyle = palette.snakeHead;
+        ctx.beginPath();
+        ctx.moveTo(eyeX - eyeR, ey - eyeR * side);
+        ctx.lineTo(eyeX - eyeR * 0.1, ey + eyeR * 0.2 * side);
+        ctx.lineTo(eyeX - eyeR, ey + eyeR * side);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
   }
 
-  // Mouth
+  // Two small nostril dots between eyes and mouth (master sheet)
+  ctx.fillStyle = palette.snakeShade;
+  for (const side of [-1, 1] as const) {
+    ctx.beginPath();
+    ctx.arc(
+      headRadius * 0.4,
+      side * cellSize * 0.055,
+      Math.max(1.1, cellSize * 0.032),
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+  }
+
+  // Mouth (ω smile, pink-filled 'o' surprised, or focused line)
   if (!isDead) {
     ctx.strokeStyle = palette.eyePupil;
-    ctx.lineWidth = Math.max(1.5, cellSize * 0.06);
+    ctx.lineWidth = Math.max(1.5, cellSize * 0.058);
+    ctx.lineCap = 'round';
     if (expr === 'surprised') {
+      ctx.fillStyle = '#FF6B8A';
       ctx.beginPath();
-      ctx.arc(headRadius * 0.68, 0, cellSize * 0.065, 0, Math.PI * 2);
+      ctx.ellipse(headRadius * 0.66, 0, cellSize * 0.08, cellSize * 0.06, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (expr === 'determined') {
+      ctx.beginPath();
+      ctx.moveTo(headRadius * 0.62, -cellSize * 0.08);
+      ctx.lineTo(headRadius * 0.62, cellSize * 0.08);
       ctx.stroke();
     } else {
       ctx.beginPath();
-      ctx.arc(headRadius * 0.56, 0, cellSize * 0.1, -0.7, 0.7);
+      ctx.arc(headRadius * 0.56, -cellSize * 0.045, cellSize * 0.055, -0.5, 0.9);
+      ctx.arc(headRadius * 0.56, cellSize * 0.045, cellSize * 0.055, -0.9, 0.5);
       ctx.stroke();
     }
   }
