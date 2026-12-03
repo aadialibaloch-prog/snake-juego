@@ -119,7 +119,8 @@ export function createSettingsSheet(
     if (!current) {
       return;
     }
-    current = {
+    const updated: StoredSettings = {
+      ...current,
       v: 1,
       difficulty: diffSelect.value as Difficulty,
       wallMode: modeSelect.value as WallMode,
@@ -132,7 +133,8 @@ export function createSettingsSheet(
       dpad: dpadChk.checked,
       lowData: lowDataChk.checked,
     };
-    callbacks.onChange(current);
+    current = updated;
+    callbacks.onChange(updated);
   }
 
   for (const el of [

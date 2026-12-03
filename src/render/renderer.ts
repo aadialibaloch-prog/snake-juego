@@ -2,7 +2,7 @@ import { DEFAULT_COSMETICS, type SelectedCosmetics } from '../cosmetics/catalog'
 import { type Cell, type Direction, type GameEvent, type GameState } from '../game/types';
 import { createBoardSurface } from './canvas';
 import { createParticlePool, createPerfMonitor, type EffectTier } from './effects';
-import { drawApple, drawBonusFruit } from './food';
+import { drawApple, drawBonusFruit, drawModeEntities } from './food';
 import { directionToAngle, drawSnake, type SnakeAnimState } from './snake';
 import { resolvePalette } from './themes';
 
@@ -124,6 +124,17 @@ export function createRenderer(
           particles.clear();
         } else if (ev.type === 'game_over') {
           anim.deathStartMs = nowMs;
+          if (!options.reducedMotion && perf.getTier() >= 1 && state.snake[0]) {
+            const cx = (state.snake[0].x + 0.5) * surface.cellSize;
+            const cy = (state.snake[0].y + 0.5) * surface.cellSize;
+            particles.spawnBurst(cx, cy, surface.cellSize * 1.2);
+          }
+        } else if (ev.type === 'portal' || ev.type === 'chest_open' || ev.type === 'crate_goal') {
+          if (!options.reducedMotion && perf.getTier() >= 1 && state.snake[0]) {
+            const cx = (state.snake[0].x + 0.5) * surface.cellSize;
+            const cy = (state.snake[0].y + 0.5) * surface.cellSize;
+            particles.spawnBurst(cx, cy, surface.cellSize);
+          }
         }
       }
     },
@@ -169,10 +180,23 @@ export function createRenderer(
       }
 
       surface.drawBackground();
+      drawModeEntities(ctx, state, surface.cellSize, nowMs);
       if (state.food !== null) {
         drawApple(
           ctx,
           state.food,
+          surface.cellSize,
+          nowMs,
+          foodSpawnMs,
+          palette,
+          tier,
+          options.cosmetics.fruit,
+        );
+      }
+      for (const ef of state.extraFoods) {
+        drawApple(
+          ctx,
+          ef,
           surface.cellSize,
           nowMs,
           foodSpawnMs,
@@ -186,6 +210,17 @@ export function createRenderer(
       }
       drawSnake(ctx, state, anim, alpha, surface.cellSize, nowMs, palette, tier, options.cosmetics);
       particles.updateAndDraw(ctx, dtMs, palette.particleColors, tier === 0);
+
+      if (state.gameMode === 'cueva' && state.status === 'PLAYING' && state.snake[0]) {
+        const hx = (state.snake[0].x + 0.5) * surface.cellSize;
+        const hy = (state.snake[0].y + 0.5) * surface.cellSize;
+        const radius = surface.cellSize * 3.4;
+        const mask = ctx.createRadialGradient(hx, hy, radius * 0.35, hx, hy, radius);
+        mask.addColorStop(0, 'rgba(12, 16, 28, 0)');
+        mask.addColorStop(1, 'rgba(12, 16, 28, 0.94)');
+        ctx.fillStyle = mask;
+        ctx.fillRect(0, 0, surface.widthPx, surface.heightPx);
+      }
 
       ctx.restore();
     },

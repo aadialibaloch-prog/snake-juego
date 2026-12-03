@@ -1,4 +1,4 @@
-import { BONUS_DURATION_MS, type BonusFruit, type Cell } from '../game/types';
+import { BONUS_DURATION_MS, type BonusFruit, type Cell, type GameState } from '../game/types';
 import { type ThemePalette } from './themes';
 
 export const POP_IN_MS = 180;
@@ -354,4 +354,117 @@ export function drawBonusFruit(
   ctx.fill();
 
   ctx.restore();
+}
+
+export function drawModeEntities(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  cellSize: number,
+  nowMs: number,
+): void {
+  // Bricks / Statues
+  for (const obs of state.obstacles) {
+    const x = obs.x * cellSize;
+    const y = obs.y * cellSize;
+    const pad = cellSize * 0.08;
+    const w = cellSize - pad * 2;
+    ctx.fillStyle = state.gameMode === 'estatuas' ? '#9CA3AF' : '#B45309';
+    ctx.strokeStyle = 'rgba(12, 36, 35, 0.45)';
+    ctx.lineWidth = Math.max(1, cellSize * 0.05);
+    ctx.beginPath();
+    ctx.roundRect(x + pad, y + pad, w, w, cellSize * 0.16);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Sokoban pads & crates
+  for (const padCell of state.pads) {
+    const cx = (padCell.x + 0.5) * cellSize;
+    const cy = (padCell.y + 0.5) * cellSize;
+    ctx.strokeStyle = '#FFC93C';
+    ctx.lineWidth = Math.max(2, cellSize * 0.08);
+    ctx.beginPath();
+    ctx.arc(cx, cy, cellSize * 0.34, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  for (const crate of state.crates) {
+    const x = crate.x * cellSize + cellSize * 0.1;
+    const y = crate.y * cellSize + cellSize * 0.1;
+    const s = cellSize * 0.8;
+    ctx.fillStyle = '#D97706';
+    ctx.strokeStyle = '#78350F';
+    ctx.lineWidth = Math.max(1.5, cellSize * 0.06);
+    ctx.beginPath();
+    ctx.roundRect(x, y, s, s, cellSize * 0.14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + s * 0.2, y + s * 0.2);
+    ctx.lineTo(x + s * 0.8, y + s * 0.8);
+    ctx.moveTo(x + s * 0.8, y + s * 0.2);
+    ctx.lineTo(x + s * 0.2, y + s * 0.8);
+    ctx.stroke();
+  }
+
+  // Portals
+  if (state.portals) {
+    const pairs = [
+      { cell: state.portals.a, color: '#38BDF8' },
+      { cell: state.portals.b, color: '#FB923C' },
+    ];
+    for (const p of pairs) {
+      const cx = (p.cell.x + 0.5) * cellSize;
+      const cy = (p.cell.y + 0.5) * cellSize;
+      const pulse = 1 + 0.08 * Math.sin(nowMs * 0.008);
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = Math.max(2.5, cellSize * 0.11);
+      ctx.beginPath();
+      ctx.arc(cx, cy, cellSize * 0.36 * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  // Poison fruit (plum purple with glowing green dot)
+  if (state.poisonFood) {
+    const cx = (state.poisonFood.x + 0.5) * cellSize;
+    const cy = (state.poisonFood.y + 0.5) * cellSize;
+    const r = cellSize * 0.34;
+    ctx.fillStyle = '#5B2A86';
+    ctx.strokeStyle = 'rgba(12, 36, 35, 0.55)';
+    ctx.lineWidth = Math.max(1.2, cellSize * 0.045);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#7ED957';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Key & Chest
+  if (state.keyCell) {
+    const cx = (state.keyCell.x + 0.5) * cellSize;
+    const cy = (state.keyCell.y + 0.5) * cellSize;
+    ctx.strokeStyle = '#FFC93C';
+    ctx.lineWidth = Math.max(2, cellSize * 0.09);
+    ctx.beginPath();
+    ctx.arc(cx - cellSize * 0.12, cy, cellSize * 0.14, 0, Math.PI * 2);
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + cellSize * 0.24, cy);
+    ctx.stroke();
+  }
+  if (state.chestCell) {
+    const x = state.chestCell.x * cellSize + cellSize * 0.12;
+    const y = state.chestCell.y * cellSize + cellSize * 0.18;
+    const w = cellSize * 0.76;
+    const h = cellSize * 0.64;
+    ctx.fillStyle = state.hasKey ? '#FFC93C' : '#92400E';
+    ctx.strokeStyle = '#451A03';
+    ctx.lineWidth = Math.max(1.2, cellSize * 0.05);
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, cellSize * 0.12);
+    ctx.fill();
+    ctx.stroke();
+  }
 }

@@ -1,4 +1,10 @@
-import { type Difficulty, type WallMode } from '../game/types';
+import {
+  type Difficulty,
+  type FoodCount,
+  type GameModeId,
+  type MapSize,
+  type WallMode,
+} from '../game/types';
 import { type ThemeId } from '../render/themes';
 
 export const SETTINGS_KEY = 'sj.settings';
@@ -8,6 +14,9 @@ export interface StoredSettings {
   v: 1;
   difficulty: Difficulty;
   wallMode: WallMode;
+  gameMode: GameModeId;
+  mapSize: MapSize;
+  foodCount: FoodCount;
   theme: ThemeId;
   sound: boolean;
   volume: number;
@@ -33,6 +42,9 @@ export function defaultSettings(systemReducedMotion = false): StoredSettings {
     v: 1,
     difficulty: 'normal',
     wallMode: 'walls',
+    gameMode: 'clasico',
+    mapSize: 'normal',
+    foodCount: 1,
     theme: 'laguna',
     sound: true,
     volume: 70,
@@ -44,8 +56,16 @@ export function defaultSettings(systemReducedMotion = false): StoredSettings {
   };
 }
 
-export function bestScoreKey(mode: WallMode, difficulty: Difficulty): string {
-  return `${mode}:${difficulty}`;
+export function bestScoreKey(
+  mode: WallMode,
+  difficulty: Difficulty,
+  gameMode: GameModeId = 'clasico',
+  mapSize: MapSize = 'normal',
+): string {
+  if (gameMode === 'clasico' || gameMode === 'sin_paredes') {
+    return mapSize === 'normal' ? `${mode}:${difficulty}` : `${mode}:${difficulty}:${mapSize}`;
+  }
+  return `${gameMode}:${difficulty}:${mapSize}`;
 }
 
 export function createStorageManager(backend?: StorageLike | null) {
@@ -109,6 +129,15 @@ export function createStorageManager(backend?: StorageLike | null) {
             parsed.wallMode === 'walls' || parsed.wallMode === 'wrap'
               ? parsed.wallMode
               : defaults.wallMode,
+          gameMode: typeof parsed.gameMode === 'string' ? parsed.gameMode : defaults.gameMode,
+          mapSize:
+            parsed.mapSize === 'small' || parsed.mapSize === 'normal' || parsed.mapSize === 'large'
+              ? parsed.mapSize
+              : defaults.mapSize,
+          foodCount:
+            parsed.foodCount === 1 || parsed.foodCount === 3 || parsed.foodCount === 5
+              ? parsed.foodCount
+              : defaults.foodCount,
           theme:
             parsed.theme === 'laguna' ||
             parsed.theme === 'pradera' ||
@@ -166,14 +195,25 @@ export function createStorageManager(backend?: StorageLike | null) {
       }
     },
 
-    getBestScore(mode: WallMode, difficulty: Difficulty): number {
+    getBestScore(
+      mode: WallMode,
+      difficulty: Difficulty,
+      gameMode: GameModeId = 'clasico',
+      mapSize: MapSize = 'normal',
+    ): number {
       const best = this.loadBestScores();
-      return best.scores[bestScoreKey(mode, difficulty)] ?? 0;
+      return best.scores[bestScoreKey(mode, difficulty, gameMode, mapSize)] ?? 0;
     },
 
-    updateBestScore(mode: WallMode, difficulty: Difficulty, score: number): boolean {
+    updateBestScore(
+      mode: WallMode,
+      difficulty: Difficulty,
+      score: number,
+      gameMode: GameModeId = 'clasico',
+      mapSize: MapSize = 'normal',
+    ): boolean {
       const best = this.loadBestScores();
-      const key = bestScoreKey(mode, difficulty);
+      const key = bestScoreKey(mode, difficulty, gameMode, mapSize);
       const prev = best.scores[key] ?? 0;
       if (score <= prev) {
         return false;

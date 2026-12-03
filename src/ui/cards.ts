@@ -9,6 +9,7 @@ export interface CardCallbacks {
   onStart(): void;
   onResume(): void;
   onRestart(): void;
+  onOpenModes(trigger: HTMLElement): void;
   onOpenSettings(trigger: HTMLElement): void;
   onOpenCustomize(trigger: HTMLElement): void;
   onSurprise(): void;
@@ -59,6 +60,9 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
         ${iconSvg('play')} <span>${s.play}</span>
       </button>
       <div class="card-secondary-actions">
+        <button type="button" class="btn-secondary" data-card="start-modes" aria-label="Modos">
+          <span>🎮 Modos</span>
+        </button>
         <button type="button" class="btn-secondary" data-card="start-customize" aria-label="${s.customize}">
           ${iconSvg('palette')}
         </button>
@@ -133,6 +137,7 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
   const missionChip = startCard.querySelector<HTMLElement>('[data-card="mission-chip"]')!;
   const hintEl = startCard.querySelector<HTMLElement>('[data-card="hint"]')!;
   const playBtn = startCard.querySelector<HTMLButtonElement>('[data-card="play"]')!;
+  const startModesBtn = startCard.querySelector<HTMLButtonElement>('[data-card="start-modes"]')!;
   const startCustomizeBtn = startCard.querySelector<HTMLButtonElement>(
     '[data-card="start-customize"]',
   )!;
@@ -188,6 +193,7 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
   playBtn.addEventListener('click', () => callbacks.onStart());
   resumeBtn.addEventListener('click', () => callbacks.onResume());
   restartBtn.addEventListener('click', () => callbacks.onRestart());
+  startModesBtn.addEventListener('click', () => callbacks.onOpenModes(startModesBtn));
   startCustomizeBtn.addEventListener('click', () => callbacks.onOpenCustomize(startCustomizeBtn));
   startSurpriseBtn.addEventListener('click', () => callbacks.onSurprise());
   startSettingsBtn.addEventListener('click', () => callbacks.onOpenSettings(startSettingsBtn));

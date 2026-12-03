@@ -3,6 +3,7 @@ import { createAudioSynth, type SoundPack } from './audio/synth';
 import { computeLevelFromXp, type SelectedCosmetics } from './cosmetics/catalog';
 import { createCosmeticsStore } from './cosmetics/store';
 import { createFixedLoop } from './game/loop';
+import { getModeMeta } from './game/modes';
 import {
   createGameState,
   pauseGame,
@@ -12,7 +13,7 @@ import {
   startGame,
   stepTick,
 } from './game/state';
-import { type Direction, type GameEvent } from './game/types';
+import { type Direction, type GameEvent, MAP_DIMENSIONS } from './game/types';
 import { createAdManager } from './platform/ads';
 import { createAnalyticsManager } from './platform/analytics';
 import { createConsentManager } from './platform/consent';
@@ -56,8 +57,13 @@ if (app) {
   boardWrap.appendChild(canvas);
 
   const announcer = createLiveAnnouncer(card);
-  const state = createGameState({
+  const dims = MAP_DIMENSIONS[settings.mapSize];
+  let state = createGameState({
+    cols: dims.cols,
+    rows: dims.rows,
     mode: settings.wallMode,
+    gameMode: settings.gameMode,
+    foodCount: settings.foodCount,
     difficulty: settings.difficulty,
   });
 
@@ -111,7 +117,12 @@ if (app) {
   let isNewRecord = false;
   let gameStartMs = 0;
   let gameBonusEaten = 0;
-  let bestScore = storage.getBestScore(state.mode, state.difficulty);
+  let bestScore = storage.getBestScore(
+    state.mode,
+    state.difficulty,
+    state.gameMode,
+    settings.mapSize,
+  );
 
   function buildRetentionSummary() {
     const p = progressStore.getState();
@@ -256,10 +267,71 @@ if (app) {
     void openCustomize(teaserBtn);
   });
 
+  let modesPanel: Awaited<ReturnType<typeof loadModes>> | null = null;
+  async function loadModes() {
+    const mod = await import('./ui/modes');
+    return mod.createModesPanel(boardWrap, {
+      onApply(next): void {
+        const meta = getModeMeta(next.gameMode);
+        settings = {
+          ...settings,
+          gameMode: next.gameMode,
+          wallMode: meta.wallMode,
+          mapSize: next.mapSize,
+          foodCount: next.foodCount,
+          difficulty: next.difficulty,
+        };
+        storage.saveSettings(settings);
+        const nextDims = MAP_DIMENSIONS[settings.mapSize];
+        state = createGameState({
+          cols: nextDims.cols,
+          rows: nextDims.rows,
+          mode: settings.wallMode,
+          gameMode: settings.gameMode,
+          foodCount: settings.foodCount,
+          difficulty: settings.difficulty,
+        });
+        selectedCosmetics = { ...selectedCosmetics, environment: meta.defaultEnv };
+        cosmeticsStore.setSelected(selectedCosmetics);
+        renderer.setOptions({ cosmetics: selectedCosmetics });
+        renderer.resize(window.innerWidth, state, window.innerHeight);
+        bestScore = storage.getBestScore(
+          state.mode,
+          state.difficulty,
+          state.gameMode,
+          settings.mapSize,
+        );
+        renderer.setBestScore(bestScore);
+        hud.updateScore(0, bestScore);
+        cards.showState(state.status, 0, bestScore, false, !hasPlayedOnce, buildRetentionSummary());
+        renderer.render(state, 0, performance.now());
+      },
+      onClose(): void {
+        renderer.render(state, 0, performance.now());
+      },
+    });
+  }
+
+  async function openModes(trigger: HTMLElement): Promise<void> {
+    if (!modesPanel) {
+      modesPanel = await loadModes();
+    }
+    modesPanel.open(
+      {
+        gameMode: settings.gameMode,
+        mapSize: settings.mapSize,
+        foodCount: settings.foodCount,
+        difficulty: settings.difficulty,
+      },
+      trigger,
+    );
+  }
+
   const cards = createCards(boardWrap, {
     onStart: () => handleStart(),
     onResume: () => handleResume(),
     onRestart: () => handleRestart(),
+    onOpenModes: (trigger) => void openModes(trigger),
     onOpenSettings: (trigger) => settingsSheet.open(settings, trigger),
     onOpenCustomize: (trigger) => void openCustomize(trigger),
     onSurprise: () => void applySurprise(),
@@ -357,7 +429,15 @@ if (app) {
           announcer.announce(`${s.score}: ${formatNumber(ev.score)}`);
         }
       } else if (ev.type === 'game_over' || ev.type === 'won') {
-        if (storage.updateBestScore(state.mode, state.difficulty, state.score)) {
+        if (
+          storage.updateBestScore(
+            state.mode,
+            state.difficulty,
+            state.score,
+            state.gameMode,
+            settings.mapSize,
+          )
+        ) {
           isNewRecord = true;
         }
         const durationSec = gameStartMs > 0 ? Math.round((nowMs - gameStartMs) / 1000) : 0;
@@ -376,7 +456,10 @@ if (app) {
         }
         audio.play(isNewRecord || ev.type === 'won' ? 'newRecord' : 'gameOver', { xNorm });
         vibrate([40, 30, 60]);
-        bestScore = Math.max(bestScore, storage.getBestScore(state.mode, state.difficulty));
+        bestScore = Math.max(
+          bestScore,
+          storage.getBestScore(state.mode, state.difficulty, state.gameMode, settings.mapSize),
+        );
         hud.updateScore(state.score, bestScore);
         hud.setPaused(false, false);
         cards.setTheme(settings.theme, !settings.reducedMotion && !renderer.isLowPower());
@@ -441,10 +524,17 @@ if (app) {
   function handleRestart(): void {
     isNewRecord = false;
     analytics.track({ name: 'restart' });
-    bestScore = storage.getBestScore(settings.wallMode, settings.difficulty);
+    bestScore = storage.getBestScore(
+      settings.wallMode,
+      settings.difficulty,
+      settings.gameMode,
+      settings.mapSize,
+    );
     renderer.setBestScore(bestScore);
     const events = restartGame(state, {
       mode: settings.wallMode,
+      gameMode: settings.gameMode,
+      foodCount: settings.foodCount,
       difficulty: settings.difficulty,
     });
     hud.updateScore(0, bestScore);
@@ -464,7 +554,10 @@ if (app) {
   }
 
   attachInputListeners(boardWrap, {
-    isBlocked: () => settingsSheet.isOpen() || (customizePanel?.isOpen() ?? false),
+    isBlocked: () =>
+      settingsSheet.isOpen() ||
+      (customizePanel?.isOpen() ?? false) ||
+      (modesPanel?.isOpen() ?? false),
     onDirection: handleDirection,
     onActionKey(): void {
       if (state.status === 'READY') {

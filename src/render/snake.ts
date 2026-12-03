@@ -229,7 +229,12 @@ export function drawSnake(
   const deathElapsed = isDead ? nowMs - anim.deathStartMs : 999;
   const isDeathFlash = isDead && deathElapsed < 80;
   const baseColor = isDeathFlash ? '#FFFFFF' : isDead ? palette.snakeDead : palette.snakeBody;
+  const isGhost = state.gameMode === 'fantasma';
 
+  ctx.save();
+  if (isGhost) {
+    ctx.globalAlpha = 0.55;
+  }
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
@@ -256,7 +261,7 @@ export function drawSnake(
   // Stroke 3: highlight stripe (highlight at 60%, width 0.28, offset -0.10 cell up and left)
   if (!isDead) {
     ctx.save();
-    ctx.globalAlpha = 0.6;
+    ctx.globalAlpha = isGhost ? 0.35 : 0.6;
     traceRoundedSegments(
       ctx,
       segments,
@@ -284,7 +289,8 @@ export function drawSnake(
     ctx.restore();
   }
 
-  // Swallow bulge travelling down the body at 5 cells/s (ANI-04)
+  // Red-tinted swallow bulge travelling down the body at 5 cells/s (Section 14.3)
+  let tailPlumpScale = 1;
   if (tier >= 1 && !isDead && anim.bulgeStartMs > 0) {
     const bulgeIndex = ((nowMs - anim.bulgeStartMs) / 1000) * 5;
     if (bulgeIndex >= 0 && bulgeIndex < points.length - 1) {
@@ -294,25 +300,54 @@ export function drawSnake(
       const b = points[idx + 1]!;
       const bx = a.x + (b.x - a.x) * frac;
       const by = a.y + (b.y - a.y) * frac;
+      const bulgeR = cellSize * 0.45;
       ctx.fillStyle = baseColor;
       ctx.beginPath();
-      ctx.arc(bx, by, cellSize * 0.46, 0, Math.PI * 2);
+      ctx.arc(bx, by, bulgeR, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = 'rgba(255, 81, 72, 0.38)';
+      ctx.beginPath();
+      ctx.arc(bx, by, bulgeR * 0.92, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.beginPath();
+      ctx.arc(bx - bulgeR * 0.25, by - bulgeR * 0.25, bulgeR * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (bulgeIndex >= points.length - 1 && bulgeIndex < points.length + 0.6) {
+      tailPlumpScale = 1.25; // Tail plump (Section 14.4)
     }
   }
 
-  // Tapered tail tip (0.78 down to 0.35 cell + lighter dot)
+  // Tapered tail tip (or second turquoise head "Gemi" in dos_bocas mode)
   const tailPt = points[points.length - 1]!;
-  ctx.fillStyle = baseColor;
-  ctx.beginPath();
-  ctx.arc(tailPt.x, tailPt.y, cellSize * 0.175, 0, Math.PI * 2);
-  ctx.fill();
-  if (!isDead) {
-    ctx.fillStyle = palette.snakeHighlight;
+  if (state.gameMode === 'dos_bocas' && !isDead) {
+    ctx.fillStyle = '#2FC4B2';
     ctx.beginPath();
-    ctx.arc(tailPt.x, tailPt.y, cellSize * 0.08, 0, Math.PI * 2);
+    ctx.arc(tailPt.x, tailPt.y, cellSize * 0.42, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(tailPt.x - cellSize * 0.12, tailPt.y - cellSize * 0.1, cellSize * 0.1, 0, Math.PI * 2);
+    ctx.arc(tailPt.x + cellSize * 0.12, tailPt.y - cellSize * 0.1, cellSize * 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1B1340';
+    ctx.beginPath();
+    ctx.arc(tailPt.x - cellSize * 0.12, tailPt.y - cellSize * 0.1, cellSize * 0.05, 0, Math.PI * 2);
+    ctx.arc(tailPt.x + cellSize * 0.12, tailPt.y - cellSize * 0.1, cellSize * 0.05, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = baseColor;
+    ctx.beginPath();
+    ctx.arc(tailPt.x, tailPt.y, cellSize * 0.21 * tailPlumpScale, 0, Math.PI * 2);
+    ctx.fill();
+    if (!isDead) {
+      ctx.fillStyle = tailPlumpScale > 1 ? '#FFD23F' : palette.snakeHighlight;
+      ctx.beginPath();
+      ctx.arc(tailPt.x, tailPt.y, cellSize * 0.08 * tailPlumpScale, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
+  ctx.restore();
 
   // Smooth 120ms head rotation
   const rotElapsed = Math.min(1, Math.max(0, (nowMs - anim.angleStartMs) / 120));
@@ -648,12 +683,33 @@ export function drawSnake(
     ctx.fill();
   }
 
-  // Mouth (ω smile, pink-filled 'o' surprised, or focused line)
+  // Mouth (ω smile, wide open when 1 cell from food, pink-filled 'o' 2 cells away, lip-lick after eat)
+  const isSeasick = state.poisonedUntilTick > state.tickCount;
+  if (isSeasick && !isDead) {
+    ctx.fillStyle = 'rgba(126, 217, 87, 0.42)';
+    ctx.beginPath();
+    ctx.arc(headRadius * 0.25, 0, headRadius * 0.65, 0, Math.PI * 2);
+    ctx.fill();
+  }
   if (!isDead) {
     ctx.strokeStyle = palette.eyePupil;
     ctx.lineWidth = Math.max(1.5, cellSize * 0.058);
     ctx.lineCap = 'round';
-    if (expr === 'surprised') {
+    if (isSeasick) {
+      ctx.beginPath();
+      ctx.moveTo(headRadius * 0.56, -cellSize * 0.12);
+      ctx.lineTo(headRadius * 0.64, -cellSize * 0.04);
+      ctx.lineTo(headRadius * 0.56, cellSize * 0.04);
+      ctx.lineTo(headRadius * 0.64, cellSize * 0.12);
+      ctx.stroke();
+    } else if (foodDist === 1 && !isEating) {
+      // Wide open mouth right before biting (Section 14.1 #3 + snake.es behavior)
+      ctx.fillStyle = '#1B1340';
+      ctx.beginPath();
+      ctx.arc(headRadius * 0.58, 0, cellSize * 0.18, -Math.PI * 0.45, Math.PI * 0.45);
+      ctx.closePath();
+      ctx.fill();
+    } else if (expr === 'surprised') {
       ctx.fillStyle = '#FF6B8A';
       ctx.beginPath();
       ctx.ellipse(headRadius * 0.66, 0, cellSize * 0.08, cellSize * 0.06, 0, 0, Math.PI * 2);

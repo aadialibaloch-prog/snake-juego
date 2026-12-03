@@ -12,6 +12,32 @@ export type Direction = 'up' | 'down' | 'left' | 'right';
 export type WallMode = 'walls' | 'wrap';
 export type Difficulty = 'calm' | 'normal' | 'fast';
 export type GameStatus = 'READY' | 'PLAYING' | 'PAUSED' | 'GAME_OVER' | 'WON';
+export type MapSize = 'small' | 'normal' | 'large';
+export type FoodCount = 1 | 3 | 5;
+
+export type GameModeId =
+  | 'clasico'
+  | 'sin_paredes'
+  | 'ladrillos'
+  | 'portales'
+  | 'dos_bocas'
+  | 'banquete'
+  | 'fruta_maldita'
+  | 'cueva'
+  | 'almacen'
+  | 'mariposas'
+  | 'fantasma'
+  | 'llaves'
+  | 'estatuas'
+  | 'contrarreloj'
+  | 'zen'
+  | 'caos';
+
+export const MAP_DIMENSIONS: Record<MapSize, { readonly cols: number; readonly rows: number }> = {
+  small: { cols: 10, rows: 9 },
+  normal: { cols: 15, rows: 15 },
+  large: { cols: 21, rows: 19 },
+};
 
 export interface Cell {
   readonly x: number;
@@ -21,6 +47,11 @@ export interface Cell {
 export interface BonusFruit {
   readonly cell: Cell;
   remainingMs: number;
+}
+
+export interface PortalPair {
+  readonly a: Cell;
+  readonly b: Cell;
 }
 
 export interface DifficultyConfig {
@@ -40,22 +71,46 @@ export type GameEvent =
   | { readonly type: 'bonus_spawn'; readonly cell: Cell }
   | { readonly type: 'bonus_eat'; readonly score: number }
   | { readonly type: 'bonus_expire' }
+  | { readonly type: 'portal'; readonly to: Cell }
+  | { readonly type: 'swap' }
+  | { readonly type: 'poison'; readonly score: number }
+  | { readonly type: 'key_collect' }
+  | { readonly type: 'chest_open'; readonly score: number }
+  | { readonly type: 'crate_goal'; readonly score: number }
   | { readonly type: 'pause' }
   | { readonly type: 'resume' }
-  | { readonly type: 'game_over'; readonly score: number; readonly reason: 'wall' | 'self' }
+  | {
+      readonly type: 'game_over';
+      readonly score: number;
+      readonly reason: 'wall' | 'self' | 'obstacle' | 'time';
+    }
   | { readonly type: 'won'; readonly score: number };
 
 export interface GameState {
   readonly cols: number;
   readonly rows: number;
   mode: WallMode;
+  gameMode: GameModeId;
+  foodCount: FoodCount;
   difficulty: Difficulty;
   snake: Cell[];
   occupancy: Uint8Array;
   dir: Direction;
   queue: Direction[];
   food: Cell | null;
+  extraFoods: Cell[];
   bonus: BonusFruit | null;
+  obstacles: Cell[];
+  poisonFood: Cell | null;
+  portals: PortalPair | null;
+  crates: Cell[];
+  pads: Cell[];
+  keyCell: Cell | null;
+  chestCell: Cell | null;
+  hasKey: boolean;
+  timeRemainingMs: number | null;
+  poisonedUntilTick: number;
+  tickCount: number;
   score: number;
   foodsEaten: number;
   tickMs: number;
@@ -67,6 +122,8 @@ export interface GameOptions {
   cols?: number;
   rows?: number;
   mode?: WallMode;
+  gameMode?: GameModeId;
+  foodCount?: FoodCount;
   difficulty?: Difficulty;
   seed?: number;
 }
