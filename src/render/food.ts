@@ -17,17 +17,6 @@ export function computePopScale(ageMs: number): number {
   return 1.1 - ((t - 0.65) / 0.35) * 0.1;
 }
 
-const FRUIT_COLORS: Record<string, { fill: string; outline: string; accent: string }> = {
-  manzana: { fill: '#FF5148', outline: 'rgba(179, 38, 46, 0.5)', accent: '#3FBF72' },
-  cereza: { fill: '#E11D48', outline: 'rgba(136, 19, 55, 0.55)', accent: '#3FBF72' },
-  fresa: { fill: '#F43F5E', outline: 'rgba(159, 18, 57, 0.55)', accent: '#3FBF72' },
-  sandia: { fill: '#FB7185', outline: 'rgba(21, 128, 61, 0.8)', accent: '#15803D' },
-  naranja: { fill: '#FB923C', outline: 'rgba(194, 65, 12, 0.55)', accent: '#3FBF72' },
-  uvas: { fill: '#8B5CF6', outline: 'rgba(91, 33, 182, 0.55)', accent: '#3FBF72' },
-  pina: { fill: '#FACC15', outline: 'rgba(161, 98, 7, 0.6)', accent: '#22C55E' },
-  donut: { fill: '#F472B6', outline: 'rgba(157, 23, 77, 0.55)', accent: '#FDE047' },
-};
-
 export function drawApple(
   ctx: CanvasRenderingContext2D,
   cell: Cell,
@@ -42,78 +31,266 @@ export function drawApple(
   const cy = (cell.y + 0.5) * cellSize;
   const pop = tier >= 1 ? computePopScale(nowMs - spawnMs) : 1;
   const bob = tier >= 1 ? 1 + 0.04 * Math.sin(nowMs * 0.005) : 1;
-  const r = cellSize * 0.36 * pop * bob;
-  const spec = FRUIT_COLORS[fruitId] ?? FRUIT_COLORS['manzana']!;
+  const r = cellSize * 0.37 * pop * bob;
+  const sway = tier >= 1 ? Math.sin(nowMs * 0.004) * 0.14 : 0;
 
   ctx.save();
   ctx.translate(cx, cy);
 
-  // Soft shadow
+  // Soft shadow under collectible
   ctx.fillStyle = 'rgba(12, 36, 35, 0.2)';
   ctx.beginPath();
-  ctx.ellipse(0, r * 0.92, r * 0.72, r * 0.24, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, r * 0.94, r * 0.72, r * 0.22, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  if (fruitId === 'donut') {
-    ctx.fillStyle = '#EAB308';
-    ctx.strokeStyle = spec.outline;
-    ctx.lineWidth = Math.max(1, cellSize * 0.04);
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+  const outlineW = Math.max(1.2, cellSize * 0.045);
 
-    ctx.fillStyle = spec.fill;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
-    ctx.fill();
+  switch (fruitId) {
+    case 'cereza': {
+      // Twin cherries joined by green stems + leaf
+      ctx.strokeStyle = '#3FBF72';
+      ctx.lineWidth = Math.max(1.5, cellSize * 0.07);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.42, r * 0.25);
+      ctx.quadraticCurveTo(-r * 0.1, -r * 0.75, r * 0.12, -r * 0.95);
+      ctx.moveTo(r * 0.42, r * 0.2);
+      ctx.quadraticCurveTo(r * 0.28, -r * 0.6, r * 0.12, -r * 0.95);
+      ctx.stroke();
 
-    ctx.fillStyle = palette.boardLight;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.32, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (fruitId === 'sandia') {
-    ctx.fillStyle = spec.accent;
-    ctx.beginPath();
-    ctx.arc(0, -r * 0.1, r, 0, Math.PI);
-    ctx.closePath();
-    ctx.fill();
+      ctx.fillStyle = '#3FBF72';
+      ctx.beginPath();
+      ctx.ellipse(r * 0.36, -r * 0.76, r * 0.28, r * 0.14, 0.35 + sway, 0, Math.PI * 2);
+      ctx.fill();
 
-    ctx.fillStyle = spec.fill;
-    ctx.beginPath();
-    ctx.arc(0, -r * 0.1, r * 0.8, 0, Math.PI);
-    ctx.closePath();
-    ctx.fill();
-  } else {
-    // Stem + swaying leaf
-    ctx.strokeStyle = palette.appleStem;
-    ctx.lineWidth = Math.max(1.5, cellSize * 0.075);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, -r * 0.65);
-    ctx.quadraticCurveTo(r * 0.15, -r * 1.05, r * 0.28, -r * 1.1);
-    ctx.stroke();
+      for (const [bx, by] of [
+        [-r * 0.42, r * 0.35],
+        [r * 0.42, r * 0.28],
+      ] as const) {
+        ctx.fillStyle = '#E11D48';
+        ctx.strokeStyle = 'rgba(136, 19, 55, 0.6)';
+        ctx.lineWidth = outlineW;
+        ctx.beginPath();
+        ctx.arc(bx, by, r * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
 
-    const sway = tier >= 1 ? Math.sin(nowMs * 0.004) * 0.15 : 0;
-    ctx.fillStyle = spec.accent;
-    ctx.beginPath();
-    ctx.ellipse(r * 0.32, -r * 0.9, r * 0.3, r * 0.15, -0.45 + sway, 0, Math.PI * 2);
-    ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath();
+        ctx.arc(bx - r * 0.15, by - r * 0.16, r * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
 
-    // Main round silhouette
-    ctx.fillStyle = spec.fill;
-    ctx.strokeStyle = spec.outline;
-    ctx.lineWidth = Math.max(1, cellSize * 0.04);
-    ctx.beginPath();
-    ctx.arc(0, r * 0.06, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    case 'sandia': {
+      // Triangular watermelon slice with green rind and black seeds
+      ctx.fillStyle = '#FB7185';
+      ctx.strokeStyle = 'rgba(159, 18, 57, 0.55)';
+      ctx.lineWidth = outlineW;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.85);
+      ctx.lineTo(r * 0.9, r * 0.58);
+      ctx.quadraticCurveTo(0, r * 0.88, -r * 0.9, r * 0.58);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    // Upper-left white highlight ellipse
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-    ctx.beginPath();
-    ctx.ellipse(-r * 0.34, -r * 0.26, r * 0.26, r * 0.15, -0.5, 0, Math.PI * 2);
-    ctx.fill();
+      // Green rind arc
+      ctx.strokeStyle = '#22C55E';
+      ctx.lineWidth = Math.max(2.5, r * 0.24);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.85, r * 0.56);
+      ctx.quadraticCurveTo(0, r * 0.86, r * 0.85, r * 0.56);
+      ctx.stroke();
+
+      // Seeds
+      ctx.fillStyle = '#1B1340';
+      for (const [sx, sy] of [
+        [-r * 0.25, r * 0.12],
+        [r * 0.25, r * 0.12],
+        [0, -r * 0.2],
+        [0, r * 0.3],
+      ] as const) {
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, r * 0.06, r * 0.09, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'fresa': {
+      // Strawberry cone-heart with 3-leaf calyx and yellow seeds
+      ctx.fillStyle = '#F43F5E';
+      ctx.strokeStyle = 'rgba(159, 18, 57, 0.6)';
+      ctx.lineWidth = outlineW;
+      ctx.beginPath();
+      ctx.moveTo(0, r * 0.9);
+      ctx.bezierCurveTo(r * 0.95, r * 0.3, r * 0.85, -r * 0.65, 0, -r * 0.58);
+      ctx.bezierCurveTo(-r * 0.85, -r * 0.65, -r * 0.95, r * 0.3, 0, r * 0.9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#3FBF72';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.28, -r * 0.62, r * 0.26, r * 0.12, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(r * 0.28, -r * 0.62, r * 0.26, r * 0.12, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#FDE047';
+      for (const [sx, sy] of [
+        [-r * 0.28, -r * 0.15],
+        [r * 0.28, -r * 0.15],
+        [0, r * 0.08],
+        [-r * 0.18, r * 0.35],
+        [r * 0.18, r * 0.35],
+      ] as const) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, r * 0.06, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'uvas': {
+      // Cluster of purple grapes
+      ctx.fillStyle = '#3FBF72';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.2, -r * 0.78, r * 0.32, r * 0.15, -0.35 + sway, 0, Math.PI * 2);
+      ctx.fill();
+
+      const coords = [
+        [-r * 0.36, -r * 0.25],
+        [0, -r * 0.3],
+        [r * 0.36, -r * 0.25],
+        [-r * 0.22, r * 0.15],
+        [r * 0.22, r * 0.15],
+        [0, r * 0.55],
+      ] as const;
+      for (const [gx, gy] of coords) {
+        ctx.fillStyle = '#8B5CF6';
+        ctx.strokeStyle = 'rgba(91, 33, 182, 0.6)';
+        ctx.lineWidth = outlineW;
+        ctx.beginPath();
+        ctx.arc(gx, gy, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      break;
+    }
+
+    case 'naranja': {
+      ctx.fillStyle = '#FB923C';
+      ctx.strokeStyle = 'rgba(194, 65, 12, 0.6)';
+      ctx.lineWidth = outlineW;
+      ctx.beginPath();
+      ctx.arc(0, r * 0.06, r * 0.92, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#3FBF72';
+      ctx.beginPath();
+      ctx.ellipse(r * 0.24, -r * 0.88, r * 0.28, r * 0.14, -0.4 + sway, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.32, -r * 0.26, r * 0.22, r * 0.13, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'pina': {
+      // Spiky green crown
+      ctx.fillStyle = '#22C55E';
+      for (const angle of [-0.45, 0, 0.45]) {
+        ctx.beginPath();
+        ctx.ellipse(
+          Math.sin(angle) * r * 0.28,
+          -r * 0.72,
+          r * 0.16,
+          r * 0.38,
+          angle,
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+      }
+      // Oval golden body
+      ctx.fillStyle = '#FACC15';
+      ctx.strokeStyle = 'rgba(161, 98, 7, 0.65)';
+      ctx.lineWidth = outlineW;
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.15, r * 0.68, r * 0.82, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
+
+    case 'donut': {
+      ctx.fillStyle = '#EAB308';
+      ctx.strokeStyle = 'rgba(157, 23, 77, 0.55)';
+      ctx.lineWidth = outlineW;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.95, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#F472B6';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Donut hole
+      ctx.fillStyle = palette.boardLight;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sprinkles
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(-r * 0.5, -r * 0.35, r * 0.16, r * 0.08);
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillRect(r * 0.35, -r * 0.3, r * 0.16, r * 0.08);
+      ctx.fillStyle = '#FDE047';
+      ctx.fillRect(-r * 0.1, r * 0.48, r * 0.18, r * 0.08);
+      break;
+    }
+
+    default: {
+      // Manzana (classic indented apple from fruit sheet)
+      ctx.strokeStyle = palette.appleStem;
+      ctx.lineWidth = Math.max(1.5, cellSize * 0.075);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.58);
+      ctx.quadraticCurveTo(r * 0.14, -r * 0.98, r * 0.24, -r * 1.05);
+      ctx.stroke();
+
+      ctx.fillStyle = palette.appleLeaf;
+      ctx.beginPath();
+      ctx.ellipse(r * 0.3, -r * 0.86, r * 0.3, r * 0.14, -0.45 + sway, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = palette.appleTop;
+      ctx.strokeStyle = palette.appleOutline;
+      ctx.lineWidth = outlineW;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.55);
+      ctx.bezierCurveTo(r * 0.85, -r * 0.9, r * 1.05, r * 0.25, r * 0.42, r * 0.82);
+      ctx.quadraticCurveTo(r * 0.16, r * 0.92, 0, r * 0.78);
+      ctx.quadraticCurveTo(-r * 0.16, r * 0.92, -r * 0.42, r * 0.82);
+      ctx.bezierCurveTo(-r * 1.05, r * 0.25, -r * 0.85, -r * 0.9, 0, -r * 0.55);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.36, -r * 0.24, r * 0.22, r * 0.12, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
   }
 
   ctx.restore();
@@ -132,14 +309,14 @@ export function drawBonusFruit(
   const ratio = Math.max(0, Math.min(1, bonus.remainingMs / BONUS_DURATION_MS));
   const pulse = tier >= 1 ? 1 + 0.07 * Math.sin(nowMs * 0.01) : 1;
   const outerR = cellSize * 0.36 * pulse;
-  const innerR = outerR * 0.5;
+  const innerR = outerR * 0.52;
 
   ctx.save();
   ctx.translate(cx, cy);
 
   if (tier >= 1) {
     ctx.strokeStyle = palette.bonusGlow;
-    ctx.lineWidth = Math.max(2, cellSize * 0.1);
+    ctx.lineWidth = Math.max(2, cellSize * 0.12);
     ctx.beginPath();
     ctx.arc(0, 0, cellSize * 0.42 * pulse, 0, Math.PI * 2);
     ctx.stroke();
@@ -153,7 +330,7 @@ export function drawBonusFruit(
 
   ctx.fillStyle = palette.bonusFill;
   ctx.strokeStyle = palette.bonusShade;
-  ctx.lineWidth = Math.max(1, cellSize * 0.04);
+  ctx.lineWidth = Math.max(1.2, cellSize * 0.045);
   ctx.lineJoin = 'round';
   ctx.beginPath();
   for (let i = 0; i < 10; i++) {

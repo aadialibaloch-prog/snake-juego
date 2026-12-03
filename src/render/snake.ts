@@ -363,24 +363,75 @@ export function drawSnake(
 
   // Head shape + optional ears/horns (gatito, conejo, rana, dragon, alien)
   ctx.fillStyle = isDeathFlash ? '#FFFFFF' : isDead ? palette.snakeDead : palette.snakeHead;
-  if (!isDead && (cosmetics.head === 'gatito' || cosmetics.head === 'dragon')) {
+  if (!isDead && cosmetics.head === 'gatito') {
     for (const side of [-1, 1] as const) {
+      ctx.fillStyle = palette.snakeHead;
       ctx.beginPath();
       ctx.moveTo(-headRadius * 0.1, side * headRadius * 0.55);
       ctx.lineTo(-headRadius * 0.55, side * headRadius * 1.15);
       ctx.lineTo(headRadius * 0.3, side * headRadius * 0.85);
       ctx.closePath();
       ctx.fill();
+
+      ctx.fillStyle = '#FF9FB8';
+      ctx.beginPath();
+      ctx.moveTo(-headRadius * 0.12, side * headRadius * 0.65);
+      ctx.lineTo(-headRadius * 0.42, side * headRadius * 1.02);
+      ctx.lineTo(headRadius * 0.18, side * headRadius * 0.82);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (!isDead && cosmetics.head === 'dragon') {
+    for (const side of [-1, 1] as const) {
+      ctx.beginPath();
+      ctx.moveTo(-headRadius * 0.15, side * headRadius * 0.5);
+      ctx.quadraticCurveTo(
+        -headRadius * 0.65,
+        side * headRadius * 1.0,
+        -headRadius * 0.45,
+        side * headRadius * 1.18,
+      );
+      ctx.lineTo(headRadius * 0.15, side * headRadius * 0.78);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (!isDead && cosmetics.head === 'rana') {
+    for (const side of [-1, 1] as const) {
+      ctx.fillStyle = palette.snakeHead;
+      ctx.beginPath();
+      ctx.arc(-headRadius * 0.35, side * headRadius * 0.65, cellSize * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(-headRadius * 0.35, side * headRadius * 0.65, cellSize * 0.13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = palette.eyePupil;
+      ctx.beginPath();
+      ctx.arc(-headRadius * 0.35, side * headRadius * 0.65, cellSize * 0.07, 0, Math.PI * 2);
+      ctx.fill();
     }
   } else if (!isDead && cosmetics.head === 'conejo') {
     for (const side of [-1, 1] as const) {
+      ctx.fillStyle = palette.snakeHead;
       ctx.beginPath();
       ctx.ellipse(
-        -headRadius * 0.25,
-        side * headRadius * 0.95,
-        headRadius * 0.45,
-        headRadius * 0.2,
-        side * 0.3,
+        -headRadius * 0.35,
+        side * headRadius * 0.98,
+        headRadius * 0.55,
+        headRadius * 0.22,
+        side * 0.2,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+      ctx.fillStyle = palette.snakeHighlight;
+      ctx.beginPath();
+      ctx.ellipse(
+        -headRadius * 0.35,
+        side * headRadius * 0.98,
+        headRadius * 0.35,
+        headRadius * 0.1,
+        side * 0.2,
         0,
         Math.PI * 2,
       );
