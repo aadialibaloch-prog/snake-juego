@@ -258,6 +258,53 @@ export function drawSnake(
   ctx.lineWidth = cellSize * 0.78;
   ctx.stroke();
 
+  // Pattern overlays (rayas, lunares, escamas, degradado, camuflaje)
+  if (!isDead && cosmetics.pattern !== 'liso') {
+    ctx.save();
+    if (cosmetics.pattern === 'rayas') {
+      ctx.setLineDash([cellSize * 0.28, cellSize * 0.34]);
+      ctx.strokeStyle = palette.snakeShade;
+      ctx.lineWidth = cellSize * 0.68;
+      traceRoundedSegments(ctx, segments, cornerRadius, 0, 0, slitherAmp, nowMs);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (cosmetics.pattern === 'degradado') {
+      ctx.globalAlpha = 0.45;
+      ctx.strokeStyle = palette.snakeHighlight;
+      ctx.lineWidth = cellSize * 0.62;
+      traceRoundedSegments(ctx, segments, cornerRadius, 0, 0, slitherAmp, nowMs);
+      ctx.stroke();
+    } else {
+      for (let i = 1; i < points.length - 1; i++) {
+        const pt = points[i]!;
+        if (cosmetics.pattern === 'lunares') {
+          ctx.fillStyle = i % 2 === 0 ? '#FFC93C' : '#FF9FB8';
+          ctx.beginPath();
+          ctx.arc(
+            pt.x,
+            pt.y + (i % 2 === 0 ? -0.1 : 0.1) * cellSize,
+            cellSize * 0.14,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+        } else if (cosmetics.pattern === 'escamas') {
+          ctx.strokeStyle = palette.snakeShade;
+          ctx.lineWidth = Math.max(1.2, cellSize * 0.06);
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, cellSize * 0.22, -Math.PI * 0.4, Math.PI * 0.4);
+          ctx.stroke();
+        } else if (cosmetics.pattern === 'camuflaje') {
+          ctx.fillStyle = i % 2 === 0 ? '#3FBF72' : '#166534';
+          ctx.beginPath();
+          ctx.ellipse(pt.x, pt.y, cellSize * 0.22, cellSize * 0.14, i * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
   // Stroke 3: highlight stripe (highlight at 60%, width 0.28, offset -0.10 cell up and left)
   if (!isDead) {
     ctx.save();
@@ -587,7 +634,8 @@ export function drawSnake(
   // Eyes (0.17 cell radius, 0.20 forward, 0.20 each side)
   const eyeX = cellSize * 0.2;
   const eyeY = cellSize * 0.2;
-  const eyeR = cellSize * 0.17 * (expr === 'surprised' ? 1.15 : 1);
+  const eyeScale = cosmetics.eyes === 'grandes' ? 1.2 : 1;
+  const eyeR = cellSize * 0.17 * eyeScale * (expr === 'surprised' ? 1.15 : 1);
   const isBlinking =
     tier >= 1 && !isDead && expr !== 'happy' && expr !== 'sleepy' && nowMs % 3800 < 120;
 
@@ -619,19 +667,28 @@ export function drawSnake(
       ctx.beginPath();
       ctx.arc(eyeX, ey, eyeR * 0.28, Math.PI * 0.3, Math.PI * 1.9);
       ctx.stroke();
-    } else if (expr === 'happy') {
+    } else if (expr === 'happy' || cosmetics.eyes === 'carinosos') {
       ctx.strokeStyle = palette.eyePupil;
       ctx.lineWidth = Math.max(1.8, cellSize * 0.075);
       ctx.beginPath();
       ctx.arc(eyeX, ey, eyeR * 0.65, -Math.PI * 0.45, Math.PI * 0.45);
       ctx.stroke();
-    } else if (isBlinking || expr === 'sleepy') {
+    } else if (isBlinking || expr === 'sleepy' || cosmetics.eyes === 'dormilones') {
       ctx.strokeStyle = palette.eyePupil;
       ctx.lineWidth = Math.max(1.6, cellSize * 0.07);
       ctx.beginPath();
       ctx.moveTo(eyeX, ey - eyeR * 0.65);
       ctx.lineTo(eyeX, ey + eyeR * 0.65);
       ctx.stroke();
+    } else if (cosmetics.eyes === 'estrellas') {
+      ctx.fillStyle = '#FFC93C';
+      ctx.beginPath();
+      ctx.arc(eyeX, ey, eyeR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = palette.eyePupil;
+      ctx.beginPath();
+      ctx.arc(eyeX + lookLocalX * 0.5, ey + lookLocalY * 0.5, cellSize * 0.06, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       ctx.fillStyle = palette.eyeWhite;
       ctx.beginPath();
@@ -656,8 +713,8 @@ export function drawSnake(
       );
       ctx.fill();
 
-      // Determined angled brow lid (expression #5)
-      if (expr === 'determined') {
+      // Determined or angry angled brow lid
+      if (expr === 'determined' || cosmetics.eyes === 'enfadados') {
         ctx.fillStyle = palette.snakeHead;
         ctx.beginPath();
         ctx.moveTo(eyeX - eyeR, ey - eyeR * side);

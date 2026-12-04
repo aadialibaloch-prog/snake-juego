@@ -181,6 +181,7 @@ if (app) {
     onChange(next): void {
       const modeChanged =
         next.difficulty !== settings.difficulty || next.wallMode !== settings.wallMode;
+      const themeChanged = next.theme !== settings.theme;
       settings = { ...next };
       storage.saveSettings(settings);
       document.documentElement.dataset['theme'] = settings.theme;
@@ -189,8 +190,16 @@ if (app) {
       audio.setMuted(!settings.sound);
       audio.setVolume(settings.volume);
       audio.play('click');
-      renderer.setOptions({ themeId: settings.theme, reducedMotion: settings.reducedMotion });
-      renderer.resize(window.innerWidth, state);
+      if (themeChanged) {
+        selectedCosmetics = { ...selectedCosmetics, environment: settings.theme };
+        cosmeticsStore.setSelected(selectedCosmetics);
+      }
+      renderer.setOptions({
+        themeId: settings.theme,
+        reducedMotion: settings.reducedMotion,
+        cosmetics: selectedCosmetics,
+      });
+      renderer.resize(window.innerWidth, state, window.innerHeight);
       cards.setTheme(settings.theme, !settings.reducedMotion && !renderer.isLowPower());
 
       if (modeChanged) {
@@ -216,6 +225,15 @@ if (app) {
     },
   });
 
+  function syncThemeFromEnv(env: string): void {
+    if (env === 'laguna' || env === 'pradera' || env === 'noche' || env === 'desierto') {
+      settings = { ...settings, theme: env };
+      storage.saveSettings(settings);
+      document.documentElement.dataset['theme'] = settings.theme;
+      cards.setTheme(settings.theme, !settings.reducedMotion && !renderer.isLowPower());
+    }
+  }
+
   let customizePanel: Awaited<ReturnType<typeof loadCustomize>> | null = null;
   async function loadCustomize() {
     const mod = await import('./ui/customize');
@@ -226,7 +244,8 @@ if (app) {
         audio.setPack(selectedCosmetics.sound as SoundPack);
         audio.play('click');
         analytics.track({ name: 'cosmetic_change', category: 'customize' });
-        renderer.setOptions({ cosmetics: selectedCosmetics });
+        syncThemeFromEnv(selectedCosmetics.environment);
+        renderer.setOptions({ cosmetics: selectedCosmetics, themeId: settings.theme });
         renderer.resize(window.innerWidth, state, window.innerHeight);
         renderer.render(state, 0, performance.now());
       },
@@ -248,7 +267,8 @@ if (app) {
   function applySurprise(): SelectedCosmetics {
     selectedCosmetics = cosmeticsStore.randomizeUnlocked(currentUnlockCtx());
     audio.setPack(selectedCosmetics.sound as SoundPack);
-    renderer.setOptions({ cosmetics: selectedCosmetics });
+    syncThemeFromEnv(selectedCosmetics.environment);
+    renderer.setOptions({ cosmetics: selectedCosmetics, themeId: settings.theme });
     renderer.resize(window.innerWidth, state, window.innerHeight);
     renderer.render(state, 0, performance.now());
     audio.play('click');
@@ -293,7 +313,8 @@ if (app) {
         });
         selectedCosmetics = { ...selectedCosmetics, environment: meta.defaultEnv };
         cosmeticsStore.setSelected(selectedCosmetics);
-        renderer.setOptions({ cosmetics: selectedCosmetics });
+        syncThemeFromEnv(meta.defaultEnv);
+        renderer.setOptions({ cosmetics: selectedCosmetics, themeId: settings.theme });
         renderer.resize(window.innerWidth, state, window.innerHeight);
         bestScore = storage.getBestScore(
           state.mode,

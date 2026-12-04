@@ -38,7 +38,7 @@ export function createSettingsSheet(
     </div>
     <label class="setting-row">
       <span>${s.difficulty}</span>
-      <select data-set="difficulty">
+      <select id="sj-difficulty" name="difficulty" data-set="difficulty">
         <option value="calm">${s.difficulties.calm}</option>
         <option value="normal">${s.difficulties.normal}</option>
         <option value="fast">${s.difficulties.fast}</option>
@@ -46,14 +46,14 @@ export function createSettingsSheet(
     </label>
     <label class="setting-row">
       <span>${s.mode}</span>
-      <select data-set="wallMode">
+      <select id="sj-wallMode" name="wallMode" data-set="wallMode">
         <option value="walls">${s.modes.walls}</option>
         <option value="wrap">${s.modes.wrap}</option>
       </select>
     </label>
     <label class="setting-row">
       <span>${s.theme}</span>
-      <select data-set="theme">
+      <select id="sj-theme" name="theme" data-set="theme">
         <option value="laguna">${s.themes.laguna}</option>
         <option value="pradera">${s.themes.pradera}</option>
         <option value="noche">${s.themes.noche}</option>
@@ -62,31 +62,31 @@ export function createSettingsSheet(
     </label>
     <label class="setting-row">
       <span>${s.sound}</span>
-      <input type="checkbox" data-set="sound" />
+      <input id="sj-sound" name="sound" type="checkbox" data-set="sound" />
     </label>
     <label class="setting-row">
       <span>Volumen</span>
-      <input type="range" min="0" max="100" step="5" data-set="volume" />
+      <input id="sj-volume" name="volume" type="range" min="0" max="100" step="5" data-set="volume" />
     </label>
     <label class="setting-row">
       <span>Vibración</span>
-      <input type="checkbox" data-set="haptics" />
+      <input id="sj-haptics" name="haptics" type="checkbox" data-set="haptics" />
     </label>
     <label class="setting-row">
       <span>Misiones y racha</span>
-      <input type="checkbox" data-set="showMissions" />
+      <input id="sj-showMissions" name="showMissions" type="checkbox" data-set="showMissions" />
     </label>
     <label class="setting-row">
       <span>${s.reducedMotion}</span>
-      <input type="checkbox" data-set="reducedMotion" />
+      <input id="sj-reducedMotion" name="reducedMotion" type="checkbox" data-set="reducedMotion" />
     </label>
     <label class="setting-row">
       <span>${s.dpad}</span>
-      <input type="checkbox" data-set="dpad" />
+      <input id="sj-dpad" name="dpad" type="checkbox" data-set="dpad" />
     </label>
     <label class="setting-row">
       <span>${s.lowData}</span>
-      <input type="checkbox" data-set="lowData" />
+      <input id="sj-lowData" name="lowData" type="checkbox" data-set="lowData" />
     </label>
     <div class="setting-code">
       <button type="button" class="btn-secondary" data-set="export">Exportar código</button>

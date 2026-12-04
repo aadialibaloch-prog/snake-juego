@@ -7,6 +7,12 @@ import {
   type SelectedCosmetics,
   type UnlockContext,
 } from '../cosmetics/catalog';
+import { createGameState } from '../game/state';
+import { createParticlePool } from '../render/effects';
+import { drawApple } from '../render/food';
+import { drawSnake, type SnakeAnimState } from '../render/snake';
+import { resolvePalette } from '../render/themes';
+import { renderCosmeticThumbSvg } from './cosmetic-previews';
 import { iconSvg } from './icons';
 
 export interface CustomizeCallbacks {
@@ -54,10 +60,14 @@ export function createCustomizePanel(
         <button type="button" class="btn-secondary customize-surprise" data-cus="surprise" aria-label="Sorpresa">
           ${iconSvg('dice')} <span>Sorpresa</span>
         </button>
+        <button type="button" class="btn-secondary customize-surprise" data-cus="done">Listo</button>
         <button type="button" class="icon-btn" data-cus="close" aria-label="Cerrar Personalizar">
           ${iconSvg('close')}
         </button>
       </div>
+    </div>
+    <div class="customize-preview-stage">
+      <canvas class="customize-live-canvas" width="380" height="96" aria-label="Vista previa en vivo"></canvas>
     </div>
     <div class="customize-tabs" role="tablist" data-cus="tabs"></div>
     <p class="customize-status" data-cus="status" aria-live="polite"></p>
@@ -67,15 +77,104 @@ export function createCustomizePanel(
   boardWrap.appendChild(sheet);
 
   const closeBtn = sheet.querySelector<HTMLButtonElement>('[data-cus="close"]')!;
+  const doneBtn = sheet.querySelector<HTMLButtonElement>('[data-cus="done"]')!;
   const surpriseBtn = sheet.querySelector<HTMLButtonElement>('[data-cus="surprise"]')!;
+  const previewCanvas = sheet.querySelector<HTMLCanvasElement>('.customize-live-canvas')!;
+  const previewCtx = previewCanvas.getContext('2d');
   const tabsEl = sheet.querySelector<HTMLElement>('[data-cus="tabs"]')!;
   const statusEl = sheet.querySelector<HTMLElement>('[data-cus="status"]')!;
   const gridEl = sheet.querySelector<HTMLElement>('[data-cus="grid"]')!;
 
+  const previewState = createGameState({ cols: 10, rows: 3, seed: 1 });
+  previewState.snake = [
+    { x: 5, y: 1 },
+    { x: 4, y: 1 },
+    { x: 3, y: 1 },
+    { x: 2, y: 1 },
+  ];
+  previewState.food = { x: 8, y: 1 };
+  const previewAnim: SnakeAnimState = {
+    prevHead: null,
+    prevTail: null,
+    eatUntilMs: 0,
+    bulgeStartMs: 0,
+    lastMoveMs: 0,
+    headAngle: 0,
+    targetAngle: 0,
+    angleFrom: 0,
+    angleStartMs: 0,
+    deathStartMs: 0,
+    bestScore: 0,
+  };
+  const previewParticles = createParticlePool();
+
   let activeTab = TABS[0]!;
   let currentSelected: SelectedCosmetics | null = null;
+  let previewCosmetics: SelectedCosmetics | null = null;
   let currentCtx: UnlockContext = { level: 1, maxStreak: 0, bestEverScore: 0 };
   let lastTrigger: HTMLElement | null = null;
+  let rafId = 0;
+  let lastFrameMs = 0;
+
+  function drawPreviewFrame(nowMs: number): void {
+    if (sheet.hidden || !previewCtx || !previewCosmetics) {
+      rafId = 0;
+      return;
+    }
+    const dt = lastFrameMs === 0 ? 16.67 : Math.min(40, nowMs - lastFrameMs);
+    lastFrameMs = nowMs;
+
+    const cellSize = 32;
+    const cols = 12;
+    const rows = 3;
+    const palette = resolvePalette(previewCosmetics.environment, previewCosmetics.color);
+
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        previewCtx.fillStyle = (x + y) % 2 === 0 ? palette.boardLight : palette.boardDark;
+        previewCtx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+      }
+    }
+
+    if (previewState.food) {
+      drawApple(
+        previewCtx,
+        previewState.food,
+        cellSize,
+        nowMs,
+        0,
+        palette,
+        2,
+        previewCosmetics.fruit,
+      );
+    }
+    drawSnake(
+      previewCtx,
+      previewState,
+      previewAnim,
+      0,
+      cellSize,
+      nowMs,
+      palette,
+      2,
+      previewCosmetics,
+    );
+    previewParticles.updateAndDraw(
+      previewCtx,
+      dt,
+      palette.particleColors,
+      previewCosmetics.effect === 'ninguno',
+    );
+
+    rafId = window.requestAnimationFrame(drawPreviewFrame);
+  }
+
+  function ensurePreviewLoop(): void {
+    if (rafId === 0 && !sheet.hidden) {
+      lastFrameMs = 0;
+      rafId = window.requestAnimationFrame(drawPreviewFrame);
+    }
+  }
 
   function renderTabs(): void {
     tabsEl.innerHTML = '';
@@ -88,7 +187,7 @@ export function createCustomizePanel(
       btn.textContent = tab.label;
       btn.addEventListener('click', () => {
         activeTab = tab;
-        statusEl.textContent = '';
+        statusEl.textContent = `Nivel ${currentCtx.level} · Pasa el ratón para previsualizar`;
         renderTabs();
         renderGrid();
       });
@@ -115,12 +214,29 @@ export function createCustomizePanel(
         unlocked ? item.name : `${item.name} (${describeUnlock(item)})`,
       );
 
-      const swatchStyle = item.swatch ? `style="background:${item.swatch}"` : '';
       btn.innerHTML = `
-        <span class="cosmetic-swatch" ${swatchStyle}>${unlocked ? '' : '🔒'}</span>
+        <span class="cosmetic-thumb-wrap">
+          ${renderCosmeticThumbSvg(item)}
+          ${unlocked ? '' : '<span class="lock-pip" aria-hidden="true">🔒</span>'}
+        </span>
         <span class="cosmetic-name">${item.name}</span>
       `;
 
+      const previewHover = (): void => {
+        if (!currentSelected) return;
+        if (unlocked) {
+          previewCosmetics = { ...currentSelected, [item.category]: item.id };
+          statusEl.textContent = `Vista previa: ${item.name}`;
+          if (item.category === 'effect' && item.id !== 'ninguno') {
+            previewParticles.spawnBurst(8.5 * 32, 1.5 * 32, 32);
+          }
+        } else {
+          statusEl.textContent = `🔒 ${item.name}: ${describeUnlock(item)}`;
+        }
+      };
+
+      btn.addEventListener('mouseenter', previewHover);
+      btn.addEventListener('focus', previewHover);
       btn.addEventListener('click', () => {
         handleItemTap(item, unlocked);
       });
@@ -128,16 +244,27 @@ export function createCustomizePanel(
     }
   }
 
+  gridEl.addEventListener('mouseleave', () => {
+    if (currentSelected) {
+      previewCosmetics = { ...currentSelected };
+      statusEl.textContent = `Nivel ${currentCtx.level} · Pasa el ratón para previsualizar`;
+    }
+  });
+
   function handleItemTap(item: CosmeticItem, unlocked: boolean): void {
     if (!unlocked) {
-      statusEl.textContent = `${item.name}: ${describeUnlock(item)}`;
+      statusEl.textContent = `🔒 ${item.name}: ${describeUnlock(item)}`;
       return;
     }
     if (!currentSelected) {
       return;
     }
     currentSelected = { ...currentSelected, [item.category]: item.id };
-    statusEl.textContent = '';
+    previewCosmetics = { ...currentSelected };
+    statusEl.textContent = `✓ ${item.name} seleccionado`;
+    if (item.category === 'effect' && item.id !== 'ninguno') {
+      previewParticles.spawnBurst(8.5 * 32, 1.5 * 32, 32);
+    }
     callbacks.onSelect(currentSelected);
     renderGrid();
   }
@@ -147,14 +274,21 @@ export function createCustomizePanel(
       return;
     }
     sheet.hidden = true;
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
     callbacks.onClose();
     lastTrigger?.focus();
   }
 
   closeBtn.addEventListener('click', closePanel);
+  doneBtn.addEventListener('click', closePanel);
   surpriseBtn.addEventListener('click', () => {
     currentSelected = callbacks.onSurprise();
-    statusEl.textContent = '¡Combinación sorpresa aplicada!';
+    previewCosmetics = { ...currentSelected };
+    previewParticles.spawnBurst(8.5 * 32, 1.5 * 32, 32);
+    statusEl.textContent = '🎲 ¡Combinación sorpresa aplicada!';
     renderGrid();
   });
 
@@ -188,12 +322,14 @@ export function createCustomizePanel(
   return {
     open(selected: SelectedCosmetics, ctx: UnlockContext, trigger: HTMLElement): void {
       currentSelected = { ...selected };
+      previewCosmetics = { ...selected };
       currentCtx = ctx;
       lastTrigger = trigger;
-      statusEl.textContent = '';
+      statusEl.textContent = `Nivel ${ctx.level} · Pasa el ratón para previsualizar`;
       renderTabs();
       renderGrid();
       sheet.hidden = false;
+      ensurePreviewLoop();
       closeBtn.focus();
     },
     close: closePanel,
