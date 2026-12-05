@@ -171,9 +171,15 @@ if (app) {
         handleResume();
       }
     },
+    onOpenModes(trigger): void {
+      audio.unlock();
+      audio.play('click');
+      void openModes(trigger);
+    },
   });
 
   hud.setSound(settings.sound);
+  hud.setMode(getModeMeta(settings.gameMode).name);
   hud.updateScore(0, bestScore);
   hud.setPaused(false, false);
   renderer.setBestScore(bestScore);
@@ -283,6 +289,8 @@ if (app) {
   }
 
   async function openCustomize(trigger: HTMLElement): Promise<void> {
+    if (modesPanel?.isOpen()) modesPanel.close();
+    if (settingsSheet.isOpen()) settingsSheet.close();
     if (!customizePanel) {
       customizePanel = await loadCustomize();
     }
@@ -330,7 +338,9 @@ if (app) {
           settings.mapSize,
         );
         renderer.setBestScore(bestScore);
+        hud.setMode(meta.name);
         hud.updateScore(0, bestScore);
+        hud.setPaused(false, false);
         cards.showState(state.status, 0, bestScore, false, !hasPlayedOnce, buildRetentionSummary());
         renderer.render(state, 0, performance.now());
       },
@@ -341,6 +351,11 @@ if (app) {
   }
 
   async function openModes(trigger: HTMLElement): Promise<void> {
+    if (customizePanel?.isOpen()) customizePanel.close();
+    if (settingsSheet.isOpen()) settingsSheet.close();
+    if (state.status === 'PLAYING') {
+      handlePause();
+    }
     if (!modesPanel) {
       modesPanel = await loadModes();
     }
@@ -360,7 +375,11 @@ if (app) {
     onResume: () => handleResume(),
     onRestart: () => handleRestart(),
     onOpenModes: (trigger) => void openModes(trigger),
-    onOpenSettings: (trigger) => settingsSheet.open(settings, trigger),
+    onOpenSettings: (trigger) => {
+      if (customizePanel?.isOpen()) customizePanel.close();
+      if (modesPanel?.isOpen()) modesPanel.close();
+      settingsSheet.open(settings, trigger);
+    },
     onOpenCustomize: (trigger) => void openCustomize(trigger),
     onSurprise: () => void applySurprise(),
     onShare: async () => {
@@ -404,9 +423,26 @@ if (app) {
   );
 
   let rafId = 0;
+  let lastFlickCycle = -1;
+  let lastProximityFlickMs = -1000;
   const frame = (now: number): void => {
     if (state.status === 'PLAYING') {
       loop.onFrame(now);
+      if (settings.sound && state.snake[0]) {
+        const xNorm = state.snake[0].x / state.cols;
+        const cycle = Math.floor(now / 4800);
+        if (now % 4800 < 240 && cycle !== lastFlickCycle) {
+          lastFlickCycle = cycle;
+          audio.play('tongue', { xNorm, nowMs: now });
+        } else if (state.food !== null) {
+          const dist =
+            Math.abs(state.food.x - state.snake[0].x) + Math.abs(state.food.y - state.snake[0].y);
+          if (dist > 0 && dist <= 2 && now - lastProximityFlickMs >= 1600) {
+            lastProximityFlickMs = now;
+            audio.play('tongue', { xNorm, nowMs: now });
+          }
+        }
+      }
     } else {
       renderer.render(state, 0, now);
     }
@@ -438,11 +474,14 @@ if (app) {
       if (ev.type === 'start') {
         gameStartMs = nowMs;
         gameBonusEaten = 0;
+        lastFlickCycle = Math.floor(nowMs / 4800);
+        lastProximityFlickMs = nowMs;
         audio.play('ready');
       } else if (ev.type === 'eat' || ev.type === 'bonus_eat') {
         if (ev.type === 'bonus_eat') {
           gameBonusEaten += 1;
         }
+        lastProximityFlickMs = nowMs;
         audio.play(ev.type === 'eat' ? 'eat' : 'bonus', { xNorm, nowMs });
         vibrate(ev.type === 'eat' ? 15 : [20, 20, 20]);
         if (ev.score > bestScore) {
@@ -456,6 +495,43 @@ if (app) {
         if (ev.score > 0 && ev.score % 5 === 0) {
           announcer.announce(`${s.score}: ${formatNumber(ev.score)}`);
         }
+      } else if (ev.type === 'portal') {
+        audio.play('portal', { xNorm, nowMs });
+      } else if (
+        ev.type === 'swap' ||
+        ev.type === 'key_collect' ||
+        ev.type === 'chest_open' ||
+        ev.type === 'crate_goal' ||
+        ev.type === 'bomb_defuse' ||
+        ev.type === 'ice_chill'
+      ) {
+        audio.play('powerup', { xNorm, nowMs });
+        if ('score' in ev) {
+          if (ev.score > bestScore) {
+            bestScore = ev.score;
+            isNewRecord = true;
+          }
+          hud.updateScore(ev.score, bestScore);
+        }
+      } else if (ev.type === 'spell_cast') {
+        audio.play('spell', { xNorm, nowMs });
+        cards.showToast(
+          ev.spell === 'shield'
+            ? '🛡️ Escudo arcano'
+            : ev.spell === 'mini'
+              ? '✨ Talla Mini (-2)'
+              : '🍎 Festín mágico',
+        );
+        if (ev.score > bestScore) {
+          bestScore = ev.score;
+          isNewRecord = true;
+        }
+        hud.updateScore(ev.score, bestScore);
+      } else if (ev.type === 'boom') {
+        audio.play('boom', { xNorm, nowMs });
+      } else if (ev.type === 'poison') {
+        audio.play('selfHit', { xNorm, nowMs });
+        hud.updateScore(ev.score, bestScore);
       } else if (ev.type === 'game_over' || ev.type === 'won') {
         if (
           storage.updateBestScore(
@@ -482,7 +558,20 @@ if (app) {
           cards.showToast(`🏆 Logro: ${newAchievements[0]!.label}`);
           analytics.track({ name: 'unlock', id: newAchievements[0]!.id });
         }
-        audio.play(isNewRecord || ev.type === 'won' ? 'newRecord' : 'gameOver', { xNorm });
+        if (ev.type === 'won') {
+          audio.play('newRecord', { xNorm });
+        } else {
+          const crashSfx =
+            ev.reason === 'self'
+              ? 'selfHit'
+              : ev.reason === 'wall' || ev.reason === 'obstacle'
+                ? 'wallHit'
+                : 'gameOver';
+          audio.play(crashSfx, { xNorm });
+          if (isNewRecord) {
+            window.setTimeout(() => audio.play('newRecord', { xNorm }), 280);
+          }
+        }
         vibrate([40, 30, 60]);
         bestScore = Math.max(
           bestScore,

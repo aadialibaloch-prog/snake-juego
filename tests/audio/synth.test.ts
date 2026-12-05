@@ -113,6 +113,25 @@ describe('audio synth', () => {
     expect(createdOscillators.length).toBe(8);
   });
 
+  it('synthesizes distinct tongue, wallHit, selfHit, and mode SFX with priority safety', () => {
+    const { ctx, createdOscillators } = createMockAudioContext();
+    const synth = createAudioSynth(false, () => ctx);
+
+    synth.play('tongue', { xNorm: 0.3 });
+    expect(createdOscillators.length).toBe(1);
+
+    synth.play('wallHit', { xNorm: 0.9 });
+    expect(createdOscillators.length).toBe(3);
+
+    synth.play('selfHit', { xNorm: 0.5 });
+    expect(createdOscillators.length).toBe(5);
+
+    synth.play('portal');
+    synth.play('boom');
+    synth.play('spell');
+    expect(createdOscillators.length).toBeGreaterThan(5);
+  });
+
   it('clamps stereo pan to [-0.4, +0.4] and advances pentatonic ladder within 2.5s', () => {
     expect(computeStereoPan(0)).toBeCloseTo(-0.4);
     expect(computeStereoPan(0.5)).toBeCloseTo(0);

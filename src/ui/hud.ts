@@ -4,6 +4,7 @@ import { iconSvg } from './icons';
 export interface HudCallbacks {
   onToggleSound(): void;
   onTogglePause(): void;
+  onOpenModes?: (trigger: HTMLElement) => void;
 }
 
 export interface HudController {
@@ -11,6 +12,7 @@ export interface HudController {
   updateScore(score: number, best: number): void;
   setSound(enabled: boolean): void;
   setPaused(paused: boolean, canPause: boolean): void;
+  setMode(modeName: string): void;
 }
 
 export function createHud(callbacks: HudCallbacks): HudController {
@@ -33,6 +35,10 @@ export function createHud(callbacks: HudCallbacks): HudController {
       </div>
     </div>
     <div class="hud-actions">
+      <button type="button" class="icon-btn hud-mode-btn" data-hud="modes" aria-label="Cambiar modo de juego">
+        ${iconSvg('gamepad')}
+        <span class="hud-mode-label" data-hud="mode-name">Clásico</span>
+      </button>
       <button type="button" class="icon-btn" data-hud="sound" aria-label="${s.sound}" aria-pressed="true">
         ${iconSvg('sound-on')}
       </button>
@@ -45,9 +51,12 @@ export function createHud(callbacks: HudCallbacks): HudController {
   const scoreEl = hud.querySelector<HTMLElement>('[data-hud="score"]')!;
   const bestEl = hud.querySelector<HTMLElement>('[data-hud="best"]')!;
   const progressEl = hud.querySelector<HTMLElement>('[data-hud="progress"]')!;
+  const modesBtn = hud.querySelector<HTMLButtonElement>('[data-hud="modes"]')!;
+  const modeNameEl = hud.querySelector<HTMLElement>('[data-hud="mode-name"]')!;
   const soundBtn = hud.querySelector<HTMLButtonElement>('[data-hud="sound"]')!;
   const pauseBtn = hud.querySelector<HTMLButtonElement>('[data-hud="pause"]')!;
 
+  modesBtn.addEventListener('click', () => callbacks.onOpenModes?.(modesBtn));
   soundBtn.addEventListener('click', () => callbacks.onToggleSound());
   pauseBtn.addEventListener('click', () => callbacks.onTogglePause());
 
@@ -73,6 +82,10 @@ export function createHud(callbacks: HudCallbacks): HudController {
       pauseBtn.disabled = !canPause;
       pauseBtn.setAttribute('aria-label', paused ? s.resume : s.pause);
       pauseBtn.innerHTML = iconSvg(paused ? 'play' : 'pause');
+    },
+    setMode(modeName: string): void {
+      modeNameEl.textContent = modeName;
+      modesBtn.setAttribute('aria-label', `Modo: ${modeName}. Cambiar modo`);
     },
   };
 }

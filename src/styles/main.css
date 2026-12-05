@@ -342,6 +342,25 @@ body {
   gap: 6px;
 }
 
+.hud-mode-btn {
+  width: auto;
+  gap: 5px;
+  padding: 0 10px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 440px) {
+  .hud-mode-label {
+    display: none;
+  }
+
+  .hud-mode-btn {
+    padding: 8px;
+  }
+}
+
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -1190,9 +1209,9 @@ body {
   }
 
   .hud .icon-btn {
-    min-width: 38px;
-    min-height: 38px;
-    padding: 6px;
+    min-width: 34px;
+    min-height: 34px;
+    padding: 5px;
   }
 
   .card-content,

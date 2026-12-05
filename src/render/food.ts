@@ -362,38 +362,62 @@ export function drawModeEntities(
   cellSize: number,
   nowMs: number,
 ): void {
-  // Bricks / Statues
+  // Bricks / Sculpted Temple Statues
   for (const obs of state.obstacles) {
     const x = obs.x * cellSize;
     const y = obs.y * cellSize;
     const pad = cellSize * 0.08;
     const w = cellSize - pad * 2;
-    ctx.fillStyle = state.gameMode === 'estatuas' ? '#9CA3AF' : '#B45309';
-    ctx.strokeStyle = 'rgba(12, 36, 35, 0.45)';
-    ctx.lineWidth = Math.max(1, cellSize * 0.05);
+    const isStatue = state.gameMode === 'estatuas';
+    ctx.fillStyle = isStatue ? '#CBD5E1' : '#C2410C';
+    ctx.strokeStyle = isStatue ? 'rgba(51, 65, 85, 0.65)' : 'rgba(67, 20, 7, 0.6)';
+    ctx.lineWidth = Math.max(1.2, cellSize * 0.055);
     ctx.beginPath();
     ctx.roundRect(x + pad, y + pad, w, w, cellSize * 0.16);
     ctx.fill();
     ctx.stroke();
+
+    if (isStatue) {
+      // Sculpted plinth + carving glint
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillRect(x + pad + w * 0.15, y + pad + w * 0.68, w * 0.7, w * 0.18);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.beginPath();
+      ctx.arc(x + cellSize * 0.5, y + cellSize * 0.42, cellSize * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Brick mortar lines + top-left bevel
+      ctx.strokeStyle = 'rgba(254, 215, 170, 0.65)';
+      ctx.lineWidth = Math.max(1, cellSize * 0.04);
+      ctx.beginPath();
+      ctx.moveTo(x + pad + 2, y + cellSize * 0.5);
+      ctx.lineTo(x + pad + w - 2, y + cellSize * 0.5);
+      ctx.moveTo(x + cellSize * 0.5, y + pad + 2);
+      ctx.lineTo(x + cellSize * 0.5, y + cellSize * 0.5);
+      ctx.stroke();
+    }
   }
 
-  // Sokoban pads & crates
+  // Sokoban pads & studded crates
   for (const padCell of state.pads) {
     const cx = (padCell.x + 0.5) * cellSize;
     const cy = (padCell.y + 0.5) * cellSize;
+    const r = cellSize * 0.34 + Math.sin(nowMs * 0.006) * cellSize * 0.03;
     ctx.strokeStyle = '#FFC93C';
     ctx.lineWidth = Math.max(2, cellSize * 0.08);
     ctx.beginPath();
-    ctx.arc(cx, cy, cellSize * 0.34, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 201, 60, 0.25)';
+    ctx.fill();
   }
   for (const crate of state.crates) {
     const x = crate.x * cellSize + cellSize * 0.1;
     const y = crate.y * cellSize + cellSize * 0.1;
     const s = cellSize * 0.8;
     ctx.fillStyle = '#D97706';
-    ctx.strokeStyle = '#78350F';
-    ctx.lineWidth = Math.max(1.5, cellSize * 0.06);
+    ctx.strokeStyle = 'rgba(69, 26, 3, 0.65)';
+    ctx.lineWidth = Math.max(1.4, cellSize * 0.055);
     ctx.beginPath();
     ctx.roundRect(x, y, s, s, cellSize * 0.14);
     ctx.fill();
@@ -404,54 +428,204 @@ export function drawModeEntities(
     ctx.moveTo(x + s * 0.8, y + s * 0.2);
     ctx.lineTo(x + s * 0.2, y + s * 0.8);
     ctx.stroke();
+    ctx.fillStyle = '#FCD34D';
+    ctx.beginPath();
+    ctx.arc(x + s * 0.18, y + s * 0.18, cellSize * 0.04, 0, Math.PI * 2);
+    ctx.arc(x + s * 0.82, y + s * 0.82, cellSize * 0.04, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  // Portals
+  // Spinning cosmic vortex portals
   if (state.portals) {
     const pairs = [
-      { cell: state.portals.a, color: '#38BDF8' },
-      { cell: state.portals.b, color: '#FB923C' },
+      { cell: state.portals.a, outer: '#38BDF8', core: '#E0F2FE' },
+      { cell: state.portals.b, outer: '#FB923C', core: '#FFEDD5' },
     ];
+    const spin = nowMs * 0.005;
     for (const p of pairs) {
       const cx = (p.cell.x + 0.5) * cellSize;
       const cy = (p.cell.y + 0.5) * cellSize;
-      const pulse = 1 + 0.08 * Math.sin(nowMs * 0.008);
-      ctx.strokeStyle = p.color;
-      ctx.lineWidth = Math.max(2.5, cellSize * 0.11);
+      const r = cellSize * 0.36;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.fillStyle = p.core;
+      ctx.globalAlpha = 0.3;
       ctx.beginPath();
-      ctx.arc(cx, cy, cellSize * 0.36 * pulse, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 0.95, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.rotate(spin);
+      ctx.strokeStyle = p.outer;
+      ctx.lineWidth = Math.max(2.4, cellSize * 0.1);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 1.45);
       ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.58, Math.PI * 0.8, Math.PI * 2.1);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
-  // Poison fruit (plum purple with glowing green dot)
+  // Poison fruit (bubbling cursed berry with green cap)
   if (state.poisonFood) {
     const cx = (state.poisonFood.x + 0.5) * cellSize;
     const cy = (state.poisonFood.y + 0.5) * cellSize;
     const r = cellSize * 0.34;
     ctx.fillStyle = '#5B2A86';
-    ctx.strokeStyle = 'rgba(12, 36, 35, 0.55)';
-    ctx.lineWidth = Math.max(1.2, cellSize * 0.045);
+    ctx.strokeStyle = 'rgba(12, 36, 35, 0.6)';
+    ctx.lineWidth = Math.max(1.2, cellSize * 0.05);
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#7ED957';
     ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.35, 0, Math.PI * 2);
+    ctx.arc(cx, cy - r * 0.12, r * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    const bob = Math.sin(nowMs * 0.008) * cellSize * 0.06;
+    ctx.beginPath();
+    ctx.arc(cx + r * 0.45, cy - r * 0.65 + bob, cellSize * 0.06, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Key & Chest
+  // Armed & Ticking Bombs (bombas)
+  for (const bomb of state.bombs) {
+    const cx = (bomb.cell.x + 0.5) * cellSize;
+    const cy = (bomb.cell.y + 0.52) * cellSize;
+    const r = cellSize * 0.32;
+    const arming = bomb.armTicks > 0;
+    const pulse = 1 + 0.1 * Math.sin(nowMs * (arming ? 0.025 : 0.012));
+
+    ctx.save();
+    ctx.fillStyle = arming ? 'rgba(255, 201, 60, 0.25)' : 'rgba(239, 68, 68, 0.24)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, cellSize * 0.46 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.globalAlpha = arming ? 0.65 : 1;
+    ctx.fillStyle = '#1E293B';
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.7)';
+    ctx.lineWidth = Math.max(1.2, cellSize * 0.05);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Specular highlight & sparkling fuse
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.beginPath();
+    ctx.arc(cx - r * 0.32, cy - r * 0.32, r * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#D97706';
+    ctx.lineWidth = Math.max(1.5, cellSize * 0.06);
+    ctx.beginPath();
+    ctx.moveTo(cx + r * 0.45, cy - r * 0.65);
+    ctx.lineTo(cx + r * 0.88, cy - r * 1.05);
+    ctx.stroke();
+    ctx.fillStyle = Math.floor(nowMs / 100) % 2 === 0 || arming ? '#FFC93C' : '#FF5148';
+    ctx.beginPath();
+    ctx.arc(cx + r * 0.9, cy - r * 1.08, cellSize * 0.095, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Magnetic field pull waves around magnetized fruits (imanes)
+  if (state.gameMode === 'imanes' && state.snake[0]) {
+    const h = state.snake[0];
+    const checkMagnet = (f: Cell | null) => {
+      if (!f) return;
+      const dist = Math.abs(f.x - h.x) + Math.abs(f.y - h.y);
+      if (dist > 0 && dist <= 4) {
+        const cx = (f.x + 0.5) * cellSize;
+        const cy = (f.y + 0.5) * cellSize;
+        const wave = ((nowMs * 0.004) % 1) * cellSize * 0.25;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+        ctx.lineWidth = Math.max(1.5, cellSize * 0.06);
+        ctx.beginPath();
+        ctx.arc(cx, cy, cellSize * 0.36 + wave, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    };
+    checkMagnet(state.food);
+    for (const ef of state.extraFoods) checkMagnet(ef);
+  }
+
+  // Fruta Mágica spell orbs
+  for (const orb of state.spellOrbs) {
+    const cx = (orb.x + 0.5) * cellSize;
+    const cy = (orb.y + 0.5) * cellSize;
+    const r = cellSize * 0.32;
+    ctx.fillStyle = 'rgba(167, 139, 250, 0.28)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, cellSize * 0.46, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#8B5CF6';
+    ctx.strokeStyle = 'rgba(76, 29, 149, 0.65)';
+    ctx.lineWidth = Math.max(1.2, cellSize * 0.05);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    const orbit = nowMs * 0.005;
+    ctx.fillStyle = '#FFC93C';
+    for (let i = 0; i < 3; i++) {
+      const a = orbit + (i * Math.PI * 2) / 3;
+      ctx.beginPath();
+      ctx.arc(
+        cx + Math.cos(a) * cellSize * 0.38,
+        cy + Math.sin(a) * cellSize * 0.38,
+        cellSize * 0.065,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+  }
+
+  // Faceted Ice Crystals (hielo)
+  for (const gem of state.iceGems) {
+    const cx = (gem.x + 0.5) * cellSize;
+    const cy = (gem.y + 0.5) * cellSize;
+    const r = cellSize * 0.34;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(nowMs * 0.0015);
+    ctx.strokeStyle = '#0284C7';
+    ctx.lineWidth = Math.max(1.8, cellSize * 0.08);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const a = (i * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      ctx.lineTo(-Math.cos(a) * r, -Math.sin(a) * r);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#E0F2FE';
+    ctx.strokeStyle = '#0284C7';
+    ctx.lineWidth = Math.max(1.1, cellSize * 0.045);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Ornate Golden Key & Treasure Chest
   if (state.keyCell) {
     const cx = (state.keyCell.x + 0.5) * cellSize;
     const cy = (state.keyCell.y + 0.5) * cellSize;
-    ctx.strokeStyle = '#FFC93C';
-    ctx.lineWidth = Math.max(2, cellSize * 0.09);
+    ctx.strokeStyle = '#B45309';
+    ctx.lineWidth = Math.max(2.6, cellSize * 0.11);
     ctx.beginPath();
-    ctx.arc(cx - cellSize * 0.12, cy, cellSize * 0.14, 0, Math.PI * 2);
+    ctx.arc(cx - cellSize * 0.14, cy, cellSize * 0.14, 0, Math.PI * 2);
     ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + cellSize * 0.24, cy);
+    ctx.lineTo(cx + cellSize * 0.26, cy);
+    ctx.moveTo(cx + cellSize * 0.18, cy);
+    ctx.lineTo(cx + cellSize * 0.18, cy + cellSize * 0.12);
+    ctx.stroke();
+    ctx.strokeStyle = '#FFC93C';
+    ctx.lineWidth = Math.max(1.6, cellSize * 0.065);
     ctx.stroke();
   }
   if (state.chestCell) {
@@ -460,11 +634,13 @@ export function drawModeEntities(
     const w = cellSize * 0.76;
     const h = cellSize * 0.64;
     ctx.fillStyle = state.hasKey ? '#FFC93C' : '#92400E';
-    ctx.strokeStyle = '#451A03';
-    ctx.lineWidth = Math.max(1.2, cellSize * 0.05);
+    ctx.strokeStyle = 'rgba(69, 26, 3, 0.7)';
+    ctx.lineWidth = Math.max(1.3, cellSize * 0.05);
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, cellSize * 0.12);
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = state.hasKey ? '#FFF3B0' : '#F59E0B';
+    ctx.fillRect(x + w * 0.4, y + h * 0.38, w * 0.2, h * 0.24);
   }
 }

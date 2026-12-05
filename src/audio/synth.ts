@@ -1,5 +1,19 @@
 export type SoundEffect =
-  'eat' | 'bonus' | 'turn' | 'gameOver' | 'newRecord' | 'milestone' | 'click' | 'ready';
+  | 'eat'
+  | 'bonus'
+  | 'turn'
+  | 'tongue'
+  | 'wallHit'
+  | 'selfHit'
+  | 'portal'
+  | 'powerup'
+  | 'boom'
+  | 'spell'
+  | 'gameOver'
+  | 'newRecord'
+  | 'milestone'
+  | 'click'
+  | 'ready';
 
 export type SoundPack = 'cristal' | 'arcade' | 'suave' | 'cartoon';
 
@@ -202,23 +216,61 @@ export function createAudioSynth(
     }
 
     if (spec.noisePop && typeof audioCtx.createBuffer === 'function') {
-      try {
-        const popLen = Math.max(1, Math.floor(audioCtx.sampleRate * 0.01));
-        const buf = audioCtx.createBuffer(1, popLen, audioCtx.sampleRate);
-        const ch = buf.getChannelData(0);
-        for (let i = 0; i < popLen; i++) {
-          ch[i] = (Math.random() * 2 - 1) * (1 - i / popLen);
-        }
-        const src = audioCtx.createBufferSource();
-        src.buffer = buf;
-        const nGain = audioCtx.createGain();
-        nGain.gain.setValueAtTime(0.12, now);
-        src.connect(nGain);
-        nGain.connect(dest);
-        src.start(now);
-      } catch {
-        // Optional transient pop
+      scheduleNoiseBurst(audioCtx, dest, panValue, 0.025, 1900, 0.14, 0);
+    }
+  }
+
+  function scheduleNoiseBurst(
+    audioCtx: AudioContext,
+    dest: AudioNode,
+    panValue: number,
+    durationSec: number,
+    centerHz: number,
+    gainPeak: number,
+    delaySec = 0,
+    filterType: BiquadFilterType = 'bandpass',
+  ): void {
+    if (
+      typeof audioCtx.createBuffer !== 'function' ||
+      typeof audioCtx.createBufferSource !== 'function'
+    ) {
+      return;
+    }
+    try {
+      const len = Math.max(1, Math.floor(audioCtx.sampleRate * durationSec));
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.4);
       }
+      const now = audioCtx.currentTime + delaySec;
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const nGain = audioCtx.createGain();
+      nGain.gain.setValueAtTime(gainPeak, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+      let head: AudioNode = src;
+      if (typeof audioCtx.createBiquadFilter === 'function') {
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = filterType;
+        filter.frequency.setValueAtTime(centerHz, now);
+        src.connect(filter);
+        head = filter;
+      }
+      head.connect(nGain);
+
+      if (typeof audioCtx.createStereoPanner === 'function') {
+        const panner = audioCtx.createStereoPanner();
+        panner.pan.setValueAtTime(panValue, now);
+        nGain.connect(panner);
+        panner.connect(dest);
+      } else {
+        nGain.connect(dest);
+      }
+      src.start(now);
+    } catch {
+      // Optional noise foley
     }
   }
 
@@ -291,22 +343,178 @@ export function createAudioSynth(
           lastEatMs = nowMs;
           const baseFreq = PENTATONIC_LADDER[ladderIdx]!;
           const freqScale = pack === 'suave' ? 0.8 : 1;
+          // Juicy apple crunch noise transient + pitch sweep gulp
+          scheduleNoiseBurst(audioCtx, bus, pan, 0.036, 1750, 0.16, 0, 'bandpass');
           scheduleTone(
             audioCtx,
             bus,
             {
               type: wave,
               freqStart: baseFreq * freqScale,
-              freqEnd: pack === 'cartoon' ? baseFreq * 1.35 : undefined,
+              freqEnd:
+                pack === 'cartoon'
+                  ? baseFreq * 1.48
+                  : pack === 'arcade'
+                    ? baseFreq * 1.25
+                    : baseFreq * 1.12 * freqScale,
               durationSec: 0.14,
-              volume: pack === 'arcade' ? 0.35 : 0.55,
+              volume: pack === 'arcade' ? 0.36 : 0.56,
               octaveUp: pack === 'cristal',
-              noisePop: true,
+              noisePop: false,
             },
             pan,
           );
           break;
         }
+        case 'tongue':
+          // Crisp snake double tongue-flick ("tss-tss") + light snap
+          scheduleNoiseBurst(audioCtx, bus, pan, 0.02, 4600, 0.12, 0, 'highpass');
+          scheduleNoiseBurst(audioCtx, bus, pan, 0.022, 5400, 0.1, 0.045, 'highpass');
+          scheduleTone(
+            audioCtx,
+            bus,
+            {
+              type: 'triangle',
+              freqStart: 1150,
+              freqEnd: 1850,
+              durationSec: 0.024,
+              delaySec: 0.015,
+              volume: 0.07,
+            },
+            pan,
+          );
+          break;
+        case 'wallHit':
+          // Heavy stone/wall impact thud + brick crack + dizzy stagger
+          ladderIdx = -1;
+          scheduleNoiseBurst(audioCtx, bus, pan, 0.11, 780, 0.32, 0, 'lowpass');
+          scheduleTone(
+            audioCtx,
+            bus,
+            {
+              type: 'triangle',
+              freqStart: 135,
+              freqEnd: 34,
+              durationSec: 0.22,
+              volume: 0.72,
+              priority: true,
+            },
+            pan,
+          );
+          scheduleTone(
+            audioCtx,
+            bus,
+            {
+              type: pack === 'suave' ? 'triangle' : 'sawtooth',
+              freqStart: 250,
+              freqEnd: 88,
+              durationSec: 0.24,
+              delaySec: 0.05,
+              volume: 0.36,
+              lowPassHz: 680,
+              priority: true,
+            },
+            pan,
+          );
+          break;
+        case 'selfHit':
+          // Comical self-bite chomp + rubbery upward boing + dizzy slide down
+          ladderIdx = -1;
+          scheduleNoiseBurst(audioCtx, bus, pan, 0.04, 1400, 0.2, 0, 'bandpass');
+          scheduleTone(
+            audioCtx,
+            bus,
+            {
+              type: 'triangle',
+              freqStart: 300,
+              freqEnd: 590,
+              durationSec: 0.09,
+              volume: 0.56,
+              priority: true,
+            },
+            pan,
+          );
+          scheduleTone(
+            audioCtx,
+            bus,
+            {
+              type: wave,
+              freqStart: 540,
+              freqEnd: 115,
+              durationSec: 0.25,
+              delaySec: 0.075,
+              volume: 0.45,
+              lowPassHz: 950,
+              priority: true,
+            },
+            pan,
+          );
+          break;
+        case 'portal':
+          scheduleTone(
+            audioCtx,
+            bus,
+            {
+              type: 'sine',
+              freqStart: 340,
+              freqEnd: 1120,
+              durationSec: 0.14,
+              volume: 0.4,
+            },
+            pan,
+          );
+          scheduleTone(
+            audioCtx,
+            bus,
+            {
+              type: 'triangle',
+              freqStart: 980,
+              freqEnd: 460,
+              durationSec: 0.14,
+              delaySec: 0.07,
+              volume: 0.32,
+            },
+            pan,
+          );
+          break;
+        case 'powerup':
+        case 'spell': {
+          const notes = effect === 'spell' ? [587.33, 880.0, 1174.66] : [523.25, 659.25, 1046.5];
+          notes.forEach((freq, idx) => {
+            scheduleTone(
+              audioCtx,
+              bus!,
+              {
+                type: wave,
+                freqStart: freq,
+                durationSec: 0.08,
+                delaySec: idx * 0.04,
+                volume: 0.42,
+                octaveUp: pack === 'cristal',
+              },
+              pan,
+            );
+          });
+          break;
+        }
+        case 'boom':
+          ladderIdx = -1;
+          scheduleNoiseBurst(audioCtx, bus, pan, 0.26, 420, 0.42, 0, 'lowpass');
+          scheduleTone(
+            audioCtx,
+            bus,
+            {
+              type: 'sawtooth',
+              freqStart: 120,
+              freqEnd: 28,
+              durationSec: 0.28,
+              volume: 0.72,
+              lowPassHz: 500,
+              priority: true,
+            },
+            pan,
+          );
+          break;
         case 'bonus': {
           const notes = [1046.5, 1318.51, 1567.98, 2093.0];
           notes.forEach((freq, idx) => {

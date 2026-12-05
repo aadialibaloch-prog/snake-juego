@@ -6,7 +6,7 @@ import { renderModeBadgeSvg, renderModePreviewBoardSvg } from '../../src/ui/mode
 
 describe('UI SVG preview generators', () => {
   it('renders a unique vector badge SVG for every game mode', () => {
-    expect(GAME_MODES.length).toBe(16);
+    expect(GAME_MODES.length).toBe(20);
     const badges = GAME_MODES.map((m) => renderModeBadgeSvg(m.id));
     for (const svg of badges) {
       expect(svg).toContain('<svg');

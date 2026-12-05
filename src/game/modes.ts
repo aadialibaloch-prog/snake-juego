@@ -155,6 +155,42 @@ export const GAME_MODES: readonly ModeMeta[] = [
     defaultEnv: 'volcan',
     wallMode: 'wrap',
   },
+  {
+    id: 'bombas',
+    name: 'Bombas',
+    costumeName: 'Artificiera',
+    desc: 'Esquiva las bombas con mecha o desactívalas con la estrella.',
+    badgeColor: '#FCA5A5',
+    defaultEnv: 'volcan',
+    wallMode: 'walls',
+  },
+  {
+    id: 'imanes',
+    name: 'Imán',
+    costumeName: 'Magnética',
+    desc: 'Tu aura magnética atrae las frutas cercanas hacia ti.',
+    badgeColor: '#BAE6FD',
+    defaultEnv: 'noche',
+    wallMode: 'wrap',
+  },
+  {
+    id: 'fruta_magica',
+    name: 'Fruta mágica',
+    costumeName: 'Mágica',
+    desc: 'Orbes arcanos lanzan hechizos de escudo, talla o festín.',
+    badgeColor: '#DDD6FE',
+    defaultEnv: 'noche',
+    wallMode: 'walls',
+  },
+  {
+    id: 'hielo',
+    name: 'Glaciar',
+    costumeName: 'Polar',
+    desc: 'Cristales de hielo (+2) frenan el ritmo en momentos clave.',
+    badgeColor: '#E0F2FE',
+    defaultEnv: 'nieve',
+    wallMode: 'wrap',
+  },
 ];
 
 export function getModeMeta(id: GameModeId): ModeMeta {

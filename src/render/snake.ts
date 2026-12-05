@@ -559,6 +559,57 @@ export function drawSnake(
     ctx.stroke();
   }
 
+  // Active spell shield or chill aura around head
+  if (!isDead && state.shieldTicks > 0) {
+    ctx.strokeStyle = 'rgba(255, 201, 60, 0.85)';
+    ctx.lineWidth = Math.max(2, cellSize * 0.08);
+    ctx.beginPath();
+    ctx.arc(0, 0, headRadius * 1.25, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (!isDead && state.freezeTicks > 0) {
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.8)';
+    ctx.lineWidth = Math.max(2, cellSize * 0.075);
+    ctx.beginPath();
+    ctx.arc(0, 0, headRadius * 1.22, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Mode costume headgear when user leaves accessory slot at 'ninguno'
+  if (!isDead && cosmetics.accessory === 'ninguno') {
+    if (state.gameMode === 'portales') {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = Math.max(1.5, cellSize * 0.06);
+      ctx.beginPath();
+      ctx.arc(0, 0, headRadius * 1.15, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (state.gameMode === 'bombas') {
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.arc(0, 0, headRadius * 0.92, Math.PI * 0.65, Math.PI * 1.35);
+      ctx.fill();
+    } else if (state.gameMode === 'fruta_magica') {
+      ctx.fillStyle = '#312E81';
+      ctx.beginPath();
+      ctx.moveTo(-headRadius * 0.35, -headRadius * 0.5);
+      ctx.lineTo(-headRadius * 1.25, 0);
+      ctx.lineTo(-headRadius * 0.35, headRadius * 0.5);
+      ctx.closePath();
+      ctx.fill();
+    } else if (state.gameMode === 'imanes') {
+      ctx.strokeStyle = '#EF4444';
+      ctx.lineWidth = Math.max(2, cellSize * 0.08);
+      ctx.beginPath();
+      ctx.arc(-headRadius * 0.45, 0, headRadius * 0.42, Math.PI * 0.5, Math.PI * 1.5);
+      ctx.stroke();
+    } else if (state.gameMode === 'hielo') {
+      ctx.fillStyle = '#38BDF8';
+      ctx.beginPath();
+      ctx.arc(0, -headRadius * 0.98, cellSize * 0.14, 0, Math.PI * 2);
+      ctx.arc(0, headRadius * 0.98, cellSize * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   // Accessories (gafas, corona, gorro, lazo, bigote)
   if (!isDead && cosmetics.accessory === 'corona') {
     ctx.fillStyle = '#FFC93C';

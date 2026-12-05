@@ -61,7 +61,7 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
       </button>
       <div class="card-secondary-actions">
         <button type="button" class="btn-secondary" data-card="start-modes" aria-label="Modos">
-          <span>🎮 Modos</span>
+          ${iconSvg('gamepad')} <span>Modos</span>
         </button>
         <button type="button" class="btn-secondary" data-card="start-customize" aria-label="${s.customize}">
           ${iconSvg('palette')}
@@ -83,9 +83,14 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
   pauseCard.innerHTML = `
     <h2 class="card-title">${s.pause}</h2>
     <button type="button" class="btn-primary" data-card="resume">${s.resume}</button>
-    <button type="button" class="btn-secondary" data-card="pause-settings">
-      ${iconSvg('gear')} <span>${s.settings}</span>
-    </button>
+    <div class="card-secondary-actions">
+      <button type="button" class="btn-secondary" data-card="pause-modes" aria-label="Modos">
+        ${iconSvg('gamepad')} <span>Modos</span>
+      </button>
+      <button type="button" class="btn-secondary" data-card="pause-settings">
+        ${iconSvg('gear')} <span>${s.settings}</span>
+      </button>
+    </div>
   `;
 
   const endCard = document.createElement('section');
@@ -114,6 +119,9 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
       ${iconSvg('play')} <span>${s.playAgain}</span>
     </button>
     <div class="card-secondary-actions">
+      <button type="button" class="btn-secondary" data-card="end-modes" aria-label="Modos">
+        ${iconSvg('gamepad')}
+      </button>
       <button type="button" class="btn-secondary" data-card="end-customize" aria-label="${s.customize}">
         ${iconSvg('palette')}
       </button>
@@ -148,6 +156,7 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
     '[data-card="start-settings"]',
   )!;
   const resumeBtn = pauseCard.querySelector<HTMLButtonElement>('[data-card="resume"]')!;
+  const pauseModesBtn = pauseCard.querySelector<HTMLButtonElement>('[data-card="pause-modes"]')!;
   const pauseSettingsBtn = pauseCard.querySelector<HTMLButtonElement>(
     '[data-card="pause-settings"]',
   )!;
@@ -159,6 +168,7 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
   const xpLabel = endCard.querySelector<HTMLElement>('[data-card="xp-label"]')!;
   const xpFill = endCard.querySelector<HTMLElement>('[data-card="xp-fill"]')!;
   const restartBtn = endCard.querySelector<HTMLButtonElement>('[data-card="restart"]')!;
+  const endModesBtn = endCard.querySelector<HTMLButtonElement>('[data-card="end-modes"]')!;
   const endCustomizeBtn = endCard.querySelector<HTMLButtonElement>('[data-card="end-customize"]')!;
   const endSettingsBtn = endCard.querySelector<HTMLButtonElement>('[data-card="end-settings"]')!;
   const shareBtn = endCard.querySelector<HTMLButtonElement>('[data-card="share"]')!;
@@ -197,7 +207,9 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
   startCustomizeBtn.addEventListener('click', () => callbacks.onOpenCustomize(startCustomizeBtn));
   startSurpriseBtn.addEventListener('click', () => callbacks.onSurprise());
   startSettingsBtn.addEventListener('click', () => callbacks.onOpenSettings(startSettingsBtn));
+  pauseModesBtn.addEventListener('click', () => callbacks.onOpenModes(pauseModesBtn));
   pauseSettingsBtn.addEventListener('click', () => callbacks.onOpenSettings(pauseSettingsBtn));
+  endModesBtn.addEventListener('click', () => callbacks.onOpenModes(endModesBtn));
   endCustomizeBtn.addEventListener('click', () => callbacks.onOpenCustomize(endCustomizeBtn));
   endSettingsBtn.addEventListener('click', () => callbacks.onOpenSettings(endSettingsBtn));
   shareBtn.addEventListener('click', () => void callbacks.onShare());

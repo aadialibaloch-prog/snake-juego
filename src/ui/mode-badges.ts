@@ -205,6 +205,63 @@ const SPECS: Record<GameModeId, BadgeSpec> = {
       <rect x="82" y="56" width="14" height="14" rx="3" fill="#B45309"/>
       <circle cx="106" cy="30" r="7" fill="#FF5148"/>`,
   },
+  bombas: {
+    bgTop: '#FFE1DD',
+    bgBot: '#FCA5A5',
+    costume: `<path d="M9 24 C9 15, 31 15, 31 24 Z" fill="#475569" stroke="#1E293B" stroke-width="1.2"/>
+      <rect x="12" y="20" width="16" height="4.5" rx="2" fill="#FF6B57"/>`,
+    prop: `<circle cx="38" cy="17" r="7" fill="#1E293B" stroke="#0F172A" stroke-width="1.3"/>
+      <path d="M40 10 L44 6" stroke="#D97706" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="45" cy="5.5" r="2.6" fill="#FFC93C"/>
+      <circle cx="45" cy="5.5" r="1.2" fill="#FF5148"/>`,
+    boardA: '#3A2A2F',
+    boardB: '#463339',
+    previewExtra: `<circle cx="96" cy="45" r="13" fill="rgba(255,81,72,0.22)" stroke="#FF5148" stroke-width="1.5" stroke-dasharray="3 2"/>
+      <circle cx="96" cy="45" r="7.5" fill="#1E293B" stroke="#0F172A" stroke-width="1.4"/>
+      <circle cx="102" cy="37" r="2.5" fill="#FFC93C"/>
+      <circle cx="106" cy="18" r="6" fill="#FF5148"/>`,
+  },
+  imanes: {
+    bgTop: '#E0F2FE',
+    bgBot: '#BAE6FD',
+    costume: `<path d="M12 24 V16 C12 10, 28 10, 28 16 V24" fill="none" stroke="#EF4444" stroke-width="3.5" stroke-linecap="round"/>
+      <rect x="10.2" y="22" width="3.6" height="3.5" rx="1" fill="#E2E8F0"/>
+      <rect x="26.2" y="22" width="3.6" height="3.5" rx="1" fill="#38BDF8"/>`,
+    prop: `<path d="M33 10 Q38 6 43 10 M35 14 Q38 11 41 14" fill="none" stroke="#0284C7" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="38" cy="19" r="5.2" fill="#FF5148" stroke="#991B1B" stroke-width="1.2"/>`,
+    boardA: '#1F2A52',
+    boardB: '#263464',
+    previewExtra: `<path d="M84 45 Q72 34 62 45 M90 45 Q72 26 58 45" fill="none" stroke="#38BDF8" stroke-width="1.8" stroke-dasharray="3 2"/>
+      <circle cx="102" cy="45" r="7.5" fill="#FF5148" stroke="#991B1B" stroke-width="1.4"/>`,
+  },
+  fruta_magica: {
+    bgTop: '#EDE9FE',
+    bgBot: '#C4B5FD',
+    costume: `<polygon points="10,24 20,7 30,24" fill="#312E81" stroke="#1E1B4B" stroke-width="1.2"/>
+      <circle cx="20" cy="16" r="2" fill="#FFC93C"/>`,
+    prop: `<circle cx="38" cy="16" r="7" fill="#8B5CF6" stroke="#4C1D95" stroke-width="1.4"/>
+      <polygon points="38,11 39.5,14.5 43,15 40.3,17.3 41,21 38,19 35,21 35.7,17.3 33,15 36.5,14.5" fill="#FFC93C"/>`,
+    boardA: '#1F2A52',
+    boardB: '#283668',
+    previewExtra: `<circle cx="96" cy="45" r="11" fill="rgba(167,139,250,0.28)"/>
+      <circle cx="96" cy="45" r="7" fill="#8B5CF6" stroke="#FFC93C" stroke-width="1.6"/>
+      <circle cx="84" cy="24" r="2.2" fill="#FFC93C"/>
+      <circle cx="109" cy="64" r="2" fill="#67E8F9"/>`,
+  },
+  hielo: {
+    bgTop: '#E0F7FF',
+    bgBot: '#BAE6FD',
+    costume: `<circle cx="10" cy="28" r="4.5" fill="#38BDF8" stroke="#0284C7" stroke-width="1.2"/>
+      <circle cx="30" cy="28" r="4.5" fill="#38BDF8" stroke="#0284C7" stroke-width="1.2"/>
+      <path d="M11 24 C14 16, 26 16, 29 24" fill="none" stroke="#7DD3FC" stroke-width="2.6"/>`,
+    prop: `<path d="M38 7 V23 M31 11 L45 19 M45 11 L31 19" stroke="#0284C7" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="38" cy="15" r="2.8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.2"/>`,
+    boardA: '#EAF6FF',
+    boardB: '#D6EEFF',
+    previewExtra: `<path d="M98 28 V44 M91 32 L105 40 M105 32 L91 40" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="98" cy="36" r="3" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.2"/>
+      <circle cx="102" cy="66" r="7" fill="#FF5148"/>`,
+  },
 };
 
 export function renderModeBadgeSvg(id: GameModeId, size = 44): string {

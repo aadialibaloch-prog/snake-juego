@@ -65,7 +65,51 @@ function spawnExtraBlocked(state: GameState): Uint8Array {
   for (const p of state.pads) mark(p);
   mark(state.keyCell);
   mark(state.chestCell);
+  for (const b of state.bombs) mark(b.cell);
+  for (const s of state.spellOrbs) mark(s);
+  for (const g of state.iceGems) mark(g);
   return blocked;
+}
+
+function spawnBombNearSafe(state: GameState): void {
+  const head = state.snake[0];
+  for (let i = 0; i < 4; i++) {
+    const cell = spawnFreeCell(state.cols, state.rows, spawnExtraBlocked(state), null, state.rng);
+    if (!cell) return;
+    if (!head || Math.abs(cell.x - head.x) + Math.abs(cell.y - head.y) >= 3 || i === 3) {
+      state.bombs.push({ cell, armTicks: 4, fuseTicks: 24 });
+      return;
+    }
+  }
+}
+
+function slideTowardsHead(cell: Cell, head: Cell, state: GameState): Cell | null {
+  const dx = head.x - cell.x;
+  const dy = head.y - cell.y;
+  const stepX = dx === 0 ? 0 : dx > 0 ? 1 : -1;
+  const stepY = dy === 0 ? 0 : dy > 0 ? 1 : -1;
+  const candidates: Cell[] =
+    Math.abs(dx) >= Math.abs(dy)
+      ? [
+          { x: cell.x + stepX, y: cell.y },
+          { x: cell.x, y: cell.y + stepY },
+        ]
+      : [
+          { x: cell.x, y: cell.y + stepY },
+          { x: cell.x + stepX, y: cell.y },
+        ];
+  for (const raw of candidates) {
+    const resolved = resolveCell(raw, state.cols, state.rows, state.mode);
+    if (
+      resolved &&
+      !cellsEqual(resolved, cell) &&
+      state.occupancy[cellIndex(resolved, state.cols)] === 0 &&
+      !state.obstacles.some((o) => cellsEqual(o, resolved))
+    ) {
+      return resolved;
+    }
+  }
+  return null;
 }
 
 function spawnModeEntities(state: GameState): void {
@@ -114,6 +158,22 @@ function spawnModeEntities(state: GameState): void {
       state.crates.push(crate);
     } else {
       state.crates.push({ x: Math.floor(state.cols / 2), y: Math.floor(state.rows / 2) });
+    }
+  }
+
+  if (gm === 'bombas') {
+    for (let i = 0; i < 2; i++) spawnBombNearSafe(state);
+  }
+
+  if (gm === 'fruta_magica') {
+    const orb = spawnFreeCell(state.cols, state.rows, spawnExtraBlocked(state), null, state.rng);
+    if (orb) state.spellOrbs.push(orb);
+  }
+
+  if (gm === 'hielo') {
+    for (let i = 0; i < 2; i++) {
+      const gem = spawnFreeCell(state.cols, state.rows, spawnExtraBlocked(state), null, state.rng);
+      if (gem) state.iceGems.push(gem);
     }
   }
 
@@ -171,6 +231,12 @@ export function createGameState(options: GameOptions = {}): GameState {
     keyCell: null,
     chestCell: null,
     hasKey: false,
+    bombs: [],
+    spellOrbs: [],
+    iceGems: [],
+    shieldTicks: 0,
+    freezeTicks: 0,
+    activeSpell: null,
     timeRemainingMs: gameMode === 'contrarreloj' ? 60_000 : null,
     poisonedUntilTick: 0,
     tickCount: 0,
@@ -248,6 +314,12 @@ export function restartGame(state: GameState, options: GameOptions = {}): GameEv
   state.keyCell = fresh.keyCell;
   state.chestCell = fresh.chestCell;
   state.hasKey = false;
+  state.bombs = fresh.bombs;
+  state.spellOrbs = fresh.spellOrbs;
+  state.iceGems = fresh.iceGems;
+  state.shieldTicks = 0;
+  state.freezeTicks = 0;
+  state.activeSpell = null;
   state.timeRemainingMs = fresh.timeRemainingMs;
   state.poisonedUntilTick = 0;
   state.tickCount = 0;
@@ -295,14 +367,37 @@ export function stepTick(state: GameState): GameEvent[] {
     return events;
   }
 
-  // Obstacle collision (ladrillos / estatuas / caos)
-  if (state.obstacles.some((o) => cellsEqual(o, nextHead!))) {
+  // Obstacle collision (ladrillos / estatuas / caos / shield break in fruta_magica)
+  const obsIdx = state.obstacles.findIndex((o) => cellsEqual(o, nextHead!));
+  if (obsIdx !== -1) {
     if (state.gameMode === 'zen') {
       return events;
     }
-    state.status = 'GAME_OVER';
-    events.push({ type: 'game_over', score: state.score, reason: 'obstacle' });
-    return events;
+    if (state.shieldTicks > 0) {
+      state.obstacles.splice(obsIdx, 1);
+      state.shieldTicks = 0;
+    } else {
+      state.status = 'GAME_OVER';
+      events.push({ type: 'game_over', score: state.score, reason: 'obstacle' });
+      return events;
+    }
+  }
+
+  // Armed bombs collision (bombas)
+  const hitBombIdx = state.bombs.findIndex(
+    (b) => b.armTicks === 0 && cellsEqual(b.cell, nextHead!),
+  );
+  if (hitBombIdx !== -1) {
+    if (state.shieldTicks > 0) {
+      state.bombs.splice(hitBombIdx, 1);
+      state.shieldTicks = 0;
+      events.push({ type: 'bomb_defuse' });
+    } else {
+      state.status = 'GAME_OVER';
+      events.push({ type: 'boom' });
+      events.push({ type: 'game_over', score: state.score, reason: 'obstacle' });
+      return events;
+    }
   }
 
   // Sokoban crate push (almacen)
@@ -429,6 +524,10 @@ export function stepTick(state: GameState): GameEvent[] {
       state.score += BONUS_POINTS;
       state.bonus = null;
       events.push({ type: 'bonus_eat', score: state.score });
+      if (state.bombs.length > 0) {
+        state.bombs = [];
+        events.push({ type: 'bomb_defuse' });
+      }
     } else {
       state.bonus.remainingMs -= state.tickMs;
       if (state.bonus.remainingMs <= 0) {
@@ -436,6 +535,53 @@ export function stepTick(state: GameState): GameEvent[] {
         events.push({ type: 'bonus_expire' });
       }
     }
+  }
+
+  // Spell Orbs (fruta_magica)
+  const orbIdx = state.spellOrbs.findIndex((o) => cellsEqual(o, nextHead!));
+  if (orbIdx !== -1) {
+    state.spellOrbs.splice(orbIdx, 1);
+    state.score += 2;
+    const roll = state.rng();
+    const spell = roll < 0.34 ? 'shield' : roll < 0.68 ? 'mini' : 'feast';
+    state.activeSpell = spell;
+    if (spell === 'shield') {
+      state.shieldTicks = 25;
+    } else if (spell === 'mini') {
+      for (let i = 0; i < 2 && state.snake.length > 3; i++) {
+        const trimmed = state.snake.pop()!;
+        state.occupancy[cellIndex(trimmed, state.cols)] = 0;
+      }
+    } else {
+      for (let i = 0; i < 2; i++) {
+        const bonusApple = spawnFreeCell(
+          state.cols,
+          state.rows,
+          spawnExtraBlocked(state),
+          null,
+          state.rng,
+        );
+        if (bonusApple) state.extraFoods.push(bonusApple);
+      }
+    }
+    events.push({ type: 'spell_cast', score: state.score, spell });
+  }
+
+  // Ice Gems (hielo)
+  const gemIdx = state.iceGems.findIndex((g) => cellsEqual(g, nextHead!));
+  if (gemIdx !== -1) {
+    state.iceGems.splice(gemIdx, 1);
+    state.score += 2;
+    state.freezeTicks = 24;
+    const nextGem = spawnFreeCell(
+      state.cols,
+      state.rows,
+      spawnExtraBlocked(state),
+      null,
+      state.rng,
+    );
+    if (nextGem) state.iceGems.push(nextGem);
+    events.push({ type: 'ice_chill', score: state.score });
   }
 
   if (ateFood) {
@@ -499,6 +645,21 @@ export function stepTick(state: GameState): GameEvent[] {
       events.push({ type: 'swap' });
     }
 
+    // Bombs spawn on eat in bombas
+    if (state.gameMode === 'bombas' && state.foodsEaten % 3 === 0 && state.bombs.length < 6) {
+      spawnBombNearSafe(state);
+    }
+
+    // Spell orb replenish in fruta_magica
+    if (
+      state.gameMode === 'fruta_magica' &&
+      state.foodsEaten % 2 === 0 &&
+      state.spellOrbs.length < 2
+    ) {
+      const orb = spawnFreeCell(state.cols, state.rows, spawnExtraBlocked(state), null, state.rng);
+      if (orb) state.spellOrbs.push(orb);
+    }
+
     if (state.foodsEaten % BONUS_EVERY_FOODS === 0 && state.bonus === null) {
       const bonusCell = spawnFreeCell(
         state.cols,
@@ -530,6 +691,56 @@ export function stepTick(state: GameState): GameEvent[] {
     ) {
       state.food = candidate;
     }
+  }
+
+  if (state.shieldTicks > 0) state.shieldTicks -= 1;
+  if (state.freezeTicks > 0) {
+    state.freezeTicks -= 1;
+    state.tickMs = Math.min(210, computeTickMs(state.difficulty, state.foodsEaten) + 40);
+  } else if (state.gameMode === 'hielo') {
+    state.tickMs = computeTickMs(state.difficulty, state.foodsEaten);
+  }
+
+  // Bomb countdown tick cycle
+  if (state.bombs.length > 0) {
+    let replaceCount = 0;
+    for (let i = state.bombs.length - 1; i >= 0; i--) {
+      const b = state.bombs[i]!;
+      if (b.armTicks > 0) {
+        b.armTicks -= 1;
+      } else {
+        b.fuseTicks -= 1;
+        if (b.fuseTicks <= 0) {
+          state.bombs.splice(i, 1);
+          replaceCount += 1;
+        }
+      }
+    }
+    for (let i = 0; i < replaceCount; i++) spawnBombNearSafe(state);
+  }
+
+  // Magnet pull (imanes): nearby fruits glide 1 step toward Chispa every 2 ticks
+  if (state.gameMode === 'imanes' && state.tickCount % 2 === 0) {
+    let pulled = false;
+    const head = state.snake[0]!;
+    const tryPull = (f: Cell | null): Cell | null => {
+      if (!f) return null;
+      const dist = Math.abs(f.x - head.x) + Math.abs(f.y - head.y);
+      return dist > 1 && dist <= 4 ? slideTowardsHead(f, head, state) : null;
+    };
+    const nextMain = tryPull(state.food);
+    if (nextMain) {
+      state.food = nextMain;
+      pulled = true;
+    }
+    for (let i = 0; i < state.extraFoods.length; i++) {
+      const nextExtra = tryPull(state.extraFoods[i]!);
+      if (nextExtra && (!state.food || !cellsEqual(nextExtra, state.food))) {
+        state.extraFoods[i] = nextExtra;
+        pulled = true;
+      }
+    }
+    if (pulled) events.push({ type: 'magnet_pull' });
   }
 
   return events;

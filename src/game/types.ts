@@ -31,7 +31,11 @@ export type GameModeId =
   | 'estatuas'
   | 'contrarreloj'
   | 'zen'
-  | 'caos';
+  | 'caos'
+  | 'bombas'
+  | 'imanes'
+  | 'fruta_magica'
+  | 'hielo';
 
 export const MAP_DIMENSIONS: Record<MapSize, { readonly cols: number; readonly rows: number }> = {
   small: { cols: 10, rows: 9 },
@@ -53,6 +57,14 @@ export interface PortalPair {
   readonly a: Cell;
   readonly b: Cell;
 }
+
+export interface BombItem {
+  readonly cell: Cell;
+  armTicks: number;
+  fuseTicks: number;
+}
+
+export type MagicSpell = 'shield' | 'mini' | 'feast';
 
 export interface DifficultyConfig {
   readonly baseMs: number;
@@ -77,6 +89,11 @@ export type GameEvent =
   | { readonly type: 'key_collect' }
   | { readonly type: 'chest_open'; readonly score: number }
   | { readonly type: 'crate_goal'; readonly score: number }
+  | { readonly type: 'boom' }
+  | { readonly type: 'bomb_defuse' }
+  | { readonly type: 'magnet_pull' }
+  | { readonly type: 'spell_cast'; readonly score: number; readonly spell: MagicSpell }
+  | { readonly type: 'ice_chill'; readonly score: number }
   | { readonly type: 'pause' }
   | { readonly type: 'resume' }
   | {
@@ -108,6 +125,12 @@ export interface GameState {
   keyCell: Cell | null;
   chestCell: Cell | null;
   hasKey: boolean;
+  bombs: BombItem[];
+  spellOrbs: Cell[];
+  iceGems: Cell[];
+  shieldTicks: number;
+  freezeTicks: number;
+  activeSpell: MagicSpell | null;
   timeRemainingMs: number | null;
   poisonedUntilTick: number;
   tickCount: number;
