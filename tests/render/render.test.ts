@@ -21,6 +21,13 @@ describe('render helpers', () => {
     expect(computeCellSize(320, 15, 568, 15)).toBe(18);
   });
 
+  it('never overflows narrow 320px boards (21x19) and adapts to short landscape screens', () => {
+    const smallLarge = computeCellSize(320, 21, 568, 19);
+    expect(smallLarge * 21).toBeLessThanOrEqual(276);
+    expect(computeCellSize(667, 15, 375, 15)).toBe(17);
+    expect(computeCellSize(844, 15, 390, 15)).toBe(18);
+  });
+
   it('caps DPR at 2 and forces 1 in low-power mode', () => {
     expect(computeDpr(3, false)).toBe(2);
     expect(computeDpr(1.5, false)).toBe(1.5);

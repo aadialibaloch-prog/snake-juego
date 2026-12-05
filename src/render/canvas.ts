@@ -13,17 +13,19 @@ export function computeCellSize(
   rows = GRID_SIZE,
 ): number {
   const isMobile = viewportWidth < 640;
+  const isShort = viewportHeight < 520;
   const frameWidth = isMobile ? Math.min(viewportWidth - 16, 600) : 600;
-  const framePaddingX = isMobile ? 24 : 60; // 30px each side on desktop (LAY-01)
+  const framePaddingX = isMobile ? 28 : 60; // 30px each side on desktop (LAY-01)
   const byWidth = Math.floor((frameWidth - framePaddingX) / cols);
 
-  const headerH = isMobile ? 48 : 56;
-  const hudH = 56;
-  const verticalChrome = isMobile ? 64 : 84;
+  const headerH = isShort ? 42 : isMobile ? 48 : 56;
+  const hudH = isShort ? 44 : 56;
+  const verticalChrome = isShort ? 28 : isMobile ? 64 : 84;
   const byHeight = Math.floor((viewportHeight - headerH - hudH - verticalChrome) / rows);
 
-  const minCell = isMobile ? MIN_MOBILE_CELL : MIN_DESKTOP_CELL;
-  return Math.max(minCell, Math.min(MAX_CELL_SIZE, byWidth, byHeight));
+  const minCell = isShort ? 12 : isMobile ? MIN_MOBILE_CELL : MIN_DESKTOP_CELL;
+  const minFloor = Math.min(minCell, byWidth);
+  return Math.max(10, minFloor, Math.min(MAX_CELL_SIZE, byWidth, byHeight));
 }
 
 export function computeDpr(devicePixelRatio: number, lowPower: boolean): number {

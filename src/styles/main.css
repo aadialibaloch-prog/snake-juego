@@ -132,7 +132,7 @@ body {
 
 /* LAY-01: 600px frame, 24px radius, 30px padding on desktop; viewport - 16px on mobile */
 .game-card {
-  width: calc(100vw - 16px);
+  width: min(100%, 600px);
   max-width: 600px;
   background: var(--frame);
   border: 1px solid rgba(255, 255, 255, 0.06);
@@ -384,7 +384,7 @@ body {
 }
 
 .board-wrap:has(> .overlay-card:not([hidden])) {
-  min-height: 360px;
+  min-height: 396px;
 }
 
 .board-wrap:has(> .settings-sheet:not([hidden]), > .customize-sheet:not([hidden])) {
@@ -830,8 +830,10 @@ body {
 
 .pill-group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
+  max-width: 100%;
 }
 
 .pill-label {
@@ -842,6 +844,8 @@ body {
 
 .pill-row {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 3px;
   padding: 2px;
   border: 1px solid var(--border);
@@ -1111,7 +1115,7 @@ body {
   border-radius: 10px;
 }
 
-/* Breakpoints: >=640px desktop/tablet frame & banner, >=1024px right rail, >=1280px both rails */
+/* Breakpoints: >=640px desktop/tablet frame & banner, >=1280px symmetric side rails */
 @media (min-width: 640px) {
   .site-header {
     height: 56px;
@@ -1131,7 +1135,7 @@ body {
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1280px) {
   .play-layout {
     grid-template-columns: 1fr 600px 1fr;
     align-items: start;
@@ -1146,13 +1150,140 @@ body {
     display: flex;
     justify-self: start;
   }
-}
 
-@media (min-width: 1280px) {
   .ad-rail-left {
     grid-column: 1;
     display: flex;
     justify-self: end;
+  }
+}
+
+@media (max-width: 380px) {
+  .site-main {
+    padding: 8px 4px 20px;
+  }
+
+  .game-card {
+    padding: 8px;
+    border-radius: 18px;
+  }
+
+  .hud {
+    height: 46px;
+    gap: 4px;
+    padding-bottom: 6px;
+  }
+
+  .hud-scores {
+    gap: 5px;
+  }
+
+  .hud-stat {
+    height: 34px;
+    padding: 0 8px;
+    gap: 4px;
+    font-size: 16px;
+  }
+
+  .hud-progress {
+    display: none;
+  }
+
+  .hud .icon-btn {
+    min-width: 38px;
+    min-height: 38px;
+    padding: 6px;
+  }
+
+  .card-content,
+  .overlay-card {
+    padding: 10px 8px;
+    gap: 6px;
+  }
+
+  .ambient-slot svg {
+    width: 52px;
+    height: 52px;
+  }
+
+  .btn-primary {
+    min-width: 176px;
+    min-height: 46px;
+    font-size: 17px;
+    padding: 0 18px;
+  }
+
+  .card-secondary-actions {
+    gap: 6px;
+  }
+
+  .card-secondary-actions .btn-secondary {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0 9px;
+    font-size: 0.78rem;
+  }
+
+  .pill-group {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    width: 100%;
+  }
+
+  .pill-btn {
+    padding: 3px 7px;
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-height: 520px) {
+  .site-header {
+    height: 42px;
+  }
+
+  .site-main {
+    padding: 6px 8px 16px;
+  }
+
+  .game-card {
+    padding: 10px 14px;
+    border-radius: 18px;
+  }
+
+  .hud {
+    height: 44px;
+    padding-bottom: 6px;
+  }
+
+  .board-wrap:has(> .overlay-card:not([hidden])) {
+    min-height: 290px;
+  }
+
+  .board-wrap:has(> .settings-sheet:not([hidden]), > .customize-sheet:not([hidden])) {
+    min-height: min(325px, 80vh);
+  }
+
+  .card-content,
+  .overlay-card {
+    gap: 5px;
+    padding: 8px 12px;
+  }
+
+  .ambient-slot svg {
+    width: 42px;
+    height: 42px;
+  }
+
+  .btn-primary {
+    min-height: 42px;
+    font-size: 16px;
+  }
+
+  .card-secondary-actions .btn-secondary {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 0.8rem;
   }
 }
 

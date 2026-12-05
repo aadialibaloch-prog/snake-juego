@@ -76,7 +76,14 @@ if (app) {
     reducedMotion: settings.reducedMotion,
     cosmetics: selectedCosmetics,
   });
-  renderer.resize(window.innerWidth, state, window.innerHeight);
+  const fitBoard = (): void => {
+    const vw = Math.min(
+      window.innerWidth,
+      document.documentElement.clientWidth || window.innerWidth,
+    );
+    renderer.resize(vw, state, window.innerHeight);
+  };
+  fitBoard();
   const audio = createAudioSynth(!settings.sound, undefined, settings.volume);
   audio.setPack(selectedCosmetics.sound as SoundPack);
 
@@ -199,7 +206,7 @@ if (app) {
         reducedMotion: settings.reducedMotion,
         cosmetics: selectedCosmetics,
       });
-      renderer.resize(window.innerWidth, state, window.innerHeight);
+      fitBoard();
       cards.setTheme(settings.theme, !settings.reducedMotion && !renderer.isLowPower());
 
       if (modeChanged) {
@@ -246,7 +253,7 @@ if (app) {
         analytics.track({ name: 'cosmetic_change', category: 'customize' });
         syncThemeFromEnv(selectedCosmetics.environment);
         renderer.setOptions({ cosmetics: selectedCosmetics, themeId: settings.theme });
-        renderer.resize(window.innerWidth, state, window.innerHeight);
+        fitBoard();
         renderer.render(state, 0, performance.now());
       },
       onSurprise(): SelectedCosmetics {
@@ -269,7 +276,7 @@ if (app) {
     audio.setPack(selectedCosmetics.sound as SoundPack);
     syncThemeFromEnv(selectedCosmetics.environment);
     renderer.setOptions({ cosmetics: selectedCosmetics, themeId: settings.theme });
-    renderer.resize(window.innerWidth, state, window.innerHeight);
+    fitBoard();
     renderer.render(state, 0, performance.now());
     audio.play('click');
     return selectedCosmetics;
@@ -315,7 +322,7 @@ if (app) {
         cosmeticsStore.setSelected(selectedCosmetics);
         syncThemeFromEnv(meta.defaultEnv);
         renderer.setOptions({ cosmetics: selectedCosmetics, themeId: settings.theme });
-        renderer.resize(window.innerWidth, state, window.innerHeight);
+        fitBoard();
         bestScore = storage.getBestScore(
           state.mode,
           state.difficulty,
@@ -599,7 +606,7 @@ if (app) {
   });
 
   window.addEventListener('resize', () => {
-    renderer.resize(window.innerWidth, state, window.innerHeight);
+    fitBoard();
     renderer.render(state, 0, performance.now());
   });
 
