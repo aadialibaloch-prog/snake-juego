@@ -343,6 +343,7 @@ if (app) {
         hud.setPaused(false, false);
         cards.showState(state.status, 0, bestScore, false, !hasPlayedOnce, buildRetentionSummary());
         renderer.render(state, 0, performance.now());
+        ensureRaf();
       },
       onClose(): void {
         renderer.render(state, 0, performance.now());
@@ -412,7 +413,12 @@ if (app) {
   const loop = createFixedLoop(
     () => {
       renderer.capturePrevPositions(state);
+      const prevDir = state.dir;
       const events = stepTick(state);
+      if (state.status === 'PLAYING' && state.dir !== prevDir) {
+        const hx = (state.snake[0]?.x ?? 7) / state.cols;
+        audio.play('turn', { xNorm: hx, dir: state.dir, nowMs: performance.now() });
+      }
       processEvents(events);
     },
     (alpha) => {
@@ -423,6 +429,8 @@ if (app) {
   );
 
   let rafId = 0;
+  let dizzyTimerId = 0;
+  let recordTimerId = 0;
   let lastFlickCycle = -1;
   let lastProximityFlickMs = -1000;
   const frame = (now: number): void => {
@@ -447,7 +455,13 @@ if (app) {
       renderer.render(state, 0, now);
     }
 
-    if (!document.hidden && (state.status === 'READY' || state.status === 'PLAYING')) {
+    if (
+      !document.hidden &&
+      (state.status === 'READY' ||
+        state.status === 'PLAYING' ||
+        state.status === 'GAME_OVER' ||
+        state.status === 'WON')
+    ) {
       rafId = window.requestAnimationFrame(frame);
     } else {
       rafId = 0;
@@ -568,8 +582,21 @@ if (app) {
                 ? 'wallHit'
                 : 'gameOver';
           audio.play(crashSfx, { xNorm });
+          window.clearTimeout(dizzyTimerId);
+          window.clearTimeout(recordTimerId);
+          if (ev.reason !== 'time') {
+            dizzyTimerId = window.setTimeout(() => {
+              if (state.status === 'GAME_OVER') {
+                audio.play('dizzyEyes', { xNorm });
+              }
+            }, 190);
+          }
           if (isNewRecord) {
-            window.setTimeout(() => audio.play('newRecord', { xNorm }), 280);
+            recordTimerId = window.setTimeout(() => {
+              if (state.status === 'GAME_OVER') {
+                audio.play('newRecord', { xNorm });
+              }
+            }, 620);
           }
         }
         vibrate([40, 30, 60]);
@@ -605,12 +632,19 @@ if (app) {
     if (state.status !== 'READY') {
       return;
     }
+    window.clearTimeout(dizzyTimerId);
+    window.clearTimeout(recordTimerId);
     audio.unlock();
     ads.markInteractive();
     analytics.track({ name: 'game_start' });
     hasPlayedOnce = true;
     isNewRecord = false;
+    const prevDir = state.dir;
     const events = startGame(state, initialDir);
+    if (state.dir !== prevDir) {
+      const hx = (state.snake[0]?.x ?? 7) / state.cols;
+      audio.play('turn', { xNorm: hx, dir: state.dir, nowMs: performance.now() });
+    }
     processEvents(events);
     hud.setPaused(false, true);
     cards.showState(state.status, state.score, bestScore, false, false);
@@ -639,6 +673,8 @@ if (app) {
   }
 
   function handleRestart(): void {
+    window.clearTimeout(dizzyTimerId);
+    window.clearTimeout(recordTimerId);
     isNewRecord = false;
     analytics.track({ name: 'restart' });
     bestScore = storage.getBestScore(
@@ -702,6 +738,8 @@ if (app) {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && state.status === 'PLAYING') {
       handlePause();
+    } else if (!document.hidden && state.status !== 'PAUSED') {
+      ensureRaf();
     }
   });
 

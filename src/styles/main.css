@@ -429,7 +429,7 @@ body {
   padding: 16px;
   overflow-y: auto;
   border-radius: 14px;
-  background: rgba(12, 36, 35, 0.82);
+  background: rgba(12, 36, 35, 0.72);
   color: #ffffff;
   text-align: center;
   animation: cardIn 180ms cubic-bezier(0.2, 0.8, 0.2, 1);

@@ -1,3 +1,5 @@
+import { type Direction } from '../game/types';
+
 export type SoundEffect =
   | 'eat'
   | 'bonus'
@@ -5,6 +7,7 @@ export type SoundEffect =
   | 'tongue'
   | 'wallHit'
   | 'selfHit'
+  | 'dizzyEyes'
   | 'portal'
   | 'powerup'
   | 'boom'
@@ -46,7 +49,7 @@ export interface AudioSynth {
   setVolume(volume: number): void;
   getVolume(): number;
   setPack(pack: SoundPack): void;
-  play(effect: SoundEffect, options?: { xNorm?: number; nowMs?: number }): void;
+  play(effect: SoundEffect, options?: { xNorm?: number; nowMs?: number; dir?: Direction }): void;
 }
 
 interface ToneSpec {
@@ -343,8 +346,10 @@ export function createAudioSynth(
           lastEatMs = nowMs;
           const baseFreq = PENTATONIC_LADDER[ladderIdx]!;
           const freqScale = pack === 'suave' ? 0.8 : 1;
-          // Juicy apple crunch noise transient + pitch sweep gulp
-          scheduleNoiseBurst(audioCtx, bus, pan, 0.036, 1750, 0.16, 0, 'bandpass');
+          // 3-stage crispy fruit crunch cluster (skin snap + 2 juicy bite crunches) + gulp/chime
+          scheduleNoiseBurst(audioCtx, bus, pan, 0.022, 2950, 0.34, 0, 'bandpass');
+          scheduleNoiseBurst(audioCtx, bus, pan, 0.048, 1550, 0.32, 0.022, 'bandpass');
+          scheduleNoiseBurst(audioCtx, bus, pan, 0.042, 2150, 0.24, 0.054, 'bandpass');
           scheduleTone(
             audioCtx,
             bus,
@@ -356,14 +361,36 @@ export function createAudioSynth(
                   ? baseFreq * 1.48
                   : pack === 'arcade'
                     ? baseFreq * 1.25
-                    : baseFreq * 1.12 * freqScale,
+                    : baseFreq * 1.18 * freqScale,
               durationSec: 0.14,
-              volume: pack === 'arcade' ? 0.36 : 0.56,
+              volume: pack === 'arcade' ? 0.34 : 0.46,
               octaveUp: pack === 'cristal',
               noisePop: false,
             },
             pan,
           );
+          break;
+        }
+        case 'dizzyEyes': {
+          // Enchanting swirling music-box / celesta shimmer synced with revolving dizzy eyes
+          const notes = [1318.51, 1567.98, 1174.66, 1479.98, 1046.5];
+          const pans = [-0.28, 0.28, -0.22, 0.22, 0];
+          notes.forEach((freq, idx) => {
+            scheduleTone(
+              audioCtx,
+              bus!,
+              {
+                type: idx % 2 === 0 ? 'sine' : 'triangle',
+                freqStart: freq,
+                freqEnd: freq * 1.03,
+                durationSec: idx === notes.length - 1 ? 0.24 : 0.11,
+                delaySec: idx * 0.068,
+                volume: 0.34,
+                priority: true,
+              },
+              pans[idx] ?? 0,
+            );
+          });
           break;
         }
         case 'tongue':
@@ -534,19 +561,35 @@ export function createAudioSynth(
           });
           break;
         }
-        case 'turn':
+        case 'turn': {
+          const dir = options.dir;
+          const dirSpec: Record<
+            Direction,
+            { f0: number; f1: number; nHz: number; panBias: number }
+          > = {
+            up: { f0: 440, f1: 587.33, nHz: 3100, panBias: 0 },
+            down: { f0: 392, f1: 277.18, nHz: 1900, panBias: 0 },
+            left: { f0: 329.63, f1: 369.99, nHz: 2400, panBias: -0.2 },
+            right: { f0: 493.88, f1: 554.37, nHz: 2800, panBias: 0.2 },
+          };
+          const spec = dir ? dirSpec[dir] : { f0: 520, f1: 600, nHz: 2400, panBias: 0 };
+          const turnPan = Math.max(-0.4, Math.min(0.4, pan + spec.panBias));
+          scheduleNoiseBurst(audioCtx, bus, turnPan, 0.022, spec.nHz, 0.06, 0, 'bandpass');
           scheduleTone(
             audioCtx,
             bus,
             {
-              type: 'sine',
-              freqStart: 2000,
-              durationSec: 0.015,
-              volume: 0.06,
+              type: pack === 'arcade' ? 'square' : 'triangle',
+              freqStart: spec.f0,
+              freqEnd: spec.f1,
+              durationSec: 0.065,
+              volume: pack === 'arcade' ? 0.12 : 0.22,
+              lowPassHz: 1800,
             },
-            pan,
+            turnPan,
           );
           break;
+        }
         case 'gameOver':
           ladderIdx = -1;
           scheduleTone(

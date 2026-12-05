@@ -129,7 +129,12 @@ describe('audio synth', () => {
     synth.play('portal');
     synth.play('boom');
     synth.play('spell');
-    expect(createdOscillators.length).toBeGreaterThan(5);
+    synth.play('dizzyEyes', { xNorm: 0.4 });
+    synth.play('turn', { dir: 'up', xNorm: 0.5 });
+    synth.play('turn', { dir: 'down', xNorm: 0.5 });
+    synth.play('turn', { dir: 'left', xNorm: 0.2 });
+    synth.play('turn', { dir: 'right', xNorm: 0.8 });
+    expect(createdOscillators.length).toBeGreaterThan(10);
   });
 
   it('clamps stereo pan to [-0.4, +0.4] and advances pentatonic ladder within 2.5s', () => {

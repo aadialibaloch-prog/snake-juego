@@ -116,6 +116,7 @@ export function createRenderer(
           anim.lastMoveMs = nowMs;
           anim.bulgeStartMs = 0;
           anim.deathStartMs = 0;
+          delete anim.deathReason;
           lastDir = state.dir;
           anim.headAngle = directionToAngle(state.dir);
           anim.targetAngle = anim.headAngle;
@@ -124,6 +125,7 @@ export function createRenderer(
           particles.clear();
         } else if (ev.type === 'game_over') {
           anim.deathStartMs = nowMs;
+          anim.deathReason = ev.reason;
           if (!options.reducedMotion && perf.getTier() >= 1 && state.snake[0]) {
             const cx = (state.snake[0].x + 0.5) * surface.cellSize;
             const cy = (state.snake[0].y + 0.5) * surface.cellSize;
@@ -150,7 +152,7 @@ export function createRenderer(
         anim.angleStartMs = nowMs;
       }
 
-      if (state.status === 'PLAYING') {
+      if (state.status === 'PLAYING' && dtMs <= 120) {
         const prevTier = perf.getTier();
         const nextTier = perf.recordFrame(dtMs);
         if (prevTier !== nextTier && nextTier === 0) {
@@ -170,12 +172,13 @@ export function createRenderer(
       const ctx = surface.ctx;
 
       const deathElapsed = state.status === 'GAME_OVER' ? nowMs - anim.deathStartMs : 999;
-      const isShaking = tier >= 1 && state.status === 'GAME_OVER' && deathElapsed < 200;
+      const isShaking = tier >= 1 && state.status === 'GAME_OVER' && deathElapsed < 220;
 
       ctx.save();
       if (isShaking) {
-        const sx = Math.sin(deathElapsed * 0.18) * 6;
-        const sy = Math.cos(deathElapsed * 0.22) * 4;
+        const decay = 1 - deathElapsed / 220;
+        const sx = Math.sin(deathElapsed * 0.19) * 6 * decay;
+        const sy = Math.cos(deathElapsed * 0.24) * 4 * decay;
         ctx.translate(sx, sy);
       }
 

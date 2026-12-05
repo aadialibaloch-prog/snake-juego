@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'sj-v3';
+const CACHE_VERSION = 'sj-v4';
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',
