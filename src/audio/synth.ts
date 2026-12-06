@@ -3,6 +3,8 @@ import { type Direction } from '../game/types';
 export type SoundEffect =
   | 'eat'
   | 'bonus'
+  | 'bonusSpawn'
+  | 'bonusExpire'
   | 'turn'
   | 'tongue'
   | 'wallHit'
@@ -12,6 +14,17 @@ export type SoundEffect =
   | 'powerup'
   | 'boom'
   | 'spell'
+  | 'poison'
+  | 'swap'
+  | 'key'
+  | 'chest'
+  | 'crate'
+  | 'defuse'
+  | 'ice'
+  | 'magnet'
+  | 'pause'
+  | 'resume'
+  | 'win'
   | 'gameOver'
   | 'newRecord'
   | 'milestone'
@@ -58,11 +71,24 @@ interface ToneSpec {
   type: OscillatorType;
   durationSec: number;
   delaySec?: number;
+  attackSec?: number;
   volume?: number;
   octaveUp?: boolean;
   noisePop?: boolean;
   lowPassHz?: number;
+  q?: number;
   priority?: boolean;
+}
+
+interface FoleyBurstSpec {
+  durationSec: number;
+  centerHz: number;
+  gainPeak: number;
+  delaySec?: number;
+  filterType?: BiquadFilterType;
+  q?: number;
+  spiky?: boolean;
+  thumpHz?: number;
 }
 
 export function createAudioSynth(
@@ -79,9 +105,22 @@ export function createAudioSynth(
   let activeVoices = 0;
   let ladderIdx = -1;
   let lastEatMs = -Infinity;
+  let eatVariant = 0;
+  let tongueVariant = 0;
+  let dizzyVariant = 0;
 
   function effectiveGain(): number {
-    return muted ? 0 : (volume / 100) * 0.35;
+    return muted ? 0 : (volume / 100) * 0.48;
+  }
+
+  function makeWarmDriveCurve(): Float32Array<ArrayBuffer> {
+    const samples = 128;
+    const curve = new Float32Array(new ArrayBuffer(samples * 4));
+    for (let i = 0; i < samples; i++) {
+      const x = (i * 2) / samples - 1;
+      curve[i] = Math.tanh(x * 1.45);
+    }
+    return curve;
   }
 
   function resolveContext(): AudioContext | null {
@@ -107,12 +146,24 @@ export function createAudioSynth(
       master.gain.value = effectiveGain();
       master.connect(ctx.destination);
 
-      // AUD-01: SFX bus -> DynamicsCompressor (-18 dB, ratio 3) -> master
+      let postBus: AudioNode = master;
+      if (typeof ctx.createWaveShaper === 'function') {
+        try {
+          const shaper = ctx.createWaveShaper();
+          shaper.curve = makeWarmDriveCurve();
+          shaper.connect(master);
+          postBus = shaper;
+        } catch {
+          postBus = master;
+        }
+      }
+
+      // AUD-01: SFX bus -> DynamicsCompressor (-16 dB, ratio 3.5) -> warm saturation -> master
       if (typeof ctx.createDynamicsCompressor === 'function') {
         const comp = ctx.createDynamicsCompressor();
-        comp.threshold.value = -18;
-        comp.ratio.value = 3;
-        comp.connect(master);
+        comp.threshold.value = -16;
+        comp.ratio.value = 3.5;
+        comp.connect(postBus);
         bus = comp;
 
         // 0.35s generated reverb send if createConvolver & createBuffer exist
@@ -127,7 +178,7 @@ export function createAudioSynth(
             const convolver = ctx.createConvolver();
             convolver.buffer = ir;
             const reverbGain = ctx.createGain();
-            reverbGain.gain.value = 0.16;
+            reverbGain.gain.value = 0.14;
             comp.connect(convolver);
             convolver.connect(reverbGain);
             reverbGain.connect(master);
@@ -136,7 +187,7 @@ export function createAudioSynth(
           }
         }
       } else {
-        bus = master;
+        bus = postBus;
       }
     }
     return ctx;
@@ -153,8 +204,9 @@ export function createAudioSynth(
     }
 
     const now = audioCtx.currentTime + (spec.delaySec ?? 0);
-    const pitchJitter = 1 + (Math.random() * 0.06 - 0.03); // AUD-02: ±3%
-    const gainJitter = 1 + (Math.random() * 0.2 - 0.1); // ~±1 dB
+    const attackSec = Math.max(0.002, Math.min(spec.durationSec * 0.45, spec.attackSec ?? 0.004));
+    const pitchJitter = 1 + (Math.random() * 0.05 - 0.025);
+    const gainJitter = 1 + (Math.random() * 0.16 - 0.08);
 
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
@@ -170,7 +222,7 @@ export function createAudioSynth(
 
     const peak = Math.min(1, (spec.volume ?? 0.55) * gainJitter);
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(peak, now + 0.012);
+    gain.gain.linearRampToValueAtTime(peak, now + attackSec);
     gain.gain.exponentialRampToValueAtTime(0.001, now + spec.durationSec);
 
     let chainEnd: AudioNode = gain;
@@ -185,6 +237,9 @@ export function createAudioSynth(
       const filter = audioCtx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.setValueAtTime(spec.lowPassHz, now);
+      if (spec.q !== undefined && filter.Q?.setValueAtTime) {
+        filter.Q.setValueAtTime(spec.q, now);
+      }
       osc.connect(filter);
       filter.connect(gain);
     } else {
@@ -219,19 +274,19 @@ export function createAudioSynth(
     }
 
     if (spec.noisePop && typeof audioCtx.createBuffer === 'function') {
-      scheduleNoiseBurst(audioCtx, dest, panValue, 0.025, 1900, 0.14, 0);
+      scheduleFoley(audioCtx, dest, panValue, {
+        durationSec: 0.025,
+        centerHz: 1900,
+        gainPeak: 0.16,
+      });
     }
   }
 
-  function scheduleNoiseBurst(
+  function scheduleFoley(
     audioCtx: AudioContext,
     dest: AudioNode,
     panValue: number,
-    durationSec: number,
-    centerHz: number,
-    gainPeak: number,
-    delaySec = 0,
-    filterType: BiquadFilterType = 'bandpass',
+    spec: FoleyBurstSpec,
   ): void {
     if (
       typeof audioCtx.createBuffer !== 'function' ||
@@ -240,24 +295,45 @@ export function createAudioSynth(
       return;
     }
     try {
-      const len = Math.max(1, Math.floor(audioCtx.sampleRate * durationSec));
-      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const sr = audioCtx.sampleRate;
+      const len = Math.max(1, Math.floor(sr * spec.durationSec));
+      const buf = audioCtx.createBuffer(1, len, sr);
       const ch = buf.getChannelData(0);
+
+      // Deterministic pseudo-crackles + optional thump give crisp crispiness vs flat static hiss
+      let phase = 0;
       for (let i = 0; i < len; i++) {
-        ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.4);
+        const progress = i / len;
+        const env = Math.pow(1 - progress, 1.35);
+        let sample = (Math.random() * 2 - 1) * env;
+        if (spec.spiky) {
+          // Sparse high-crest fracture spikes simulate crisp biting / crumbling cells
+          const gate = Math.random() > 0.72 ? 1.45 : 0.22;
+          sample *= gate;
+        }
+        if (spec.thumpHz) {
+          const pitch = spec.thumpHz * (1 - 0.55 * progress);
+          phase += (Math.PI * 2 * pitch) / sr;
+          sample += Math.sin(phase) * 0.55 * (1 - progress);
+        }
+        ch[i] = Math.max(-1, Math.min(1, sample));
       }
-      const now = audioCtx.currentTime + delaySec;
+
+      const now = audioCtx.currentTime + (spec.delaySec ?? 0);
       const src = audioCtx.createBufferSource();
       src.buffer = buf;
       const nGain = audioCtx.createGain();
-      nGain.gain.setValueAtTime(gainPeak, now);
-      nGain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+      nGain.gain.setValueAtTime(spec.gainPeak, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + spec.durationSec);
 
       let head: AudioNode = src;
       if (typeof audioCtx.createBiquadFilter === 'function') {
         const filter = audioCtx.createBiquadFilter();
-        filter.type = filterType;
-        filter.frequency.setValueAtTime(centerHz, now);
+        filter.type = spec.filterType ?? 'bandpass';
+        filter.frequency.setValueAtTime(spec.centerHz, now);
+        if (spec.q !== undefined && filter.Q?.setValueAtTime) {
+          filter.Q.setValueAtTime(spec.q, now);
+        }
         src.connect(filter);
         head = filter;
       }
@@ -344,12 +420,44 @@ export function createAudioSynth(
         case 'eat': {
           ladderIdx = nextLadderStep(ladderIdx, nowMs - lastEatMs);
           lastEatMs = nowMs;
+          const v = eatVariant++ % 4;
           const baseFreq = PENTATONIC_LADDER[ladderIdx]!;
           const freqScale = pack === 'suave' ? 0.8 : 1;
-          // 3-stage crispy fruit crunch cluster (skin snap + 2 juicy bite crunches) + gulp/chime
-          scheduleNoiseBurst(audioCtx, bus, pan, 0.022, 2950, 0.34, 0, 'bandpass');
-          scheduleNoiseBurst(audioCtx, bus, pan, 0.048, 1550, 0.32, 0.022, 'bandpass');
-          scheduleNoiseBurst(audioCtx, bus, pan, 0.042, 2150, 0.24, 0.054, 'bandpass');
+
+          // 4 rotating crispy organic crunch profiles (skin crack + jagged tooth crunch + wet chew)
+          const skinHz = [3150, 3450, 2850, 3600][v]!;
+          const biteHz = [1420, 1580, 1280, 1690][v]!;
+          const chewHz = [2250, 2500, 1980, 2400][v]!;
+          scheduleFoley(audioCtx, bus, pan, {
+            durationSec: 0.026,
+            centerHz: skinHz,
+            gainPeak: 0.44,
+            filterType: 'bandpass',
+            q: 2.8,
+            spiky: true,
+            thumpHz: 240,
+          });
+          scheduleFoley(audioCtx, bus, pan, {
+            durationSec: 0.056,
+            centerHz: biteHz,
+            gainPeak: 0.48,
+            delaySec: 0.022,
+            filterType: 'bandpass',
+            q: 3.1,
+            spiky: true,
+            thumpHz: 155,
+          });
+          scheduleFoley(audioCtx, bus, pan, {
+            durationSec: 0.044,
+            centerHz: chewHz,
+            gainPeak: 0.32,
+            delaySec: 0.062,
+            filterType: 'bandpass',
+            q: 2.4,
+            spiky: true,
+          });
+
+          // Expressive swallow / reward pop synced right behind the crunch
           scheduleTone(
             audioCtx,
             bus,
@@ -358,23 +466,28 @@ export function createAudioSynth(
               freqStart: baseFreq * freqScale,
               freqEnd:
                 pack === 'cartoon'
-                  ? baseFreq * 1.48
+                  ? baseFreq * 1.56
                   : pack === 'arcade'
-                    ? baseFreq * 1.25
-                    : baseFreq * 1.18 * freqScale,
-              durationSec: 0.14,
-              volume: pack === 'arcade' ? 0.34 : 0.46,
+                    ? baseFreq * 1.32
+                    : baseFreq * 1.24 * freqScale,
+              durationSec: 0.145,
+              delaySec: 0.045,
+              attackSec: 0.003,
+              volume: pack === 'arcade' ? 0.38 : 0.48,
               octaveUp: pack === 'cristal',
-              noisePop: false,
             },
             pan,
           );
           break;
         }
         case 'dizzyEyes': {
-          // Enchanting swirling music-box / celesta shimmer synced with revolving dizzy eyes
-          const notes = [1318.51, 1567.98, 1174.66, 1479.98, 1046.5];
-          const pans = [-0.28, 0.28, -0.22, 0.22, 0];
+          // Alternating stereo dizzy carousel shimmer synced with revolving pupils
+          const v = dizzyVariant++ % 2;
+          const notes =
+            v === 0
+              ? [1174.66, 1567.98, 1318.51, 1760.0, 1174.66, 1046.5]
+              : [1318.51, 1760.0, 1396.91, 1864.66, 1318.51, 1174.66];
+          const pans = [-0.34, 0.34, -0.3, 0.3, -0.18, 0];
           notes.forEach((freq, idx) => {
             scheduleTone(
               audioCtx,
@@ -382,48 +495,75 @@ export function createAudioSynth(
               {
                 type: idx % 2 === 0 ? 'sine' : 'triangle',
                 freqStart: freq,
-                freqEnd: freq * 1.03,
-                durationSec: idx === notes.length - 1 ? 0.24 : 0.11,
-                delaySec: idx * 0.068,
-                volume: 0.34,
+                freqEnd: freq * (idx % 2 === 0 ? 1.05 : 0.96),
+                durationSec: idx === notes.length - 1 ? 0.24 : 0.095,
+                delaySec: idx * 0.064,
+                attackSec: 0.004,
+                volume: 0.38,
                 priority: true,
               },
-              pans[idx] ?? 0,
+              pans[idx] ?? pan,
             );
           });
           break;
         }
-        case 'tongue':
-          // Crisp snake double tongue-flick ("tss-tss") + light snap
-          scheduleNoiseBurst(audioCtx, bus, pan, 0.02, 4600, 0.12, 0, 'highpass');
-          scheduleNoiseBurst(audioCtx, bus, pan, 0.022, 5400, 0.1, 0.045, 'highpass');
+        case 'tongue': {
+          // Crisp snake double air-snap ("tk-tss") with alternating sibilance
+          const v = tongueVariant++ % 2;
+          scheduleFoley(audioCtx, bus, pan, {
+            durationSec: 0.022,
+            centerHz: v === 0 ? 4800 : 5400,
+            gainPeak: 0.16,
+            filterType: 'highpass',
+            q: 3.8,
+            spiky: true,
+          });
+          scheduleFoley(audioCtx, bus, pan, {
+            durationSec: 0.024,
+            centerHz: v === 0 ? 6100 : 5700,
+            gainPeak: 0.13,
+            delaySec: 0.044,
+            filterType: 'highpass',
+            q: 4.2,
+            spiky: true,
+          });
           scheduleTone(
             audioCtx,
             bus,
             {
               type: 'triangle',
-              freqStart: 1150,
-              freqEnd: 1850,
-              durationSec: 0.024,
-              delaySec: 0.015,
-              volume: 0.07,
+              freqStart: v === 0 ? 1280 : 1420,
+              freqEnd: v === 0 ? 2350 : 2620,
+              durationSec: 0.026,
+              delaySec: 0.012,
+              attackSec: 0.002,
+              volume: 0.09,
             },
             pan,
           );
           break;
+        }
         case 'wallHit':
-          // Heavy stone/wall impact thud + brick crack + dizzy stagger
+          // Heavy stone/wall impact smash + hollow cartoon forehead bonk
           ladderIdx = -1;
-          scheduleNoiseBurst(audioCtx, bus, pan, 0.11, 780, 0.32, 0, 'lowpass');
+          scheduleFoley(audioCtx, bus, pan, {
+            durationSec: 0.14,
+            centerHz: 760,
+            gainPeak: 0.44,
+            filterType: 'lowpass',
+            spiky: true,
+            thumpHz: 115,
+          });
           scheduleTone(
             audioCtx,
             bus,
             {
               type: 'triangle',
-              freqStart: 135,
-              freqEnd: 34,
+              freqStart: 165,
+              freqEnd: 32,
               durationSec: 0.22,
-              volume: 0.72,
+              attackSec: 0.002,
+              volume: 0.78,
               priority: true,
             },
             pan,
@@ -433,30 +573,41 @@ export function createAudioSynth(
             bus,
             {
               type: pack === 'suave' ? 'triangle' : 'sawtooth',
-              freqStart: 250,
-              freqEnd: 88,
+              freqStart: 270,
+              freqEnd: 82,
               durationSec: 0.24,
-              delaySec: 0.05,
-              volume: 0.36,
-              lowPassHz: 680,
+              delaySec: 0.045,
+              attackSec: 0.004,
+              volume: 0.42,
+              lowPassHz: 740,
+              q: 2.2,
               priority: true,
             },
             pan,
           );
           break;
         case 'selfHit':
-          // Comical self-bite chomp + rubbery upward boing + dizzy slide down
+          // Crisp self-bite chomp + comical rubbery bounce-ouch slide
           ladderIdx = -1;
-          scheduleNoiseBurst(audioCtx, bus, pan, 0.04, 1400, 0.2, 0, 'bandpass');
+          scheduleFoley(audioCtx, bus, pan, {
+            durationSec: 0.055,
+            centerHz: 1520,
+            gainPeak: 0.34,
+            filterType: 'bandpass',
+            q: 2.9,
+            spiky: true,
+            thumpHz: 210,
+          });
           scheduleTone(
             audioCtx,
             bus,
             {
               type: 'triangle',
-              freqStart: 300,
-              freqEnd: 590,
-              durationSec: 0.09,
-              volume: 0.56,
+              freqStart: 310,
+              freqEnd: 650,
+              durationSec: 0.085,
+              attackSec: 0.002,
+              volume: 0.6,
               priority: true,
             },
             pan,
@@ -466,28 +617,61 @@ export function createAudioSynth(
             bus,
             {
               type: wave,
-              freqStart: 540,
-              freqEnd: 115,
+              freqStart: 590,
+              freqEnd: 112,
               durationSec: 0.25,
-              delaySec: 0.075,
-              volume: 0.45,
-              lowPassHz: 950,
+              delaySec: 0.072,
+              attackSec: 0.003,
+              volume: 0.48,
+              lowPassHz: 1100,
               priority: true,
             },
             pan,
           );
           break;
-        case 'portal':
+        case 'turn': {
+          // Snappy arcade directional navigation pop + crisp directional air-glide
+          const dir = options.dir;
+          const dirSpec: Record<
+            Direction,
+            { f0: number; f1: number; nHz: number; panBias: number }
+          > = {
+            up: { f0: 420, f1: 660, nHz: 3300, panBias: 0 },
+            down: { f0: 410, f1: 235, nHz: 1450, panBias: 0 },
+            left: { f0: 340, f1: 420, nHz: 2150, panBias: -0.24 },
+            right: { f0: 510, f1: 625, nHz: 2750, panBias: 0.24 },
+          };
+          const spec = dir ? dirSpec[dir] : { f0: 480, f1: 580, nHz: 2400, panBias: 0 };
+          const turnPan = Math.max(-0.4, Math.min(0.4, pan + spec.panBias));
+          scheduleFoley(audioCtx, bus, turnPan, {
+            durationSec: 0.028,
+            centerHz: spec.nHz,
+            gainPeak: 0.14,
+            filterType: 'bandpass',
+            q: 2.6,
+          });
           scheduleTone(
             audioCtx,
             bus,
             {
-              type: 'sine',
-              freqStart: 340,
-              freqEnd: 1120,
-              durationSec: 0.14,
-              volume: 0.4,
+              type: pack === 'arcade' ? 'square' : 'triangle',
+              freqStart: spec.f0,
+              freqEnd: spec.f1,
+              durationSec: 0.056,
+              attackSec: 0.002,
+              volume: pack === 'arcade' ? 0.16 : 0.27,
+              lowPassHz: 2100,
+              q: 1.5,
             },
+            turnPan,
+          );
+          break;
+        }
+        case 'portal':
+          scheduleTone(
+            audioCtx,
+            bus,
+            { type: 'sine', freqStart: 320, freqEnd: 1240, durationSec: 0.14, volume: 0.44 },
             pan,
           );
           scheduleTone(
@@ -495,14 +679,228 @@ export function createAudioSynth(
             bus,
             {
               type: 'triangle',
-              freqStart: 980,
-              freqEnd: 460,
-              durationSec: 0.14,
-              delaySec: 0.07,
-              volume: 0.32,
+              freqStart: 1080,
+              freqEnd: 440,
+              durationSec: 0.15,
+              delaySec: 0.06,
+              volume: 0.36,
             },
             pan,
           );
+          break;
+        case 'poison':
+          // Bubbly toxic bloop-wobble
+          scheduleFoley(audioCtx, bus, pan, {
+            durationSec: 0.07,
+            centerHz: 850,
+            gainPeak: 0.24,
+            filterType: 'bandpass',
+            q: 4.5,
+          });
+          scheduleTone(
+            audioCtx,
+            bus,
+            {
+              type: 'sawtooth',
+              freqStart: 360,
+              freqEnd: 170,
+              durationSec: 0.12,
+              attackSec: 0.003,
+              volume: 0.35,
+              lowPassHz: 900,
+            },
+            pan,
+          );
+          scheduleTone(
+            audioCtx,
+            bus,
+            {
+              type: 'sine',
+              freqStart: 220,
+              freqEnd: 130,
+              durationSec: 0.14,
+              delaySec: 0.08,
+              volume: 0.38,
+            },
+            pan,
+          );
+          break;
+        case 'swap':
+          // Two-head directional zip-flip (Dos Bocas)
+          scheduleTone(
+            audioCtx,
+            bus,
+            { type: wave, freqStart: 440, freqEnd: 880, durationSec: 0.07, volume: 0.36 },
+            -0.25,
+          );
+          scheduleTone(
+            audioCtx,
+            bus,
+            {
+              type: wave,
+              freqStart: 880,
+              freqEnd: 523.25,
+              durationSec: 0.08,
+              delaySec: 0.055,
+              volume: 0.36,
+            },
+            0.25,
+          );
+          break;
+        case 'key':
+          // Metallic crystalline brass key jingle
+          [1174.66, 1567.98, 2093.0].forEach((freq, idx) => {
+            scheduleTone(
+              audioCtx,
+              bus!,
+              {
+                type: 'triangle',
+                freqStart: freq,
+                durationSec: 0.08,
+                delaySec: idx * 0.036,
+                attackSec: 0.002,
+                volume: 0.38,
+              },
+              pan,
+            );
+          });
+          break;
+        case 'chest':
+          // Wooden latch clack + bright treasure chest major chord
+          scheduleFoley(audioCtx, bus, pan, {
+            durationSec: 0.045,
+            centerHz: 950,
+            gainPeak: 0.28,
+            thumpHz: 180,
+          });
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            scheduleTone(
+              audioCtx,
+              bus!,
+              {
+                type: wave,
+                freqStart: freq,
+                durationSec: idx === 3 ? 0.24 : 0.08,
+                delaySec: idx * 0.042,
+                volume: 0.45,
+              },
+              pan,
+            );
+          });
+          break;
+        case 'crate':
+          // Woody box slide thump + target pad lock-in chime
+          scheduleFoley(audioCtx, bus, pan, {
+            durationSec: 0.065,
+            centerHz: 620,
+            gainPeak: 0.32,
+            filterType: 'lowpass',
+            thumpHz: 145,
+          });
+          scheduleTone(
+            audioCtx,
+            bus,
+            { type: 'triangle', freqStart: 587.33, freqEnd: 880, durationSec: 0.11, volume: 0.44 },
+            pan,
+          );
+          break;
+        case 'defuse':
+          // Fuse snip + safe relief bell
+          scheduleFoley(audioCtx, bus, pan, {
+            durationSec: 0.03,
+            centerHz: 4200,
+            gainPeak: 0.22,
+            filterType: 'highpass',
+          });
+          scheduleTone(
+            audioCtx,
+            bus,
+            { type: 'sine', freqStart: 987.77, freqEnd: 1479.98, durationSec: 0.12, volume: 0.42 },
+            pan,
+          );
+          break;
+        case 'ice':
+          // Crystalline ice facet tinkle
+          [1760.0, 2349.32, 2637.02].forEach((freq, idx) => {
+            scheduleTone(
+              audioCtx,
+              bus!,
+              {
+                type: 'sine',
+                freqStart: freq,
+                durationSec: 0.09,
+                delaySec: idx * 0.032,
+                attackSec: 0.002,
+                volume: 0.34,
+              },
+              pan,
+            );
+          });
+          break;
+        case 'magnet':
+          scheduleTone(
+            audioCtx,
+            bus,
+            { type: 'sine', freqStart: 220, freqEnd: 330, durationSec: 0.08, volume: 0.22 },
+            pan,
+          );
+          break;
+        case 'bonusSpawn':
+          [880, 1174.66, 1567.98].forEach((freq, idx) => {
+            scheduleTone(
+              audioCtx,
+              bus!,
+              {
+                type: 'sine',
+                freqStart: freq,
+                durationSec: 0.075,
+                delaySec: idx * 0.04,
+                volume: 0.3,
+              },
+              pan,
+            );
+          });
+          break;
+        case 'bonusExpire':
+          scheduleTone(
+            audioCtx,
+            bus,
+            { type: 'sine', freqStart: 620, freqEnd: 310, durationSec: 0.11, volume: 0.22 },
+            pan,
+          );
+          break;
+        case 'pause':
+          scheduleTone(
+            audioCtx,
+            bus,
+            { type: 'triangle', freqStart: 580, freqEnd: 360, durationSec: 0.07, volume: 0.32 },
+            0,
+          );
+          break;
+        case 'resume':
+          scheduleTone(
+            audioCtx,
+            bus,
+            { type: 'triangle', freqStart: 360, freqEnd: 640, durationSec: 0.08, volume: 0.34 },
+            0,
+          );
+          break;
+        case 'win':
+          [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((freq, idx) => {
+            scheduleTone(
+              audioCtx,
+              bus!,
+              {
+                type: wave,
+                freqStart: freq,
+                durationSec: idx === 5 ? 0.38 : 0.08,
+                delaySec: idx * 0.058,
+                volume: 0.56,
+                priority: true,
+              },
+              0,
+            );
+          });
           break;
         case 'powerup':
         case 'spell': {
@@ -516,7 +914,7 @@ export function createAudioSynth(
                 freqStart: freq,
                 durationSec: 0.08,
                 delaySec: idx * 0.04,
-                volume: 0.42,
+                volume: 0.44,
                 octaveUp: pack === 'cristal',
               },
               pan,
@@ -526,17 +924,25 @@ export function createAudioSynth(
         }
         case 'boom':
           ladderIdx = -1;
-          scheduleNoiseBurst(audioCtx, bus, pan, 0.26, 420, 0.42, 0, 'lowpass');
+          scheduleFoley(audioCtx, bus, pan, {
+            durationSec: 0.28,
+            centerHz: 420,
+            gainPeak: 0.48,
+            filterType: 'lowpass',
+            spiky: true,
+            thumpHz: 95,
+          });
           scheduleTone(
             audioCtx,
             bus,
             {
               type: 'sawtooth',
-              freqStart: 120,
-              freqEnd: 28,
-              durationSec: 0.28,
-              volume: 0.72,
-              lowPassHz: 500,
+              freqStart: 125,
+              freqEnd: 26,
+              durationSec: 0.3,
+              attackSec: 0.002,
+              volume: 0.76,
+              lowPassHz: 520,
               priority: true,
             },
             pan,
@@ -551,43 +957,14 @@ export function createAudioSynth(
               {
                 type: wave,
                 freqStart: freq,
-                durationSec: 0.06,
+                durationSec: 0.065,
                 delaySec: idx * 0.045,
-                volume: 0.48,
+                volume: 0.5,
                 octaveUp: pack === 'cristal',
               },
               pan,
             );
           });
-          break;
-        }
-        case 'turn': {
-          const dir = options.dir;
-          const dirSpec: Record<
-            Direction,
-            { f0: number; f1: number; nHz: number; panBias: number }
-          > = {
-            up: { f0: 440, f1: 587.33, nHz: 3100, panBias: 0 },
-            down: { f0: 392, f1: 277.18, nHz: 1900, panBias: 0 },
-            left: { f0: 329.63, f1: 369.99, nHz: 2400, panBias: -0.2 },
-            right: { f0: 493.88, f1: 554.37, nHz: 2800, panBias: 0.2 },
-          };
-          const spec = dir ? dirSpec[dir] : { f0: 520, f1: 600, nHz: 2400, panBias: 0 };
-          const turnPan = Math.max(-0.4, Math.min(0.4, pan + spec.panBias));
-          scheduleNoiseBurst(audioCtx, bus, turnPan, 0.022, spec.nHz, 0.06, 0, 'bandpass');
-          scheduleTone(
-            audioCtx,
-            bus,
-            {
-              type: pack === 'arcade' ? 'square' : 'triangle',
-              freqStart: spec.f0,
-              freqEnd: spec.f1,
-              durationSec: 0.065,
-              volume: pack === 'arcade' ? 0.12 : 0.22,
-              lowPassHz: 1800,
-            },
-            turnPan,
-          );
           break;
         }
         case 'gameOver':
@@ -597,10 +974,10 @@ export function createAudioSynth(
             bus,
             {
               type: 'sine',
-              freqStart: 90,
-              freqEnd: 45,
+              freqStart: 95,
+              freqEnd: 42,
               durationSec: 0.18,
-              volume: 0.65,
+              volume: 0.68,
               priority: true,
             },
             pan,
@@ -611,10 +988,10 @@ export function createAudioSynth(
             {
               type: wave,
               freqStart: 330,
-              freqEnd: 220,
+              freqEnd: 210,
               durationSec: 0.24,
               delaySec: 0.08,
-              volume: 0.4,
+              volume: 0.42,
               lowPassHz: 800,
               priority: true,
             },
@@ -630,9 +1007,9 @@ export function createAudioSynth(
               {
                 type: wave,
                 freqStart: freq,
-                durationSec: idx === notes.length - 1 ? 0.35 : 0.07,
+                durationSec: idx === notes.length - 1 ? 0.36 : 0.072,
                 delaySec: idx * 0.055,
-                volume: 0.55,
+                volume: 0.56,
                 octaveUp: true,
                 priority: true,
               },
@@ -656,13 +1033,18 @@ export function createAudioSynth(
               freqStart: 783.99,
               durationSec: 0.18,
               delaySec: 0.08,
-              volume: 0.55,
+              volume: 0.56,
               octaveUp: true,
             },
             0,
           );
           break;
         case 'click':
+          scheduleFoley(audioCtx, bus, 0, {
+            durationSec: 0.014,
+            centerHz: 2600,
+            gainPeak: 0.12,
+          });
           scheduleTone(
             audioCtx,
             bus,
@@ -670,8 +1052,9 @@ export function createAudioSynth(
               type: 'triangle',
               freqStart: 880,
               freqEnd: 620,
-              durationSec: 0.025,
-              volume: 0.3,
+              durationSec: 0.026,
+              attackSec: 0.002,
+              volume: 0.34,
             },
             0,
           );
@@ -680,13 +1063,13 @@ export function createAudioSynth(
           scheduleTone(
             audioCtx,
             bus,
-            { type: wave, freqStart: 440, durationSec: 0.06, volume: 0.38 },
+            { type: wave, freqStart: 440, durationSec: 0.06, volume: 0.42 },
             0,
           );
           scheduleTone(
             audioCtx,
             bus,
-            { type: wave, freqStart: 660, durationSec: 0.08, delaySec: 0.07, volume: 0.42 },
+            { type: wave, freqStart: 660, durationSec: 0.085, delaySec: 0.065, volume: 0.46 },
             0,
           );
           break;

@@ -431,8 +431,57 @@ if (app) {
   let rafId = 0;
   let dizzyTimerId = 0;
   let recordTimerId = 0;
+  let crashShotTimerId = 0;
+  let crashRevealTimerId = 0;
   let lastFlickCycle = -1;
   let lastProximityFlickMs = -1000;
+  let lastMagnetSfxMs = -1000;
+
+  function captureCollapseScreenshot(): string | null {
+    if (canvas.width <= 0 || canvas.height <= 0) {
+      return null;
+    }
+    try {
+      const shotW = 280;
+      const shotH = 168;
+      const off = document.createElement('canvas');
+      off.width = shotW;
+      off.height = shotH;
+      const octx = off.getContext('2d');
+      if (!octx) {
+        return null;
+      }
+      const head = state.snake[0];
+      const fracW = Math.min(1, 7 / Math.max(6, state.cols));
+      let cropW = canvas.width * fracW;
+      let cropH = cropW * (shotH / shotW);
+      if (cropH > canvas.height) {
+        cropH = canvas.height;
+        cropW = cropH * (shotW / shotH);
+      }
+      const hx = head ? ((head.x + 0.5) / state.cols) * canvas.width : canvas.width / 2;
+      const hy = head ? ((head.y + 0.5) / state.rows) * canvas.height : canvas.height / 2;
+      const sx = Math.max(0, Math.min(canvas.width - cropW, hx - cropW / 2));
+      const sy = Math.max(0, Math.min(canvas.height - cropH, hy - cropH / 2));
+      octx.drawImage(canvas, sx, sy, cropW, cropH, 0, 0, shotW, shotH);
+      return off.toDataURL('image/png');
+    } catch {
+      return null;
+    }
+  }
+
+  function crashReasonCaption(reason: 'wall' | 'self' | 'obstacle' | 'time'): string {
+    switch (reason) {
+      case 'self':
+        return '😵 Chispa se mordió a sí misma';
+      case 'obstacle':
+        return state.gameMode === 'bombas' ? '💣 ¡Bomba detonada!' : '🧱 Choque contra un muro';
+      case 'time':
+        return '⏰ Se acabó el tiempo';
+      default:
+        return '💥 Choque contra el borde';
+    }
+  }
   const frame = (now: number): void => {
     if (state.status === 'PLAYING') {
       loop.onFrame(now);
@@ -511,6 +560,15 @@ if (app) {
         }
       } else if (ev.type === 'portal') {
         audio.play('portal', { xNorm, nowMs });
+      } else if (ev.type === 'bonus_spawn') {
+        audio.play('bonusSpawn', { xNorm, nowMs });
+      } else if (ev.type === 'bonus_expire') {
+        audio.play('bonusExpire', { xNorm, nowMs });
+      } else if (ev.type === 'magnet_pull') {
+        if (nowMs - lastMagnetSfxMs >= 650) {
+          lastMagnetSfxMs = nowMs;
+          audio.play('magnet', { xNorm, nowMs });
+        }
       } else if (
         ev.type === 'swap' ||
         ev.type === 'key_collect' ||
@@ -519,7 +577,19 @@ if (app) {
         ev.type === 'bomb_defuse' ||
         ev.type === 'ice_chill'
       ) {
-        audio.play('powerup', { xNorm, nowMs });
+        const eventSound =
+          ev.type === 'swap'
+            ? 'swap'
+            : ev.type === 'key_collect'
+              ? 'key'
+              : ev.type === 'chest_open'
+                ? 'chest'
+                : ev.type === 'crate_goal'
+                  ? 'crate'
+                  : ev.type === 'bomb_defuse'
+                    ? 'defuse'
+                    : 'ice';
+        audio.play(eventSound, { xNorm, nowMs });
         if ('score' in ev) {
           if (ev.score > bestScore) {
             bestScore = ev.score;
@@ -544,7 +614,7 @@ if (app) {
       } else if (ev.type === 'boom') {
         audio.play('boom', { xNorm, nowMs });
       } else if (ev.type === 'poison') {
-        audio.play('selfHit', { xNorm, nowMs });
+        audio.play('poison', { xNorm, nowMs });
         hud.updateScore(ev.score, bestScore);
       } else if (ev.type === 'game_over' || ev.type === 'won') {
         if (
@@ -572,8 +642,12 @@ if (app) {
           cards.showToast(`🏆 Logro: ${newAchievements[0]!.label}`);
           analytics.track({ name: 'unlock', id: newAchievements[0]!.id });
         }
+        window.clearTimeout(dizzyTimerId);
+        window.clearTimeout(recordTimerId);
+        window.clearTimeout(crashShotTimerId);
+        window.clearTimeout(crashRevealTimerId);
         if (ev.type === 'won') {
-          audio.play('newRecord', { xNorm });
+          audio.play('win', { xNorm });
         } else {
           const crashSfx =
             ev.reason === 'self'
@@ -582,8 +656,6 @@ if (app) {
                 ? 'wallHit'
                 : 'gameOver';
           audio.play(crashSfx, { xNorm });
-          window.clearTimeout(dizzyTimerId);
-          window.clearTimeout(recordTimerId);
           if (ev.reason !== 'time') {
             dizzyTimerId = window.setTimeout(() => {
               if (state.status === 'GAME_OVER') {
@@ -607,23 +679,46 @@ if (app) {
         hud.updateScore(state.score, bestScore);
         hud.setPaused(false, false);
         cards.setTheme(settings.theme, !settings.reducedMotion && !renderer.isLowPower());
-        cards.showState(
-          state.status,
-          state.score,
-          bestScore,
-          isNewRecord,
-          false,
-          buildRetentionSummary(),
-        );
-        const prefix = ev.type === 'won' ? s.won : s.score;
-        announcer.announce(`${prefix}: ${formatNumber(state.score)}`);
+
+        const revealEndCard = (): void => {
+          cards.showState(
+            state.status,
+            state.score,
+            bestScore,
+            isNewRecord,
+            false,
+            buildRetentionSummary(),
+          );
+          const prefix = ev.type === 'won' ? s.won : s.score;
+          announcer.announce(`${prefix}: ${formatNumber(state.score)}`);
+          ads.refreshIfAllowed(state.status);
+        };
+
+        if (ev.type === 'won') {
+          cards.setCollapseScreenshot(null);
+          revealEndCard();
+        } else {
+          const caption = crashReasonCaption(ev.reason);
+          renderer.render(state, 0, performance.now());
+          cards.setCollapseScreenshot(captureCollapseScreenshot(), caption);
+          crashShotTimerId = window.setTimeout(() => {
+            if (state.status === 'GAME_OVER') {
+              renderer.render(state, 0, performance.now());
+              cards.setCollapseScreenshot(captureCollapseScreenshot(), caption);
+            }
+          }, 260);
+          crashRevealTimerId = window.setTimeout(() => {
+            if (state.status === 'GAME_OVER') {
+              revealEndCard();
+            }
+          }, 460);
+        }
         analytics.track({
           name: 'game_over',
           score: state.score,
           mode: state.mode,
           difficulty: state.difficulty,
         });
-        ads.refreshIfAllowed(state.status);
       }
     }
   }
@@ -634,6 +729,9 @@ if (app) {
     }
     window.clearTimeout(dizzyTimerId);
     window.clearTimeout(recordTimerId);
+    window.clearTimeout(crashShotTimerId);
+    window.clearTimeout(crashRevealTimerId);
+    cards.setCollapseScreenshot(null);
     audio.unlock();
     ads.markInteractive();
     analytics.track({ name: 'game_start' });
@@ -655,6 +753,7 @@ if (app) {
   function handlePause(): void {
     const events = pauseGame(state);
     if (events.length > 0) {
+      audio.play('pause');
       hud.setPaused(true, true);
       cards.showState(state.status, state.score, bestScore, false, false);
       renderer.render(state, 0, performance.now());
@@ -665,6 +764,7 @@ if (app) {
   function handleResume(): void {
     const events = resumeGame(state);
     if (events.length > 0) {
+      audio.play('resume');
       hud.setPaused(false, true);
       cards.showState(state.status, state.score, bestScore, false, false);
       loop.reset();
@@ -675,6 +775,9 @@ if (app) {
   function handleRestart(): void {
     window.clearTimeout(dizzyTimerId);
     window.clearTimeout(recordTimerId);
+    window.clearTimeout(crashShotTimerId);
+    window.clearTimeout(crashRevealTimerId);
+    cards.setCollapseScreenshot(null);
     isNewRecord = false;
     analytics.track({ name: 'restart' });
     bestScore = storage.getBestScore(

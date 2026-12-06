@@ -964,41 +964,28 @@ export function drawSnake(
 
   ctx.restore();
 
-  // Sleepy floating "z" (5s idle) or Dizzy revolving 4-point gold stars (game over)
+  // Sleepy floating "z" (5s idle) or subtle dizzy halo arc on collapse (no distracting stars)
   if (expr === 'sleepy' && tier >= 1) {
     const floatY = (nowMs % 1600) / 1600;
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `bold ${Math.round(cellSize * 0.42)}px sans-serif`;
     ctx.fillText('z', headPt.x + headRadius * 0.6, headPt.y - headRadius * (0.7 + floatY * 0.6));
-  } else if (isDead) {
-    const orbitR = headRadius * 1.12;
-    const baseAngle = tier >= 1 ? nowMs * 0.0065 : 0.4;
-    const margin = cellSize * 0.72;
+  } else if (isDead && deathElapsed >= 180) {
+    const haloR = headRadius * 1.02;
+    const margin = cellSize * 0.65;
     const haloX = Math.max(margin, Math.min(state.cols * cellSize - margin, headPt.x));
     const haloY = Math.max(
       margin,
-      Math.min(state.rows * cellSize - margin, headPt.y - headRadius * 0.82),
+      Math.min(state.rows * cellSize - margin, headPt.y - headRadius * 0.78),
     );
-    ctx.fillStyle = palette.dizzyStar;
-    ctx.strokeStyle = '#1B1340';
-    ctx.lineWidth = Math.max(1.1, cellSize * 0.038);
-    for (let i = 0; i < 3; i++) {
-      const a = baseAngle + (i * Math.PI * 2) / 3;
-      const sx = haloX + Math.cos(a) * orbitR;
-      const sy = haloY + Math.sin(a) * (orbitR * 0.38);
-      const sr = Math.max(3.2, cellSize * 0.16);
-      ctx.beginPath();
-      ctx.moveTo(sx, sy - sr);
-      ctx.lineTo(sx + sr * 0.32, sy - sr * 0.32);
-      ctx.lineTo(sx + sr, sy);
-      ctx.lineTo(sx + sr * 0.32, sy + sr * 0.32);
-      ctx.lineTo(sx, sy + sr);
-      ctx.lineTo(sx - sr * 0.32, sy + sr * 0.32);
-      ctx.lineTo(sx - sr, sy);
-      ctx.lineTo(sx - sr * 0.32, sy - sr * 0.32);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
+    ctx.save();
+    ctx.translate(haloX, haloY);
+    ctx.rotate((tier >= 1 ? Math.sin(nowMs * 0.008) : 0) * 0.18 - 0.14);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+    ctx.lineWidth = Math.max(1.2, cellSize * 0.045);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, haloR, haloR * 0.34, 0, 0.18, Math.PI * 1.82);
+    ctx.stroke();
+    ctx.restore();
   }
 }

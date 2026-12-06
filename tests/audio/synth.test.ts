@@ -11,6 +11,7 @@ function createMockAudioContext() {
   const createdOscillators: Array<{
     start: ReturnType<typeof vi.fn>;
     stop: ReturnType<typeof vi.fn>;
+    onended: (() => void) | null;
   }> = [];
 
   const ctx = {
@@ -126,15 +127,85 @@ describe('audio synth', () => {
     synth.play('selfHit', { xNorm: 0.5 });
     expect(createdOscillators.length).toBe(5);
 
+    const drainVoices = () => {
+      for (const osc of createdOscillators) {
+        if (osc.onended) {
+          const cb = osc.onended;
+          osc.onended = null;
+          cb();
+        }
+      }
+    };
+
     synth.play('portal');
     synth.play('boom');
     synth.play('spell');
+    drainVoices();
     synth.play('dizzyEyes', { xNorm: 0.4 });
+    drainVoices();
     synth.play('turn', { dir: 'up', xNorm: 0.5 });
     synth.play('turn', { dir: 'down', xNorm: 0.5 });
     synth.play('turn', { dir: 'left', xNorm: 0.2 });
     synth.play('turn', { dir: 'right', xNorm: 0.8 });
-    expect(createdOscillators.length).toBeGreaterThan(10);
+    drainVoices();
+    const beforeExtras = createdOscillators.length;
+    for (const fx of [
+      'poison',
+      'swap',
+      'key',
+      'chest',
+      'crate',
+      'defuse',
+      'ice',
+      'magnet',
+      'bonusSpawn',
+      'bonusExpire',
+      'pause',
+      'resume',
+      'win',
+    ] as const) {
+      const startCount = createdOscillators.length;
+      synth.play(fx, { xNorm: 0.5 });
+      expect(createdOscillators.length).toBeGreaterThan(startCount);
+      drainVoices();
+    }
+    expect(createdOscillators.length).toBeGreaterThan(beforeExtras + 20);
+  });
+
+  it('generates procedural foley AudioBuffers and filter Q when full Web Audio APIs exist', () => {
+    const startMock = vi.fn();
+    const qSetMock = vi.fn();
+    const { ctx } = createMockAudioContext();
+    const richCtx = {
+      ...ctx,
+      createBuffer: vi.fn((_c: number, len: number) => ({
+        getChannelData: () => new Float32Array(len),
+      })),
+      createBufferSource: vi.fn(() => ({
+        buffer: null,
+        connect: vi.fn(),
+        start: startMock,
+      })),
+      createWaveShaper: vi.fn(() => ({
+        curve: null,
+        connect: vi.fn(),
+      })),
+      createBiquadFilter: () => ({
+        type: 'bandpass',
+        frequency: { setValueAtTime: vi.fn() },
+        Q: { setValueAtTime: qSetMock },
+        connect: vi.fn(),
+      }),
+    } as unknown as AudioContext;
+
+    const synth = createAudioSynth(false, () => richCtx);
+    synth.play('eat', { xNorm: 0.4, nowMs: 100 });
+    synth.play('eat', { xNorm: 0.6, nowMs: 300 });
+    synth.play('tongue', { xNorm: 0.5 });
+    synth.play('wallHit', { xNorm: 0.9 });
+    synth.play('selfHit', { xNorm: 0.3 });
+    expect(startMock.mock.calls.length).toBeGreaterThanOrEqual(10);
+    expect(qSetMock).toHaveBeenCalled();
   });
 
   it('clamps stereo pan to [-0.4, +0.4] and advances pentatonic ladder within 2.5s', () => {

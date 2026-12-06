@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getAmbientCharacterSvg } from '../../src/render/characters';
+import { getChispaGameLogoSvg } from '../../src/render/logo';
 
 describe('ambient characters', () => {
   it('returns distinct inline SVGs under 1 KB for each theme', () => {
@@ -19,5 +20,14 @@ describe('ambient characters', () => {
     expect(pradera.length).toBeLessThan(1024);
     expect(noche.length).toBeLessThan(1024);
     expect(desierto.length).toBeLessThan(1024);
+  });
+
+  it('renders the Chispa game logo SVG with emblem and wordmark', () => {
+    const logo = getChispaGameLogoSvg();
+    expect(logo).toContain('<svg');
+    expect(logo).toContain('game-logo-lockup');
+    expect(logo).toContain('Snake');
+    expect(logo).toContain('Juego');
+    expect(logo).toContain('#7B5CFF');
   });
 });

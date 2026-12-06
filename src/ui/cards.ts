@@ -1,7 +1,7 @@
 import { type GameStatus } from '../game/types';
 import { formatNumber, getStrings } from '../platform/i18n';
 import { getSunriseBackdropSvg } from '../render/backdrop';
-import { getAmbientCharacterSvg } from '../render/characters';
+import { getChispaGameLogoSvg } from '../render/logo';
 import { type ThemeId } from '../render/themes';
 import { iconSvg } from './icons';
 
@@ -35,6 +35,7 @@ export interface CardsController {
     retention?: RetentionSummary,
   ): void;
   setTheme(theme: ThemeId, animate: boolean): void;
+  setCollapseScreenshot(dataUrl: string | null, caption?: string): void;
   setShareFeedback(copied: boolean): void;
   showToast(text: string): void;
 }
@@ -48,7 +49,7 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
   startCard.innerHTML = `
     ${getSunriseBackdropSvg()}
     <div class="card-content">
-      <div class="ambient-slot" data-card="ambient-start"></div>
+      <div class="hero-logo-wrap" data-card="logo-start">${getChispaGameLogoSvg()}</div>
       <div class="start-stats" data-card="start-stats">
         <span>${iconSvg('trophy')} <strong data-card="start-best">0</strong></span>
         <span>${iconSvg('apple')} <strong data-card="start-apples">0</strong></span>
@@ -98,7 +99,10 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
   endCard.hidden = true;
   endCard.setAttribute('aria-label', s.playAgain);
   endCard.innerHTML = `
-    <div class="ambient-slot" data-card="ambient-end"></div>
+    <figure class="crash-shot-frame" data-card="crash-shot-wrap" hidden>
+      <img class="crash-shot-img" data-card="crash-shot-img" alt="Captura del choque de Chispa" />
+      <figcaption class="crash-shot-caption" data-card="crash-shot-caption"></figcaption>
+    </figure>
     <span class="record-badge" data-card="record" hidden>${s.newRecord}</span>
     <h2 class="card-title" data-card="end-title"></h2>
     <div class="card-scores">
@@ -136,8 +140,10 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
 
   boardWrap.append(startCard, pauseCard, endCard);
 
-  const ambientStart = startCard.querySelector<HTMLElement>('[data-card="ambient-start"]')!;
-  const ambientEnd = endCard.querySelector<HTMLElement>('[data-card="ambient-end"]')!;
+  const logoStart = startCard.querySelector<HTMLElement>('[data-card="logo-start"]')!;
+  const crashShotWrap = endCard.querySelector<HTMLElement>('[data-card="crash-shot-wrap"]')!;
+  const crashShotImg = endCard.querySelector<HTMLImageElement>('[data-card="crash-shot-img"]')!;
+  const crashShotCaption = endCard.querySelector<HTMLElement>('[data-card="crash-shot-caption"]')!;
   const startBest = startCard.querySelector<HTMLElement>('[data-card="start-best"]')!;
   const startApples = startCard.querySelector<HTMLElement>('[data-card="start-apples"]')!;
   const startStreak = startCard.querySelector<HTMLElement>('[data-card="start-streak"]')!;
@@ -241,6 +247,10 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
         xpFill.style.width = `${retention.xpPct}%`;
       }
 
+      if (status === 'WON') {
+        crashShotWrap.hidden = true;
+      }
+
       if (status === 'PAUSED') {
         resumeBtn.focus();
       } else if (status === 'GAME_OVER' || status === 'WON') {
@@ -249,16 +259,25 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
         endBest.textContent = formatNumber(best);
         recordBadge.hidden = !isNewRecord;
         shareLabel.textContent = s.share;
-        restartBtn.focus();
+        endCard.scrollTop = 0;
+        restartBtn.focus({ preventScroll: true });
       }
     },
 
-    setTheme(theme: ThemeId, animate: boolean): void {
-      const svg = getAmbientCharacterSvg(theme);
-      ambientStart.innerHTML = svg;
-      ambientEnd.innerHTML = svg;
-      ambientStart.classList.toggle('no-motion', !animate);
-      ambientEnd.classList.toggle('no-motion', !animate);
+    setTheme(_theme: ThemeId, animate: boolean): void {
+      logoStart.classList.toggle('no-motion', !animate);
+    },
+
+    setCollapseScreenshot(dataUrl: string | null, caption = ''): void {
+      if (!dataUrl) {
+        crashShotWrap.hidden = true;
+        crashShotImg.removeAttribute('src');
+        crashShotCaption.textContent = '';
+        return;
+      }
+      crashShotImg.src = dataUrl;
+      crashShotCaption.textContent = caption;
+      crashShotWrap.hidden = false;
     },
 
     setShareFeedback(copied: boolean): void {
