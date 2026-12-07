@@ -453,22 +453,59 @@ export function drawSnake(
   });
 
   ctx.save();
+  const isWallConcussion = isDead && anim.deathReason !== 'self';
   const isImpactRecoil = isDead && deathElapsed < 190;
-  const recoilPx = isImpactRecoil ? Math.sin((deathElapsed / 190) * Math.PI) * cellSize * 0.22 : 0;
+  const recoilPx = isImpactRecoil
+    ? Math.sin((deathElapsed / 190) * Math.PI) * cellSize * (isWallConcussion ? 0.28 : 0.2)
+    : 0;
+  const concussElapsed = isDead ? Math.max(0, deathElapsed - 160) : 0;
+  const wobbleDecay = tier >= 1 ? Math.max(0.28, Math.exp(-concussElapsed / 1400)) : 0;
+  const swayAngle =
+    isDead && deathElapsed >= 160 && tier >= 1
+      ? Math.sin(concussElapsed * 0.014) * (isWallConcussion ? 0.16 : 0.1) * wobbleDecay
+      : 0;
+  const swayPerp =
+    isDead && deathElapsed >= 160 && tier >= 1
+      ? Math.sin(concussElapsed * 0.011) *
+        cellSize *
+        (isWallConcussion ? 0.065 : 0.04) *
+        wobbleDecay
+      : 0;
   ctx.translate(
-    headPt.x - Math.cos(headAngle) * recoilPx,
-    headPt.y - Math.sin(headAngle) * recoilPx,
+    headPt.x - Math.cos(headAngle) * recoilPx - Math.sin(headAngle) * swayPerp,
+    headPt.y - Math.sin(headAngle) * recoilPx + Math.cos(headAngle) * swayPerp,
   );
-  ctx.rotate(headAngle);
+  ctx.rotate(headAngle + swayAngle);
   if (isImpactRecoil) {
     const tImpact = deathElapsed / 190;
-    ctx.scale(0.84 + 0.16 * tImpact, 1.18 - 0.18 * tImpact);
+    ctx.scale(0.78 + 0.22 * tImpact, 1.26 - 0.26 * tImpact);
   }
 
   const headRadius = cellSize * 0.56 * (isEating ? 1.08 : 1);
 
-  // Forked tongue (0.35 cell, hidden while wide open biting fruit)
-  if (!isDead && mouthOpen < 0.45 && (expr === 'surprised' || (tier >= 1 && nowMs % 4800 < 240))) {
+  // Forked tongue (0.35 cell, hidden while wide open biting fruit; limp swaying tongue when dazed)
+  if (isDead && deathElapsed >= 170) {
+    const droopWave = tier >= 1 ? Math.sin(nowMs * 0.013) * 0.24 : 0;
+    ctx.save();
+    ctx.translate(headRadius * 0.66, cellSize * 0.08);
+    ctx.rotate(0.45 + droopWave);
+    ctx.strokeStyle = palette.tongue;
+    ctx.lineWidth = Math.max(1.4, cellSize * 0.068);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(cellSize * 0.22, 0);
+    ctx.moveTo(cellSize * 0.22, 0);
+    ctx.lineTo(cellSize * 0.29, -cellSize * 0.07);
+    ctx.moveTo(cellSize * 0.22, 0);
+    ctx.lineTo(cellSize * 0.29, cellSize * 0.07);
+    ctx.stroke();
+    ctx.restore();
+  } else if (
+    !isDead &&
+    mouthOpen < 0.45 &&
+    (expr === 'surprised' || (tier >= 1 && nowMs % 4800 < 240))
+  ) {
     const tStart = headRadius * 0.78;
     const tEnd = tStart + cellSize * 0.35;
     const fork = cellSize * 0.1;
@@ -751,7 +788,7 @@ export function drawSnake(
   for (const side of [-1, 1] as const) {
     const ey = side * eyeY;
     if (expr === 'dizzy') {
-      if (deathElapsed < 180) {
+      if (deathElapsed < 170) {
         // Phase 1: squeezed ">-<" impact wince
         ctx.strokeStyle = palette.eyePupil;
         ctx.lineWidth = Math.max(1.8, cellSize * 0.075);
@@ -762,31 +799,20 @@ export function drawSnake(
         ctx.lineTo(eyeX - eyeR * 0.55, ey + eyeR * 0.5 * side);
         ctx.stroke();
       } else {
-        // Phase 2: Wide white sockets with continuously revolving spiral + orbiting pupil
-        const socketR = eyeR * 1.24;
+        // Phase 2: Clean wide white sockets with crisp counter-revolving pupils
+        const socketR = eyeR * 1.26;
         ctx.fillStyle = '#FFFFFF';
-        ctx.strokeStyle = 'rgba(27, 19, 64, 0.55)';
+        ctx.strokeStyle = '#1B1340';
         ctx.lineWidth = Math.max(1.2, cellSize * 0.045);
         ctx.beginPath();
         ctx.arc(eyeX, ey, socketR, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        const orbitA = (tier >= 1 ? side * nowMs * 0.0075 : side * 0.9) + (side > 0 ? Math.PI : 0);
-        const orbitDist = socketR * 0.4;
+        const orbitA = (tier >= 1 ? side * nowMs * 0.0095 : side * 0.9) + (side > 0 ? Math.PI : 0);
+        const orbitDist = socketR * 0.42;
         const px = eyeX + Math.cos(orbitA) * orbitDist;
         const py = ey + Math.sin(orbitA) * orbitDist;
-
-        ctx.save();
-        ctx.translate(eyeX, ey);
-        ctx.rotate(tier >= 1 ? side * nowMs * 0.0085 : 0);
-        ctx.strokeStyle =
-          anim.deathReason === 'self' ? 'rgba(225, 29, 72, 0.5)' : 'rgba(27, 19, 64, 0.48)';
-        ctx.lineWidth = Math.max(1.2, cellSize * 0.04);
-        ctx.beginPath();
-        ctx.arc(0, 0, socketR * 0.64, 0, Math.PI * 1.35);
-        ctx.stroke();
-        ctx.restore();
 
         ctx.fillStyle = palette.eyePupil;
         ctx.beginPath();
@@ -794,7 +820,7 @@ export function drawSnake(
         ctx.fill();
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.arc(px + cellSize * 0.024, py - cellSize * 0.024, cellSize * 0.034, 0, Math.PI * 2);
+        ctx.arc(px + cellSize * 0.024, py - cellSize * 0.024, cellSize * 0.036, 0, Math.PI * 2);
         ctx.fill();
       }
     } else if (expr === 'happy' || cosmetics.eyes === 'carinosos') {
@@ -889,12 +915,12 @@ export function drawSnake(
     ctx.quadraticCurveTo(headRadius * 0.46, cellSize * 0.04, headRadius * 0.56, cellSize * 0.11);
     ctx.stroke();
 
-    if (deathElapsed < 210) {
+    if (deathElapsed < 220) {
       // Impact contact starburst ahead of snout
-      const burstP = deathElapsed / 210;
-      const reach = cellSize * (0.28 + burstP * 0.45);
+      const burstP = deathElapsed / 220;
+      const reach = cellSize * (0.3 + burstP * 0.5);
       ctx.strokeStyle = anim.deathReason === 'self' ? '#FF6B8A' : '#FFFFFF';
-      ctx.lineWidth = Math.max(1.5, cellSize * 0.06 * (1 - burstP * 0.5));
+      ctx.lineWidth = Math.max(1.5, cellSize * 0.065 * (1 - burstP * 0.45));
       for (let i = -2; i <= 2; i++) {
         const a = i * 0.45;
         ctx.beginPath();
@@ -902,23 +928,38 @@ export function drawSnake(
         ctx.lineTo(headRadius * 0.85 + Math.cos(a) * reach, Math.sin(a) * reach);
         ctx.stroke();
       }
-    } else if (anim.deathReason !== 'self') {
-      // Rising cartoon bump/lump on wall/obstacle head hit
-      const lumpScale = Math.min(1, (deathElapsed - 150) / 140);
-      const bumpX = -headRadius * 0.35;
-      const bumpY = -headRadius * 0.84 * lumpScale;
-      const bumpR = cellSize * 0.17 * lumpScale;
+    }
+    if (deathElapsed >= 130 && anim.deathReason !== 'self') {
+      // Elastic rising & throbbing cartoon concussion lump + radiating throb waves
+      const tBump = Math.min(1, (deathElapsed - 130) / 160);
+      const lumpPop = tBump < 0.65 ? (tBump / 0.65) * 1.2 : 1.2 - ((tBump - 0.65) / 0.35) * 0.2;
+      const throb = tier >= 1 ? 1 + 0.12 * Math.max(0, Math.sin((deathElapsed - 130) * 0.016)) : 1;
+      const bumpX = -headRadius * 0.34;
+      const bumpY = -headRadius * 0.86 * lumpPop;
+      const bumpR = cellSize * 0.18 * lumpPop * throb;
       ctx.fillStyle = '#F472B6';
       ctx.strokeStyle = '#1B1340';
-      ctx.lineWidth = Math.max(1.1, cellSize * 0.035);
+      ctx.lineWidth = Math.max(1.1, cellSize * 0.038);
       ctx.beginPath();
       ctx.arc(bumpX, bumpY, bumpR, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
       ctx.beginPath();
-      ctx.arc(bumpX - bumpR * 0.28, bumpY - bumpR * 0.28, bumpR * 0.26, 0, Math.PI * 2);
+      ctx.arc(bumpX - bumpR * 0.28, bumpY - bumpR * 0.28, bumpR * 0.27, 0, Math.PI * 2);
       ctx.fill();
+
+      if (tier >= 1 && tBump >= 0.8) {
+        for (let r = 0; r < 2; r++) {
+          const waveP = (deathElapsed * 0.002 + r * 0.5) % 1;
+          const waveR = bumpR * (1.25 + waveP * 0.9);
+          ctx.strokeStyle = `rgba(255, 190, 222, ${(1 - waveP) * 0.85})`;
+          ctx.lineWidth = Math.max(1.1, cellSize * 0.04);
+          ctx.beginPath();
+          ctx.arc(bumpX, bumpY, waveR, -Math.PI * 0.88, -Math.PI * 0.12);
+          ctx.stroke();
+        }
+      }
     }
   } else {
     ctx.strokeStyle = palette.eyePupil;
@@ -964,28 +1005,11 @@ export function drawSnake(
 
   ctx.restore();
 
-  // Sleepy floating "z" (5s idle) or subtle dizzy halo arc on collapse (no distracting stars)
+  // Sleepy floating "z" (5s idle)
   if (expr === 'sleepy' && tier >= 1) {
     const floatY = (nowMs % 1600) / 1600;
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `bold ${Math.round(cellSize * 0.42)}px sans-serif`;
     ctx.fillText('z', headPt.x + headRadius * 0.6, headPt.y - headRadius * (0.7 + floatY * 0.6));
-  } else if (isDead && deathElapsed >= 180) {
-    const haloR = headRadius * 1.02;
-    const margin = cellSize * 0.65;
-    const haloX = Math.max(margin, Math.min(state.cols * cellSize - margin, headPt.x));
-    const haloY = Math.max(
-      margin,
-      Math.min(state.rows * cellSize - margin, headPt.y - headRadius * 0.78),
-    );
-    ctx.save();
-    ctx.translate(haloX, haloY);
-    ctx.rotate((tier >= 1 ? Math.sin(nowMs * 0.008) : 0) * 0.18 - 0.14);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
-    ctx.lineWidth = Math.max(1.2, cellSize * 0.045);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, haloR, haloR * 0.34, 0, 0.18, Math.PI * 1.82);
-    ctx.stroke();
-    ctx.restore();
   }
 }

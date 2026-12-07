@@ -129,7 +129,7 @@ export function createRenderer(
           if (!options.reducedMotion && perf.getTier() >= 1 && state.snake[0]) {
             const cx = (state.snake[0].x + 0.5) * surface.cellSize;
             const cy = (state.snake[0].y + 0.5) * surface.cellSize;
-            particles.spawnBurst(cx, cy, surface.cellSize * 1.2);
+            particles.spawnBurst(cx, cy, surface.cellSize * 1.35);
           }
         } else if (ev.type === 'portal' || ev.type === 'chest_open' || ev.type === 'crate_goal') {
           if (!options.reducedMotion && perf.getTier() >= 1 && state.snake[0]) {
@@ -172,13 +172,15 @@ export function createRenderer(
       const ctx = surface.ctx;
 
       const deathElapsed = state.status === 'GAME_OVER' ? nowMs - anim.deathStartMs : 999;
-      const isShaking = tier >= 1 && state.status === 'GAME_OVER' && deathElapsed < 220;
+      const shakeDuration = anim.deathReason === 'self' ? 220 : 300;
+      const isShaking = tier >= 1 && state.status === 'GAME_OVER' && deathElapsed < shakeDuration;
 
       ctx.save();
       if (isShaking) {
-        const decay = 1 - deathElapsed / 220;
-        const sx = Math.sin(deathElapsed * 0.19) * 6 * decay;
-        const sy = Math.cos(deathElapsed * 0.24) * 4 * decay;
+        const decay = 1 - deathElapsed / shakeDuration;
+        const amp = anim.deathReason === 'self' ? 5 : 7.5;
+        const sx = Math.sin(deathElapsed * 0.2) * amp * decay;
+        const sy = Math.cos(deathElapsed * 0.26) * (amp * 0.72) * decay;
         ctx.translate(sx, sy);
       }
 

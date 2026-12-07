@@ -661,14 +661,14 @@ if (app) {
               if (state.status === 'GAME_OVER') {
                 audio.play('dizzyEyes', { xNorm });
               }
-            }, 190);
+            }, 170);
           }
           if (isNewRecord) {
             recordTimerId = window.setTimeout(() => {
               if (state.status === 'GAME_OVER') {
                 audio.play('newRecord', { xNorm });
               }
-            }, 620);
+            }, 1080);
           }
         }
         vibrate([40, 30, 60]);
@@ -706,12 +706,12 @@ if (app) {
               renderer.render(state, 0, performance.now());
               cards.setCollapseScreenshot(captureCollapseScreenshot(), caption);
             }
-          }, 260);
+          }, 760);
           crashRevealTimerId = window.setTimeout(() => {
             if (state.status === 'GAME_OVER') {
               revealEndCard();
             }
-          }, 460);
+          }, 1050);
         }
         analytics.track({
           name: 'game_over',
