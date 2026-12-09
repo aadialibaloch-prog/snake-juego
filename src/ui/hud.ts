@@ -1,16 +1,17 @@
 import { formatNumber, getStrings } from '../platform/i18n';
-import { iconSvg } from './icons';
+import { iconSvg, resolveVolumeIcon } from './icons';
 
 export interface HudCallbacks {
   onToggleSound(): void;
   onTogglePause(): void;
+  onOpenAudio?: (trigger: HTMLElement) => void;
   onOpenModes?: (trigger: HTMLElement) => void;
 }
 
 export interface HudController {
   readonly element: HTMLElement;
   updateScore(score: number, best: number): void;
-  setSound(enabled: boolean): void;
+  setSound(enabled: boolean, masterVolume?: number): void;
   setPaused(paused: boolean, canPause: boolean): void;
   setMode(modeName: string): void;
 }
@@ -40,7 +41,10 @@ export function createHud(callbacks: HudCallbacks): HudController {
         <span class="hud-mode-label" data-hud="mode-name">Clásico</span>
       </button>
       <button type="button" class="icon-btn" data-hud="sound" aria-label="${s.sound}" aria-pressed="true">
-        ${iconSvg('sound-on')}
+        ${iconSvg('sound-high')}
+      </button>
+      <button type="button" class="icon-btn" data-hud="audio" aria-label="Controles de audio">
+        ${iconSvg('music')}
       </button>
       <button type="button" class="icon-btn" data-hud="pause" aria-label="${s.pause}" disabled>
         ${iconSvg('pause')}
@@ -54,10 +58,12 @@ export function createHud(callbacks: HudCallbacks): HudController {
   const modesBtn = hud.querySelector<HTMLButtonElement>('[data-hud="modes"]')!;
   const modeNameEl = hud.querySelector<HTMLElement>('[data-hud="mode-name"]')!;
   const soundBtn = hud.querySelector<HTMLButtonElement>('[data-hud="sound"]')!;
+  const audioBtn = hud.querySelector<HTMLButtonElement>('[data-hud="audio"]')!;
   const pauseBtn = hud.querySelector<HTMLButtonElement>('[data-hud="pause"]')!;
 
   modesBtn.addEventListener('click', () => callbacks.onOpenModes?.(modesBtn));
   soundBtn.addEventListener('click', () => callbacks.onToggleSound());
+  audioBtn.addEventListener('click', () => callbacks.onOpenAudio?.(audioBtn));
   pauseBtn.addEventListener('click', () => callbacks.onTogglePause());
 
   return {
@@ -74,9 +80,10 @@ export function createHud(callbacks: HudCallbacks): HudController {
       const pct = best > 0 ? Math.min(100, Math.round((score / best) * 100)) : 0;
       progressEl.style.width = `${pct}%`;
     },
-    setSound(enabled: boolean): void {
+    setSound(enabled: boolean, masterVolume = 70): void {
       soundBtn.setAttribute('aria-pressed', String(enabled));
-      soundBtn.innerHTML = iconSvg(enabled ? 'sound-on' : 'sound-off');
+      soundBtn.setAttribute('aria-label', enabled ? 'Silenciar todo el audio' : 'Activar audio');
+      soundBtn.innerHTML = iconSvg(resolveVolumeIcon(masterVolume, enabled));
     },
     setPaused(paused: boolean, canPause: boolean): void {
       pauseBtn.disabled = !canPause;

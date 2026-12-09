@@ -22,7 +22,15 @@ describe('storage', () => {
     const backend = createMemoryBackend();
     const mgr = createStorageManager(backend);
 
-    const custom = { ...defaultSettings(), difficulty: 'fast' as const, theme: 'noche' as const };
+    const custom = {
+      ...defaultSettings(),
+      difficulty: 'fast' as const,
+      theme: 'noche' as const,
+      muted: true,
+      musicEnabled: false,
+      musicVolume: 42,
+      sfxVolume: 90,
+    };
     mgr.saveSettings(custom);
     expect(mgr.loadSettings()).toEqual(custom);
     expect(backend.getItem(SETTINGS_KEY)).toContain('"v":1');

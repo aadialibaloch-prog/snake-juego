@@ -13,6 +13,17 @@ function createMockAudioContext() {
     stop: ReturnType<typeof vi.fn>;
     onended: (() => void) | null;
   }> = [];
+  const createdGains: Array<{
+    gain: {
+      value: number;
+      setValueAtTime: ReturnType<typeof vi.fn>;
+      linearRampToValueAtTime: ReturnType<typeof vi.fn>;
+      exponentialRampToValueAtTime: ReturnType<typeof vi.fn>;
+      setTargetAtTime: ReturnType<typeof vi.fn>;
+    };
+    connect: ReturnType<typeof vi.fn>;
+    disconnect: ReturnType<typeof vi.fn>;
+  }> = [];
 
   const ctx = {
     currentTime: 0,
@@ -20,16 +31,23 @@ function createMockAudioContext() {
     state: 'suspended' as AudioContextState,
     destination: {},
     resume: vi.fn().mockResolvedValue(undefined),
-    createGain: () => ({
-      gain: {
-        value: 0,
-        setValueAtTime: vi.fn(),
-        linearRampToValueAtTime: vi.fn(),
-        exponentialRampToValueAtTime: vi.fn(),
-      },
-      connect: vi.fn(),
-      disconnect: vi.fn(),
-    }),
+    createGain: () => {
+      const g = {
+        gain: {
+          value: 0,
+          setValueAtTime: vi.fn(),
+          linearRampToValueAtTime: vi.fn(),
+          exponentialRampToValueAtTime: vi.fn(),
+          setTargetAtTime: vi.fn((v: number) => {
+            g.gain.value = v;
+          }),
+        },
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+      };
+      createdGains.push(g);
+      return g;
+    },
     createBiquadFilter: () => ({
       type: 'lowpass',
       frequency: { setValueAtTime: vi.fn() },
@@ -62,7 +80,12 @@ function createMockAudioContext() {
     },
   };
 
-  return { ctx: ctx as unknown as AudioContext, createdOscillators, resume: ctx.resume };
+  return {
+    ctx: ctx as unknown as AudioContext,
+    createdOscillators,
+    createdGains,
+    resume: ctx.resume,
+  };
 }
 
 describe('audio synth', () => {
@@ -170,6 +193,7 @@ describe('audio synth', () => {
       'pause',
       'resume',
       'win',
+      'levelUp',
     ] as const) {
       const startCount = createdOscillators.length;
       synth.play(fx, { xNorm: 0.5 });
@@ -213,6 +237,41 @@ describe('audio synth', () => {
     synth.play('selfHit', { xNorm: 0.3 });
     expect(startMock.mock.calls.length).toBeGreaterThanOrEqual(10);
     expect(qSetMock).toHaveBeenCalled();
+  });
+
+  it('controls master, SFX, and music channels independently with zero cross-talk', () => {
+    const { ctx, createdOscillators, createdGains } = createMockAudioContext();
+    const synth = createAudioSynth(false, () => ctx, 80);
+
+    const ch = synth.getMusicChannel();
+    expect(ch).not.toBeNull();
+    // Gain nodes: [0] = master, [1] = sfxGain, [2] = musicGain
+    const masterGain = createdGains[0]!;
+    const sfxGain = createdGains[1]!;
+    const musicGain = createdGains[2]!;
+
+    synth.setSfxEnabled(false);
+    expect(sfxGain.gain.value).toBe(0);
+    expect(musicGain.gain.value).toBeGreaterThan(0);
+    synth.play('eat');
+    expect(createdOscillators).toHaveLength(0);
+
+    synth.setSfxEnabled(true);
+    synth.setSfxVolume(50);
+    expect(sfxGain.gain.value).toBeCloseTo(0.5);
+    synth.play('levelUp');
+    expect(createdOscillators.length).toBeGreaterThan(0);
+
+    synth.setMusicEnabled(false);
+    expect(musicGain.gain.value).toBe(0);
+    synth.setMusicEnabled(true);
+    synth.setMusicVolume(100);
+    expect(musicGain.gain.value).toBeCloseTo(0.34);
+
+    synth.setMasterVolume(25);
+    expect(masterGain.gain.value).toBeCloseTo(0.25 * 0.56);
+    synth.setMuted(true);
+    expect(masterGain.gain.value).toBe(0);
   });
 
   it('clamps stereo pan to [-0.4, +0.4] and advances pentatonic ladder within 2.5s', () => {

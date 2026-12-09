@@ -28,6 +28,7 @@ export type SoundEffect =
   | 'gameOver'
   | 'newRecord'
   | 'milestone'
+  | 'levelUp'
   | 'click'
   | 'ready';
 
@@ -56,11 +57,22 @@ export function nextLadderStep(
 }
 
 export interface AudioSynth {
-  unlock(): void;
+  unlock(): AudioContext | null;
   setMuted(muted: boolean): void;
   isMuted(): boolean;
   setVolume(volume: number): void;
   getVolume(): number;
+  setMasterVolume(volume: number): void;
+  getMasterVolume(): number;
+  setSfxEnabled(enabled: boolean): void;
+  isSfxEnabled(): boolean;
+  setSfxVolume(volume: number): void;
+  getSfxVolume(): number;
+  setMusicEnabled(enabled: boolean): void;
+  isMusicEnabled(): boolean;
+  setMusicVolume(volume: number): void;
+  getMusicVolume(): number;
+  getMusicChannel(): { ctx: AudioContext; gain: GainNode } | null;
   setPack(pack: SoundPack): void;
   play(effect: SoundEffect, options?: { xNorm?: number; nowMs?: number; dir?: Direction }): void;
 }
@@ -99,18 +111,48 @@ export function createAudioSynth(
   let ctx: AudioContext | null = null;
   let bus: AudioNode | null = null;
   let master: GainNode | null = null;
+  let sfxGain: GainNode | null = null;
+  let musicGain: GainNode | null = null;
   let muted = initialMuted;
-  let volume = Math.max(0, Math.min(100, initialVolume));
+  let masterVolume = Math.max(0, Math.min(100, initialVolume));
+  let sfxEnabled = true;
+  let sfxVolume = 80;
+  let musicEnabled = true;
+  let musicVolume = 65;
   let pack: SoundPack = 'cristal';
   let activeVoices = 0;
   let ladderIdx = -1;
   let lastEatMs = -Infinity;
+  let lastTurnMs = -Infinity;
+  let lastTurnDir: Direction | undefined;
+  let lastClickMs = -Infinity;
   let eatVariant = 0;
   let tongueVariant = 0;
   let dizzyVariant = 0;
 
-  function effectiveGain(): number {
-    return muted ? 0 : (volume / 100) * 0.48;
+  function effectiveMasterGain(): number {
+    return muted ? 0 : (masterVolume / 100) * 0.56;
+  }
+
+  function effectiveSfxGain(): number {
+    return sfxEnabled ? sfxVolume / 100 : 0;
+  }
+
+  function effectiveMusicGain(): number {
+    return musicEnabled ? (musicVolume / 100) * 0.34 : 0;
+  }
+
+  function smoothParam(param: AudioParam | undefined, target: number): void {
+    if (!param || !ctx) {
+      return;
+    }
+    if (typeof param.setTargetAtTime === 'function') {
+      param.setTargetAtTime(target, ctx.currentTime, 0.018);
+    } else if (typeof param.setValueAtTime === 'function') {
+      param.setValueAtTime(target, ctx.currentTime);
+    } else {
+      param.value = target;
+    }
   }
 
   function makeWarmDriveCurve(): Float32Array<ArrayBuffer> {
@@ -143,22 +185,30 @@ export function createAudioSynth(
     }
     if (ctx && !master) {
       master = ctx.createGain();
-      master.gain.value = effectiveGain();
+      master.gain.value = effectiveMasterGain();
       master.connect(ctx.destination);
 
-      let postBus: AudioNode = master;
+      sfxGain = ctx.createGain();
+      sfxGain.gain.value = effectiveSfxGain();
+      sfxGain.connect(master);
+
+      musicGain = ctx.createGain();
+      musicGain.gain.value = effectiveMusicGain();
+      musicGain.connect(master);
+
+      let postBus: AudioNode = sfxGain;
       if (typeof ctx.createWaveShaper === 'function') {
         try {
           const shaper = ctx.createWaveShaper();
           shaper.curve = makeWarmDriveCurve();
-          shaper.connect(master);
+          shaper.connect(sfxGain);
           postBus = shaper;
         } catch {
-          postBus = master;
+          postBus = sfxGain;
         }
       }
 
-      // AUD-01: SFX bus -> DynamicsCompressor (-16 dB, ratio 3.5) -> warm saturation -> master
+      // AUD-01: SFX bus -> DynamicsCompressor (-16 dB, ratio 3.5) -> warm saturation -> sfxGain -> master
       if (typeof ctx.createDynamicsCompressor === 'function') {
         const comp = ctx.createDynamicsCompressor();
         comp.threshold.value = -16;
@@ -181,7 +231,7 @@ export function createAudioSynth(
             reverbGain.gain.value = 0.14;
             comp.connect(convolver);
             convolver.connect(reverbGain);
-            reverbGain.connect(master);
+            reverbGain.connect(sfxGain);
           } catch {
             // Optional reverb send
           }
@@ -367,18 +417,17 @@ export function createAudioSynth(
   }
 
   return {
-    unlock(): void {
+    unlock(): AudioContext | null {
       const audioCtx = resolveContext();
       if (audioCtx && audioCtx.state === 'suspended') {
         void audioCtx.resume().catch(() => undefined);
       }
+      return audioCtx;
     },
 
     setMuted(nextMuted: boolean): void {
       muted = nextMuted;
-      if (master && ctx) {
-        master.gain.setValueAtTime(effectiveGain(), ctx.currentTime);
-      }
+      smoothParam(master?.gain, effectiveMasterGain());
     },
 
     isMuted(): boolean {
@@ -386,14 +435,65 @@ export function createAudioSynth(
     },
 
     setVolume(nextVolume: number): void {
-      volume = Math.max(0, Math.min(100, nextVolume));
-      if (master && ctx) {
-        master.gain.setValueAtTime(effectiveGain(), ctx.currentTime);
-      }
+      masterVolume = Math.max(0, Math.min(100, nextVolume));
+      smoothParam(master?.gain, effectiveMasterGain());
     },
 
     getVolume(): number {
-      return volume;
+      return masterVolume;
+    },
+
+    setMasterVolume(nextVolume: number): void {
+      masterVolume = Math.max(0, Math.min(100, nextVolume));
+      smoothParam(master?.gain, effectiveMasterGain());
+    },
+
+    getMasterVolume(): number {
+      return masterVolume;
+    },
+
+    setSfxEnabled(enabled: boolean): void {
+      sfxEnabled = enabled;
+      smoothParam(sfxGain?.gain, effectiveSfxGain());
+    },
+
+    isSfxEnabled(): boolean {
+      return sfxEnabled;
+    },
+
+    setSfxVolume(nextVolume: number): void {
+      sfxVolume = Math.max(0, Math.min(100, nextVolume));
+      smoothParam(sfxGain?.gain, effectiveSfxGain());
+    },
+
+    getSfxVolume(): number {
+      return sfxVolume;
+    },
+
+    setMusicEnabled(enabled: boolean): void {
+      musicEnabled = enabled;
+      smoothParam(musicGain?.gain, effectiveMusicGain());
+    },
+
+    isMusicEnabled(): boolean {
+      return musicEnabled;
+    },
+
+    setMusicVolume(nextVolume: number): void {
+      musicVolume = Math.max(0, Math.min(100, nextVolume));
+      smoothParam(musicGain?.gain, effectiveMusicGain());
+    },
+
+    getMusicVolume(): number {
+      return musicVolume;
+    },
+
+    getMusicChannel(): { ctx: AudioContext; gain: GainNode } | null {
+      const audioCtx = resolveContext();
+      if (!audioCtx || !musicGain) {
+        return null;
+      }
+      return { ctx: audioCtx, gain: musicGain };
     },
 
     setPack(nextPack: SoundPack): void {
@@ -401,7 +501,7 @@ export function createAudioSynth(
     },
 
     play(effect: SoundEffect, options = {}): void {
-      if (muted || volume <= 0) {
+      if (muted || masterVolume <= 0 || !sfxEnabled || sfxVolume <= 0) {
         return;
       }
       const audioCtx = resolveContext();
@@ -633,25 +733,30 @@ export function createAudioSynth(
           );
           break;
         case 'turn': {
-          // Snappy arcade directional navigation pop + crisp directional air-glide
+          // Subtle soft movement glide with directional contour & rapid-repeat protection
           const dir = options.dir;
+          if (dir !== undefined && nowMs - lastTurnMs < 24 && lastTurnDir === dir) {
+            break;
+          }
+          lastTurnMs = nowMs;
+          lastTurnDir = dir;
           const dirSpec: Record<
             Direction,
             { f0: number; f1: number; nHz: number; panBias: number }
           > = {
-            up: { f0: 420, f1: 660, nHz: 3300, panBias: 0 },
-            down: { f0: 410, f1: 235, nHz: 1450, panBias: 0 },
-            left: { f0: 340, f1: 420, nHz: 2150, panBias: -0.24 },
-            right: { f0: 510, f1: 625, nHz: 2750, panBias: 0.24 },
+            up: { f0: 360, f1: 520, nHz: 2400, panBias: 0 },
+            down: { f0: 350, f1: 215, nHz: 1200, panBias: 0 },
+            left: { f0: 310, f1: 370, nHz: 1700, panBias: -0.24 },
+            right: { f0: 420, f1: 510, nHz: 2100, panBias: 0.24 },
           };
-          const spec = dir ? dirSpec[dir] : { f0: 480, f1: 580, nHz: 2400, panBias: 0 };
+          const spec = dir ? dirSpec[dir] : { f0: 390, f1: 470, nHz: 1850, panBias: 0 };
           const turnPan = Math.max(-0.4, Math.min(0.4, pan + spec.panBias));
           scheduleFoley(audioCtx, bus, turnPan, {
-            durationSec: 0.028,
+            durationSec: 0.024,
             centerHz: spec.nHz,
-            gainPeak: 0.14,
+            gainPeak: 0.095,
             filterType: 'bandpass',
-            q: 2.6,
+            q: 2.0,
           });
           scheduleTone(
             audioCtx,
@@ -660,11 +765,11 @@ export function createAudioSynth(
               type: pack === 'arcade' ? 'square' : 'triangle',
               freqStart: spec.f0,
               freqEnd: spec.f1,
-              durationSec: 0.056,
-              attackSec: 0.002,
-              volume: pack === 'arcade' ? 0.16 : 0.27,
-              lowPassHz: 2100,
-              q: 1.5,
+              durationSec: 0.048,
+              attackSec: 0.004,
+              volume: pack === 'arcade' ? 0.12 : 0.19,
+              lowPassHz: 1700,
+              q: 1.2,
             },
             turnPan,
           );
@@ -971,16 +1076,25 @@ export function createAudioSynth(
           break;
         }
         case 'gameOver':
+          // Dramatic descending defeat cascade
           ladderIdx = -1;
+          scheduleFoley(audioCtx, bus, pan, {
+            durationSec: 0.16,
+            centerHz: 340,
+            gainPeak: 0.18,
+            filterType: 'lowpass',
+            thumpHz: 85,
+          });
           scheduleTone(
             audioCtx,
             bus,
             {
-              type: 'sine',
-              freqStart: 95,
-              freqEnd: 42,
-              durationSec: 0.18,
-              volume: 0.68,
+              type: 'triangle',
+              freqStart: 220,
+              freqEnd: 55,
+              durationSec: 0.52,
+              attackSec: 0.004,
+              volume: 0.66,
               priority: true,
             },
             pan,
@@ -989,17 +1103,40 @@ export function createAudioSynth(
             audioCtx,
             bus,
             {
-              type: wave,
-              freqStart: 330,
-              freqEnd: 210,
-              durationSec: 0.24,
-              delaySec: 0.08,
-              volume: 0.42,
-              lowPassHz: 800,
+              type: pack === 'suave' ? 'triangle' : 'sawtooth',
+              freqStart: 440,
+              freqEnd: 138.59,
+              durationSec: 0.5,
+              delaySec: 0.04,
+              attackSec: 0.005,
+              volume: 0.4,
+              lowPassHz: 1120,
+              q: 1.8,
               priority: true,
             },
             pan,
           );
+          break;
+        case 'levelUp':
+          // Energetic ascending arcade level-up fanfare
+          [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((freq, idx) => {
+            scheduleTone(
+              audioCtx,
+              bus!,
+              {
+                type: idx === 4 ? 'triangle' : wave,
+                freqStart: freq,
+                freqEnd: idx === 4 ? freq * 1.015 : undefined,
+                durationSec: idx === 4 ? 0.28 : 0.072,
+                delaySec: idx * 0.048,
+                attackSec: 0.003,
+                volume: 0.48,
+                octaveUp: idx === 4,
+                priority: true,
+              },
+              0,
+            );
+          });
           break;
         case 'newRecord': {
           const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
@@ -1043,21 +1180,26 @@ export function createAudioSynth(
           );
           break;
         case 'click':
+          if (nowMs - lastClickMs < 35) {
+            break;
+          }
+          lastClickMs = nowMs;
           scheduleFoley(audioCtx, bus, 0, {
-            durationSec: 0.014,
-            centerHz: 2600,
-            gainPeak: 0.12,
+            durationSec: 0.012,
+            centerHz: 2200,
+            gainPeak: 0.085,
           });
           scheduleTone(
             audioCtx,
             bus,
             {
               type: 'triangle',
-              freqStart: 880,
-              freqEnd: 620,
-              durationSec: 0.026,
-              attackSec: 0.002,
-              volume: 0.34,
+              freqStart: 740,
+              freqEnd: 480,
+              durationSec: 0.024,
+              attackSec: 0.003,
+              volume: 0.26,
+              lowPassHz: 1850,
             },
             0,
           );

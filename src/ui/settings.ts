@@ -6,6 +6,7 @@ import { iconSvg } from './icons';
 
 export interface SettingsCallbacks {
   onChange(next: StoredSettings): void;
+  onOpenAudio?(trigger: HTMLElement): void;
   onExportCode(): string;
   onImportCode(code: string): boolean;
   onClose(): void;
@@ -60,6 +61,20 @@ export function createSettingsSheet(
         <option value="desierto">${s.themes.desierto}</option>
       </select>
     </label>
+    <div class="setting-row">
+      <span>${s.audioSettings}</span>
+      <button type="button" class="btn-secondary btn-compact" data-set="open-audio">
+        ${iconSvg('sliders')} <span>Abrir mezclador</span>
+      </button>
+    </div>
+    <label class="setting-row">
+      <span>${s.masterVolume}</span>
+      <input id="sj-volume" name="volume" type="range" min="0" max="100" step="5" data-set="volume" />
+    </label>
+    <label class="setting-row">
+      <span>${s.music}</span>
+      <input id="sj-musicEnabled" name="musicEnabled" type="checkbox" data-set="musicEnabled" />
+    </label>
     <label class="setting-row">
       <span>${s.sound}</span>
       <input id="sj-sound" name="sound" type="checkbox" data-set="sound" />
@@ -67,10 +82,6 @@ export function createSettingsSheet(
     <label class="setting-row">
       <span>${s.dizzySound}</span>
       <input id="sj-dizzySound" name="dizzySound" type="checkbox" data-set="dizzySound" />
-    </label>
-    <label class="setting-row">
-      <span>Volumen</span>
-      <input id="sj-volume" name="volume" type="range" min="0" max="100" step="5" data-set="volume" />
     </label>
     <label class="setting-row">
       <span>Vibración</span>
@@ -105,6 +116,8 @@ export function createSettingsSheet(
   const diffSelect = sheet.querySelector<HTMLSelectElement>('[data-set="difficulty"]')!;
   const modeSelect = sheet.querySelector<HTMLSelectElement>('[data-set="wallMode"]')!;
   const themeSelect = sheet.querySelector<HTMLSelectElement>('[data-set="theme"]')!;
+  const openAudioBtn = sheet.querySelector<HTMLButtonElement>('[data-set="open-audio"]')!;
+  const musicChk = sheet.querySelector<HTMLInputElement>('[data-set="musicEnabled"]')!;
   const soundChk = sheet.querySelector<HTMLInputElement>('[data-set="sound"]')!;
   const dizzySoundChk = sheet.querySelector<HTMLInputElement>('[data-set="dizzySound"]')!;
   const volumeRange = sheet.querySelector<HTMLInputElement>('[data-set="volume"]')!;
@@ -131,6 +144,7 @@ export function createSettingsSheet(
       wallMode: modeSelect.value as WallMode,
       theme: themeSelect.value as ThemeId,
       sound: soundChk.checked,
+      musicEnabled: musicChk.checked,
       dizzySound: dizzySoundChk.checked,
       volume: Number(volumeRange.value),
       haptics: hapticsChk.checked,
@@ -147,6 +161,7 @@ export function createSettingsSheet(
     diffSelect,
     modeSelect,
     themeSelect,
+    musicChk,
     soundChk,
     dizzySoundChk,
     volumeRange,
@@ -158,6 +173,11 @@ export function createSettingsSheet(
   ]) {
     el.addEventListener('change', emitChange);
   }
+
+  openAudioBtn.addEventListener('click', () => {
+    sheet.hidden = true;
+    callbacks.onOpenAudio?.(openAudioBtn);
+  });
 
   exportBtn.addEventListener('click', () => {
     const code = callbacks.onExportCode();
@@ -222,6 +242,7 @@ export function createSettingsSheet(
       diffSelect.value = settings.difficulty;
       modeSelect.value = settings.wallMode;
       themeSelect.value = settings.theme;
+      musicChk.checked = settings.musicEnabled;
       soundChk.checked = settings.sound;
       dizzySoundChk.checked = settings.dizzySound;
       volumeRange.value = String(settings.volume);

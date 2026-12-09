@@ -19,6 +19,10 @@ export interface StoredSettings {
   foodCount: FoodCount;
   theme: ThemeId;
   sound: boolean;
+  muted: boolean;
+  musicEnabled: boolean;
+  musicVolume: number;
+  sfxVolume: number;
   dizzySound: boolean;
   volume: number;
   haptics: boolean;
@@ -48,6 +52,10 @@ export function defaultSettings(systemReducedMotion = false): StoredSettings {
     foodCount: 1,
     theme: 'laguna',
     sound: true,
+    muted: false,
+    musicEnabled: true,
+    musicVolume: 65,
+    sfxVolume: 80,
     dizzySound: true,
     volume: 70,
     haptics: false,
@@ -148,6 +156,19 @@ export function createStorageManager(backend?: StorageLike | null) {
               ? parsed.theme
               : defaults.theme,
           sound: typeof parsed.sound === 'boolean' ? parsed.sound : defaults.sound,
+          muted: typeof parsed.muted === 'boolean' ? parsed.muted : defaults.muted,
+          musicEnabled:
+            typeof parsed.musicEnabled === 'boolean' ? parsed.musicEnabled : defaults.musicEnabled,
+          musicVolume:
+            typeof parsed.musicVolume === 'number' &&
+            parsed.musicVolume >= 0 &&
+            parsed.musicVolume <= 100
+              ? Math.round(parsed.musicVolume)
+              : defaults.musicVolume,
+          sfxVolume:
+            typeof parsed.sfxVolume === 'number' && parsed.sfxVolume >= 0 && parsed.sfxVolume <= 100
+              ? Math.round(parsed.sfxVolume)
+              : defaults.sfxVolume,
           dizzySound:
             typeof parsed.dizzySound === 'boolean' ? parsed.dizzySound : defaults.dizzySound,
           volume:

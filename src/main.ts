@@ -1,4 +1,5 @@
 import './styles/main.css';
+import { createMusicPlayer } from './audio/music';
 import { createAudioSynth, type SoundPack } from './audio/synth';
 import { computeLevelFromXp, type SelectedCosmetics } from './cosmetics/catalog';
 import { createCosmeticsStore } from './cosmetics/store';
@@ -19,7 +20,7 @@ import { createAnalyticsManager } from './platform/analytics';
 import { createConsentManager } from './platform/consent';
 import { formatNumber, getStrings } from './platform/i18n';
 import { initPwa } from './platform/pwa';
-import { createStorageManager } from './platform/storage';
+import { createStorageManager, type StoredSettings } from './platform/storage';
 import { createProgressStore, MISSION_POOL } from './progress/store';
 import { isCrashReason } from './render/concussion';
 import { createRenderer } from './render/renderer';
@@ -29,7 +30,6 @@ import { createDpad } from './ui/dpad';
 import { createHud } from './ui/hud';
 import { ICON_SPRITE_HTML } from './ui/icons';
 import { attachInputListeners } from './ui/input';
-import { createSettingsSheet } from './ui/settings';
 
 const app = document.getElementById('app');
 if (app) {
@@ -86,8 +86,13 @@ if (app) {
     renderer.resize(vw, state, window.innerHeight);
   };
   fitBoard();
-  const audio = createAudioSynth(!settings.sound, undefined, settings.volume);
+  const audio = createAudioSynth(settings.muted, undefined, settings.volume);
   audio.setPack(selectedCosmetics.sound as SoundPack);
+  audio.setSfxEnabled(settings.sound);
+  audio.setSfxVolume(settings.sfxVolume);
+  audio.setMusicEnabled(settings.musicEnabled);
+  audio.setMusicVolume(settings.musicVolume);
+  const music = createMusicPlayer(() => audio.getMusicChannel());
 
   const consent = createConsentManager();
   initPwa();
@@ -155,18 +160,19 @@ if (app) {
   const hud = createHud({
     onToggleSound(): void {
       audio.unlock();
-      settings = { ...settings, sound: !settings.sound };
-      storage.saveSettings(settings);
-      hud.setSound(settings.sound);
-      audio.setMuted(!settings.sound);
-      analytics.track({ name: 'mute_toggle', sound: settings.sound });
-      if (settings.sound) {
+      const nextMuted = !settings.muted;
+      applyAudioSettings({ ...settings, muted: nextMuted });
+      analytics.track({ name: 'mute_toggle', sound: !nextMuted });
+      if (!nextMuted) {
         audio.play('click');
       }
     },
+    onOpenAudio(trigger): void {
+      audio.unlock();
+      void openAudio(trigger);
+    },
     onTogglePause(): void {
       audio.unlock();
-      audio.play('click');
       if (state.status === 'PLAYING') {
         handlePause();
       } else if (state.status === 'PAUSED') {
@@ -175,12 +181,11 @@ if (app) {
     },
     onOpenModes(trigger): void {
       audio.unlock();
-      audio.play('click');
       void openModes(trigger);
     },
   });
 
-  hud.setSound(settings.sound);
+  hud.setSound(!settings.muted && (settings.sound || settings.musicEnabled), settings.volume);
   hud.setMode(getModeMeta(settings.gameMode).name);
   hud.updateScore(0, bestScore);
   hud.setPaused(false, false);
@@ -192,54 +197,144 @@ if (app) {
   card.append(hud.element, boardWrap);
   app.append(card, dpad);
 
-  const settingsSheet = createSettingsSheet(boardWrap, {
-    onChange(next): void {
-      const modeChanged =
-        next.difficulty !== settings.difficulty || next.wallMode !== settings.wallMode;
-      const themeChanged = next.theme !== settings.theme;
-      settings = { ...next };
-      storage.saveSettings(settings);
-      document.documentElement.dataset['theme'] = settings.theme;
-      dpad.hidden = !settings.dpad;
-      hud.setSound(settings.sound);
-      audio.setMuted(!settings.sound);
-      audio.setVolume(settings.volume);
-      audio.play('click');
-      if (themeChanged) {
-        selectedCosmetics = { ...selectedCosmetics, environment: settings.theme };
-        cosmeticsStore.setSelected(selectedCosmetics);
-      }
-      renderer.setOptions({
-        themeId: settings.theme,
-        reducedMotion: settings.reducedMotion,
-        cosmetics: selectedCosmetics,
-      });
-      boardWrap.classList.toggle('no-motion', settings.reducedMotion);
-      fitBoard();
-      cards.setTheme(settings.theme, !settings.reducedMotion && !renderer.isLowPower());
-
-      if (modeChanged) {
-        state.difficulty = settings.difficulty;
-        state.mode = settings.wallMode;
-        bestScore = storage.getBestScore(state.mode, state.difficulty);
-        hud.updateScore(state.score, bestScore);
-      }
-      analytics.track({ name: 'settings_change', setting: 'updated' });
-    },
-    onExportCode: () => progressStore.exportCode(),
-    onImportCode: (code) => progressStore.importCode(code),
-    onClose(): void {
-      cards.showState(
-        state.status,
-        state.score,
-        bestScore,
-        isNewRecord,
-        !hasPlayedOnce,
-        buildRetentionSummary(),
-      );
-      renderer.render(state, 0, performance.now());
-    },
+  app.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest('button');
+    if (!btn || btn.disabled) {
+      return;
+    }
+    if (btn.dataset['hud'] === 'sound' || btn.dataset['aud'] === 'mute') {
+      return;
+    }
+    audio.unlock();
+    audio.play('click');
   });
+
+  function applyAudioSettings(next: StoredSettings): void {
+    settings = { ...next };
+    storage.saveSettings(settings);
+    audio.setMuted(settings.muted);
+    audio.setMasterVolume(settings.volume);
+    audio.setSfxEnabled(settings.sound);
+    audio.setSfxVolume(settings.sfxVolume);
+    audio.setMusicEnabled(settings.musicEnabled);
+    audio.setMusicVolume(settings.musicVolume);
+    hud.setSound(!settings.muted && (settings.sound || settings.musicEnabled), settings.volume);
+    audioPanel?.sync(settings);
+
+    const musicAllowed =
+      settings.musicEnabled && !settings.muted && settings.volume > 0 && settings.musicVolume > 0;
+    if (!musicAllowed) {
+      if (music.getState() !== 'stopped') {
+        music.stopImmediate();
+      }
+    } else if (
+      (state.status === 'PLAYING' || audioPanel?.isOpen()) &&
+      music.getState() !== 'playing'
+    ) {
+      music.startFadeIn(0.4);
+    }
+  }
+
+  let audioPanel: Awaited<ReturnType<typeof loadAudio>> | null = null;
+  async function loadAudio() {
+    const mod = await import('./ui/audio-panel');
+    return mod.createAudioPanel(boardWrap, {
+      onChange(next): void {
+        applyAudioSettings(next);
+        analytics.track({ name: 'settings_change', setting: 'audio' });
+      },
+      onPreviewSfx(): void {
+        audio.unlock();
+        audio.play('click');
+      },
+      onClose(): void {
+        if (state.status !== 'PLAYING' && music.getState() === 'playing') {
+          music.fadeOutAndStop(0.28);
+        }
+        renderer.render(state, 0, performance.now());
+      },
+    });
+  }
+
+  async function openAudio(trigger: HTMLElement): Promise<void> {
+    if (customizePanel?.isOpen()) customizePanel.close();
+    if (modesPanel?.isOpen()) modesPanel.close();
+    if (settingsSheet?.isOpen()) settingsSheet.close();
+    if (state.status === 'PLAYING') {
+      handlePause();
+    }
+    if (!audioPanel) {
+      audioPanel = await loadAudio();
+    }
+    audioPanel.open(settings, trigger);
+    if (
+      settings.musicEnabled &&
+      !settings.muted &&
+      settings.volume > 0 &&
+      settings.musicVolume > 0
+    ) {
+      music.startFadeIn(0.45);
+    }
+  }
+
+  let settingsSheet: Awaited<ReturnType<typeof loadSettings>> | null = null;
+  async function loadSettings() {
+    const mod = await import('./ui/settings');
+    return mod.createSettingsSheet(boardWrap, {
+      onChange(next): void {
+        const modeChanged =
+          next.difficulty !== settings.difficulty || next.wallMode !== settings.wallMode;
+        const themeChanged = next.theme !== settings.theme;
+        applyAudioSettings(next);
+        document.documentElement.dataset['theme'] = settings.theme;
+        dpad.hidden = !settings.dpad;
+        if (themeChanged) {
+          selectedCosmetics = { ...selectedCosmetics, environment: settings.theme };
+          cosmeticsStore.setSelected(selectedCosmetics);
+        }
+        renderer.setOptions({
+          themeId: settings.theme,
+          reducedMotion: settings.reducedMotion,
+          cosmetics: selectedCosmetics,
+        });
+        boardWrap.classList.toggle('no-motion', settings.reducedMotion);
+        fitBoard();
+        cards.setTheme(settings.theme, !settings.reducedMotion && !renderer.isLowPower());
+
+        if (modeChanged) {
+          state.difficulty = settings.difficulty;
+          state.mode = settings.wallMode;
+          bestScore = storage.getBestScore(state.mode, state.difficulty);
+          hud.updateScore(state.score, bestScore);
+        }
+        analytics.track({ name: 'settings_change', setting: 'updated' });
+      },
+      onOpenAudio: (trigger) => void openAudio(trigger),
+      onExportCode: () => progressStore.exportCode(),
+      onImportCode: (code) => progressStore.importCode(code),
+      onClose(): void {
+        cards.showState(
+          state.status,
+          state.score,
+          bestScore,
+          isNewRecord,
+          !hasPlayedOnce,
+          buildRetentionSummary(),
+        );
+        renderer.render(state, 0, performance.now());
+      },
+    });
+  }
+
+  async function openSettings(trigger: HTMLElement): Promise<void> {
+    if (customizePanel?.isOpen()) customizePanel.close();
+    if (modesPanel?.isOpen()) modesPanel.close();
+    if (audioPanel?.isOpen()) audioPanel.close();
+    if (!settingsSheet) {
+      settingsSheet = await loadSettings();
+    }
+    settingsSheet.open(settings, trigger);
+  }
 
   function syncThemeFromEnv(env: string): void {
     if (env === 'laguna' || env === 'pradera' || env === 'noche' || env === 'desierto') {
@@ -293,7 +388,8 @@ if (app) {
 
   async function openCustomize(trigger: HTMLElement): Promise<void> {
     if (modesPanel?.isOpen()) modesPanel.close();
-    if (settingsSheet.isOpen()) settingsSheet.close();
+    if (settingsSheet?.isOpen()) settingsSheet.close();
+    if (audioPanel?.isOpen()) audioPanel.close();
     if (!customizePanel) {
       customizePanel = await loadCustomize();
     }
@@ -333,6 +429,7 @@ if (app) {
         cosmeticsStore.setSelected(selectedCosmetics);
         syncThemeFromEnv(meta.defaultEnv);
         clearEndSequenceTimers();
+        music.stopImmediate();
         renderer.clearEffects();
         cards.setCollapseScreenshot(null);
         renderer.setOptions({ cosmetics: selectedCosmetics, themeId: settings.theme });
@@ -359,7 +456,8 @@ if (app) {
 
   async function openModes(trigger: HTMLElement): Promise<void> {
     if (customizePanel?.isOpen()) customizePanel.close();
-    if (settingsSheet.isOpen()) settingsSheet.close();
+    if (settingsSheet?.isOpen()) settingsSheet.close();
+    if (audioPanel?.isOpen()) audioPanel.close();
     if (state.status === 'PLAYING') {
       handlePause();
     }
@@ -382,11 +480,7 @@ if (app) {
     onResume: () => handleResume(),
     onRestart: () => handleRestart(),
     onOpenModes: (trigger) => void openModes(trigger),
-    onOpenSettings: (trigger) => {
-      if (customizePanel?.isOpen()) customizePanel.close();
-      if (modesPanel?.isOpen()) modesPanel.close();
-      settingsSheet.open(settings, trigger);
-    },
+    onOpenSettings: (trigger) => void openSettings(trigger),
     onOpenCustomize: (trigger) => void openCustomize(trigger),
     onSurprise: () => void applySurprise(),
     onShare: async () => {
@@ -436,19 +530,23 @@ if (app) {
 
   let rafId = 0;
   let dizzyTimerId = 0;
+  let gameOverSfxTimerId = 0;
   let recordTimerId = 0;
   let crashShotTimerId = 0;
   let crashRevealTimerId = 0;
+  let runLevel = 1;
   let lastFlickCycle = -1;
   let lastProximityFlickMs = -1000;
   let lastMagnetSfxMs = -1000;
 
   function clearEndSequenceTimers(): void {
     window.clearTimeout(dizzyTimerId);
+    window.clearTimeout(gameOverSfxTimerId);
     window.clearTimeout(recordTimerId);
     window.clearTimeout(crashShotTimerId);
     window.clearTimeout(crashRevealTimerId);
     dizzyTimerId = 0;
+    gameOverSfxTimerId = 0;
     recordTimerId = 0;
     crashShotTimerId = 0;
     crashRevealTimerId = 0;
@@ -554,6 +652,7 @@ if (app) {
       if (ev.type === 'start') {
         gameStartMs = nowMs;
         gameBonusEaten = 0;
+        runLevel = 1;
         lastFlickCycle = Math.floor(nowMs / 4800);
         lastProximityFlickMs = nowMs;
         audio.play('ready');
@@ -568,7 +667,12 @@ if (app) {
           bestScore = ev.score;
           isNewRecord = true;
         }
-        if (ev.score === 10 || ev.score === 25 || ev.score === 50 || ev.score === 100) {
+        const nextRunLevel = Math.floor(state.foodsEaten / 5) + 1;
+        if (nextRunLevel > runLevel) {
+          runLevel = nextRunLevel;
+          audio.play('levelUp', { xNorm, nowMs });
+          cards.showToast(`⚡ ¡Nivel ${runLevel}!`);
+        } else if (ev.score === 10 || ev.score === 25 || ev.score === 50 || ev.score === 100) {
           audio.play('milestone');
         }
         hud.updateScore(ev.score, bestScore);
@@ -645,8 +749,9 @@ if (app) {
         ) {
           isNewRecord = true;
         }
+        const prevXpLevel = computeLevelFromXp(progressStore.getState().xp).level;
         const durationSec = gameStartMs > 0 ? Math.round((nowMs - gameStartMs) / 1000) : 0;
-        const { newAchievements } = progressStore.recordGame({
+        const recorded = progressStore.recordGame({
           score: state.score,
           apples: state.foodsEaten,
           bonusEaten: gameBonusEaten,
@@ -655,11 +760,15 @@ if (app) {
           mode: state.mode,
           difficulty: state.difficulty,
         });
-        if (settings.showMissions && newAchievements.length > 0) {
-          cards.showToast(`🏆 Logro: ${newAchievements[0]!.label}`);
-          analytics.track({ name: 'unlock', id: newAchievements[0]!.id });
+        const nextXpLevel = computeLevelFromXp(recorded.state.xp).level;
+        if (nextXpLevel > prevXpLevel) {
+          cards.showToast(`🌟 ¡Subiste al Nivel ${nextXpLevel}!`);
+        } else if (settings.showMissions && recorded.newAchievements.length > 0) {
+          cards.showToast(`🏆 Logro: ${recorded.newAchievements[0]!.label}`);
+          analytics.track({ name: 'unlock', id: recorded.newAchievements[0]!.id });
         }
         clearEndSequenceTimers();
+        music.fadeOutAndStop(0.65);
         if (ev.type === 'won') {
           audio.play('win', { xNorm });
         } else {
@@ -671,18 +780,25 @@ if (app) {
                 ? 'wallHit'
                 : 'gameOver';
           audio.play(crashSfx, { xNorm });
-          if (isCrash && settings.dizzySound) {
-            dizzyTimerId = window.setTimeout(() => {
+          if (isCrash) {
+            if (settings.dizzySound) {
+              dizzyTimerId = window.setTimeout(() => {
+                if (state.status === 'GAME_OVER') {
+                  audio.play('dizzyEyes', { xNorm });
+                }
+              }, 140);
+            }
+            gameOverSfxTimerId = window.setTimeout(() => {
               if (state.status === 'GAME_OVER') {
-                audio.play('dizzyEyes', { xNorm });
+                audio.play('gameOver', { xNorm });
               }
-            }, 140);
+            }, 340);
           }
-          if (isNewRecord) {
-            const recordDelayMs = !isCrash ? 260 : settings.reducedMotion ? 440 : 1720;
+          if (isNewRecord || nextXpLevel > prevXpLevel) {
+            const recordDelayMs = !isCrash ? 360 : settings.reducedMotion ? 520 : 1720;
             recordTimerId = window.setTimeout(() => {
               if (state.status === 'GAME_OVER') {
-                audio.play('newRecord', { xNorm });
+                audio.play(isNewRecord ? 'newRecord' : 'levelUp', { xNorm });
               }
             }, recordDelayMs);
           }
@@ -767,6 +883,14 @@ if (app) {
     processEvents(events);
     hud.setPaused(false, true);
     cards.showState(state.status, state.score, bestScore, false, false);
+    if (
+      settings.musicEnabled &&
+      !settings.muted &&
+      settings.volume > 0 &&
+      settings.musicVolume > 0
+    ) {
+      music.startFadeIn(0.55);
+    }
     loop.reset();
     ensureRaf();
   }
@@ -775,6 +899,7 @@ if (app) {
     const events = pauseGame(state);
     if (events.length > 0) {
       audio.play('pause');
+      music.pause(0.08);
       hud.setPaused(true, true);
       cards.showState(state.status, state.score, bestScore, false, false);
       renderer.render(state, 0, performance.now());
@@ -786,6 +911,14 @@ if (app) {
     const events = resumeGame(state);
     if (events.length > 0) {
       audio.play('resume');
+      if (
+        settings.musicEnabled &&
+        !settings.muted &&
+        settings.volume > 0 &&
+        settings.musicVolume > 0
+      ) {
+        music.resume(0.25);
+      }
       hud.setPaused(false, true);
       cards.showState(state.status, state.score, bestScore, false, false);
       loop.reset();
@@ -797,6 +930,7 @@ if (app) {
     clearEndSequenceTimers();
     renderer.clearEffects();
     cards.setCollapseScreenshot(null);
+    audio.unlock();
     isNewRecord = false;
     analytics.track({ name: 'restart' });
     bestScore = storage.getBestScore(
@@ -816,6 +950,14 @@ if (app) {
     hud.setPaused(false, true);
     cards.showState(state.status, 0, bestScore, false, false);
     processEvents(events);
+    if (
+      settings.musicEnabled &&
+      !settings.muted &&
+      settings.volume > 0 &&
+      settings.musicVolume > 0
+    ) {
+      music.startFadeIn(0.55);
+    }
     loop.reset();
     ensureRaf();
   }
@@ -830,7 +972,8 @@ if (app) {
 
   attachInputListeners(boardWrap, {
     isBlocked: () =>
-      settingsSheet.isOpen() ||
+      (settingsSheet?.isOpen() ?? false) ||
+      (audioPanel?.isOpen() ?? false) ||
       (customizePanel?.isOpen() ?? false) ||
       (modesPanel?.isOpen() ?? false),
     onDirection: handleDirection,
@@ -858,8 +1001,12 @@ if (app) {
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && state.status === 'PLAYING') {
-      handlePause();
+    if (document.hidden) {
+      if (state.status === 'PLAYING') {
+        handlePause();
+      } else {
+        music.pause(0.05);
+      }
     } else if (!document.hidden && state.status !== 'PAUSED') {
       ensureRaf();
     }
@@ -869,6 +1016,10 @@ if (app) {
     if (state.status === 'PLAYING') {
       handlePause();
     }
+  });
+
+  window.addEventListener('pagehide', () => {
+    music.stopImmediate();
   });
 
   ensureRaf();

@@ -3,6 +3,11 @@ export type IconName =
   | 'trophy'
   | 'sound-on'
   | 'sound-off'
+  | 'sound-low'
+  | 'sound-mid'
+  | 'sound-high'
+  | 'music'
+  | 'sliders'
   | 'pause'
   | 'play'
   | 'gear'
@@ -27,8 +32,24 @@ export const ICON_SPRITE_HTML = `<svg xmlns="http://www.w3.org/2000/svg" class="
   <symbol id="i-sound-on" viewBox="0 0 24 24">
     <path d="M4 10v4h4l5 4V6L8 10H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>
   </symbol>
+  <symbol id="i-sound-high" viewBox="0 0 24 24">
+    <path d="M4 10v4h4l5 4V6L8 10H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>
+  </symbol>
+  <symbol id="i-sound-mid" viewBox="0 0 24 24">
+    <path d="M4 10v4h4l5 4V6L8 10H4zM16.5 8.5a5 5 0 0 1 0 7"/>
+  </symbol>
+  <symbol id="i-sound-low" viewBox="0 0 24 24">
+    <path d="M4 10v4h4l5 4V6L8 10H4z"/>
+  </symbol>
   <symbol id="i-sound-off" viewBox="0 0 24 24">
     <path d="M4 10v4h4l5 4V6L8 10H4zM17 9l4 6M21 9l-4 6"/>
+  </symbol>
+  <symbol id="i-music" viewBox="0 0 24 24">
+    <path d="M9 17V6l10-2v11"/>
+    <circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>
+  </symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24">
+    <path d="M4 7h16M4 12h16M4 17h16M9 4v6M15 9v6M11 14v6"/>
   </symbol>
   <symbol id="i-pause" viewBox="0 0 24 24">
     <path d="M8 5v14M16 5v14"/>
@@ -68,4 +89,17 @@ export const ICON_SPRITE_HTML = `<svg xmlns="http://www.w3.org/2000/svg" class="
 
 export function iconSvg(name: IconName): string {
   return `<svg class="icon" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+}
+
+export function resolveVolumeIcon(volume: number, enabled: boolean): IconName {
+  if (!enabled || volume <= 0) {
+    return 'sound-off';
+  }
+  if (volume <= 33) {
+    return 'sound-low';
+  }
+  if (volume <= 66) {
+    return 'sound-mid';
+  }
+  return 'sound-high';
 }
