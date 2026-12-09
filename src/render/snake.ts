@@ -1,5 +1,16 @@
 import { type SelectedCosmetics, DEFAULT_COSMETICS } from '../cosmetics/catalog';
 import { type Cell, type Direction, type GameState, type WallMode } from '../game/types';
+import {
+  computeConcussionAlpha,
+  computeConcussionStars,
+  computeHeadFlashAlpha,
+  computeHeadRecoil,
+  computeHeadWobble,
+  computeImpactSquash,
+  drawCartoonStar,
+  drawConcussionSparkles,
+  isCrashReason,
+} from './concussion';
 import { type ThemePalette } from './themes';
 
 export interface Point {
@@ -22,6 +33,13 @@ export interface SnakeAnimState {
   angleStartMs: number;
   deathStartMs: number;
   deathReason?: 'wall' | 'self' | 'obstacle' | 'time';
+  concussionActive?: boolean;
+  impactX?: number;
+  impactY?: number;
+  impactDirAngle?: number;
+  boardWidthPx?: number;
+  boardHeightPx?: number;
+  reducedMotion?: boolean;
   bestScore: number;
 }
 
@@ -208,6 +226,9 @@ export function drawSnake(
   cosmetics: SelectedCosmetics = DEFAULT_COSMETICS,
 ): void {
   const isDead = state.status === 'GAME_OVER';
+  const isCrash = isDead && Boolean(anim.concussionActive) && isCrashReason(anim.deathReason);
+  const crashReason = isCrashReason(anim.deathReason) ? anim.deathReason : 'wall';
+  const reducedMotion = Boolean(anim.reducedMotion);
   const points = buildSnakePoints(
     state.snake,
     state.status === 'PLAYING' ? anim.prevHead : null,
@@ -226,10 +247,11 @@ export function drawSnake(
   const cornerRadius = cellSize * 0.45;
   const slitherAmp = tier >= 2 && state.status === 'PLAYING' ? cellSize * 0.04 : 0;
 
-  // White flash during the first 80ms of death (ANI-08)
-  const deathElapsed = isDead ? nowMs - anim.deathStartMs : 999;
-  const isDeathFlash = isDead && deathElapsed < 80;
-  const baseColor = isDeathFlash ? '#FFFFFF' : isDead ? palette.snakeDead : palette.snakeBody;
+  // Preserve original snake colors and markings during concussion (brief flash is overlaid on head only)
+  const deathElapsed = isDead ? Math.max(0, nowMs - anim.deathStartMs) : -1;
+  const concussionAlpha = isCrash ? computeConcussionAlpha(deathElapsed) : 0;
+  const isConcussionActive = isCrash && concussionAlpha > 0;
+  const baseColor = palette.snakeBody;
   const isGhost = state.gameMode === 'fantasma';
 
   ctx.save();
@@ -259,8 +281,8 @@ export function drawSnake(
   ctx.lineWidth = cellSize * 0.78;
   ctx.stroke();
 
-  // Pattern overlays (rayas, lunares, escamas, degradado, camuflaje)
-  if (!isDead && cosmetics.pattern !== 'liso') {
+  // Pattern overlays (rayas, lunares, escamas, degradado, camuflaje) — preserved across concussion
+  if (cosmetics.pattern !== 'liso') {
     ctx.save();
     if (cosmetics.pattern === 'rayas') {
       ctx.setLineDash([cellSize * 0.28, cellSize * 0.34]);
@@ -306,36 +328,34 @@ export function drawSnake(
     ctx.restore();
   }
 
-  // Stroke 3: highlight stripe (highlight at 60%, width 0.28, offset -0.10 cell up and left)
-  if (!isDead) {
-    ctx.save();
-    ctx.globalAlpha = isGhost ? 0.35 : 0.6;
-    traceRoundedSegments(
-      ctx,
-      segments,
-      cornerRadius,
-      -cellSize * 0.1,
-      -cellSize * 0.1,
-      slitherAmp,
-      nowMs,
-    );
-    ctx.strokeStyle = palette.snakeHighlight;
-    ctx.lineWidth = cellSize * 0.28;
-    ctx.stroke();
+  // Stroke 3: highlight stripe — preserved across concussion
+  ctx.save();
+  ctx.globalAlpha = isGhost ? 0.35 : 0.6;
+  traceRoundedSegments(
+    ctx,
+    segments,
+    cornerRadius,
+    -cellSize * 0.1,
+    -cellSize * 0.1,
+    slitherAmp,
+    nowMs,
+  );
+  ctx.strokeStyle = palette.snakeHighlight;
+  ctx.lineWidth = cellSize * 0.28;
+  ctx.stroke();
 
-    // Subtle iridescent highlight specks along body (from master sheet)
-    if (tier >= 2) {
-      ctx.globalAlpha = 0.75;
-      for (let i = 1; i < points.length - 1; i += 2) {
-        const pt = points[i]!;
-        ctx.fillStyle = i % 4 === 1 ? '#98F5D4' : '#FFD23F';
-        ctx.beginPath();
-        ctx.arc(pt.x - cellSize * 0.12, pt.y - cellSize * 0.12, cellSize * 0.05, 0, Math.PI * 2);
-        ctx.fill();
-      }
+  // Subtle iridescent highlight specks along body (from master sheet)
+  if (tier >= 2) {
+    ctx.globalAlpha = 0.75;
+    for (let i = 1; i < points.length - 1; i += 2) {
+      const pt = points[i]!;
+      ctx.fillStyle = i % 4 === 1 ? '#98F5D4' : '#FFD23F';
+      ctx.beginPath();
+      ctx.arc(pt.x - cellSize * 0.12, pt.y - cellSize * 0.12, cellSize * 0.05, 0, Math.PI * 2);
+      ctx.fill();
     }
-    ctx.restore();
   }
+  ctx.restore();
 
   // Red-tinted swallow bulge travelling down the body at 5 cells/s (Section 14.3)
   let tailPlumpScale = 1;
@@ -368,7 +388,7 @@ export function drawSnake(
 
   // Tapered tail tip (or second turquoise head "Gemi" in dos_bocas mode)
   const tailPt = points[points.length - 1]!;
-  if (state.gameMode === 'dos_bocas' && !isDead) {
+  if (state.gameMode === 'dos_bocas') {
     ctx.fillStyle = '#2FC4B2';
     ctx.beginPath();
     ctx.arc(tailPt.x, tailPt.y, cellSize * 0.42, 0, Math.PI * 2);
@@ -388,12 +408,10 @@ export function drawSnake(
     ctx.beginPath();
     ctx.arc(tailPt.x, tailPt.y, cellSize * 0.21 * tailPlumpScale, 0, Math.PI * 2);
     ctx.fill();
-    if (!isDead) {
-      ctx.fillStyle = tailPlumpScale > 1 ? '#FFD23F' : palette.snakeHighlight;
-      ctx.beginPath();
-      ctx.arc(tailPt.x, tailPt.y, cellSize * 0.08 * tailPlumpScale, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.fillStyle = tailPlumpScale > 1 ? '#FFD23F' : palette.snakeHighlight;
+    ctx.beginPath();
+    ctx.arc(tailPt.x, tailPt.y, cellSize * 0.08 * tailPlumpScale, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.restore();
 
@@ -452,53 +470,69 @@ export function drawSnake(
     hasFood: nearestFood !== null,
   });
 
-  ctx.save();
-  const isWallConcussion = isDead && anim.deathReason !== 'self';
-  const isImpactRecoil = isDead && deathElapsed < 190;
-  const recoilPx = isImpactRecoil
-    ? Math.sin((deathElapsed / 190) * Math.PI) * cellSize * (isWallConcussion ? 0.28 : 0.2)
+  const recoilPx = isCrash
+    ? computeHeadRecoil(deathElapsed, cellSize, crashReason, reducedMotion)
     : 0;
-  const concussElapsed = isDead ? Math.max(0, deathElapsed - 160) : 0;
-  const wobbleDecay = tier >= 1 ? Math.max(0.28, Math.exp(-concussElapsed / 1400)) : 0;
-  const swayAngle =
-    isDead && deathElapsed >= 160 && tier >= 1
-      ? Math.sin(concussElapsed * 0.014) * (isWallConcussion ? 0.16 : 0.1) * wobbleDecay
-      : 0;
-  const swayPerp =
-    isDead && deathElapsed >= 160 && tier >= 1
-      ? Math.sin(concussElapsed * 0.011) *
-        cellSize *
-        (isWallConcussion ? 0.065 : 0.04) *
-        wobbleDecay
-      : 0;
-  ctx.translate(
-    headPt.x - Math.cos(headAngle) * recoilPx - Math.sin(headAngle) * swayPerp,
-    headPt.y - Math.sin(headAngle) * recoilPx + Math.cos(headAngle) * swayPerp,
-  );
-  ctx.rotate(headAngle + swayAngle);
-  if (isImpactRecoil) {
-    const tImpact = deathElapsed / 190;
-    ctx.scale(0.78 + 0.22 * tImpact, 1.26 - 0.26 * tImpact);
+  const wobble = isCrash
+    ? computeHeadWobble(deathElapsed, cellSize, crashReason, reducedMotion)
+    : { angle: 0, perp: 0 };
+  const squash = isCrash ? computeImpactSquash(deathElapsed, reducedMotion) : { sx: 1, sy: 1 };
+  const headFlashAlpha = isCrash ? computeHeadFlashAlpha(deathElapsed, reducedMotion) : 0;
+  const visualHeadX = headPt.x - Math.cos(headAngle) * recoilPx - Math.sin(headAngle) * wobble.perp;
+  const visualHeadY = headPt.y - Math.sin(headAngle) * recoilPx + Math.cos(headAngle) * wobble.perp;
+
+  const orbitStars = isConcussionActive
+    ? computeConcussionStars({
+        headCenterX: visualHeadX,
+        headCenterY: visualHeadY,
+        cellSize,
+        boardWidthPx: anim.boardWidthPx ?? state.cols * cellSize,
+        boardHeightPx: anim.boardHeightPx ?? state.rows * cellSize,
+        elapsedMs: deathElapsed,
+        reducedMotion,
+      })
+    : [];
+
+  // Back pass for golden concussion stars behind head
+  for (const star of orbitStars) {
+    if (!star.inFront) {
+      drawCartoonStar(
+        ctx,
+        star.x,
+        star.y,
+        star.radius,
+        star.spin,
+        star.alpha,
+        palette.dizzyStar,
+        palette.bonusShade,
+      );
+    }
   }
+
+  ctx.save();
+  ctx.translate(visualHeadX, visualHeadY);
+  ctx.rotate(headAngle + wobble.angle);
+  ctx.scale(squash.sx, squash.sy);
 
   const headRadius = cellSize * 0.56 * (isEating ? 1.08 : 1);
 
-  // Forked tongue (0.35 cell, hidden while wide open biting fruit; limp swaying tongue when dazed)
-  if (isDead && deathElapsed >= 170) {
-    const droopWave = tier >= 1 ? Math.sin(nowMs * 0.013) * 0.24 : 0;
+  // Forked tongue (0.35 cell, hidden while wide open biting fruit; soft sideways droop during daze)
+  if (isConcussionActive && deathElapsed >= 150) {
+    const droopWave = !reducedMotion && tier >= 1 ? Math.sin(nowMs * 0.013) * 0.22 : 0;
     ctx.save();
-    ctx.translate(headRadius * 0.66, cellSize * 0.08);
-    ctx.rotate(0.45 + droopWave);
+    ctx.globalAlpha = concussionAlpha;
+    ctx.translate(headRadius * 0.42, cellSize * 0.28);
+    ctx.rotate(1.05 + droopWave);
     ctx.strokeStyle = palette.tongue;
     ctx.lineWidth = Math.max(1.4, cellSize * 0.068);
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.lineTo(cellSize * 0.22, 0);
-    ctx.moveTo(cellSize * 0.22, 0);
-    ctx.lineTo(cellSize * 0.29, -cellSize * 0.07);
-    ctx.moveTo(cellSize * 0.22, 0);
-    ctx.lineTo(cellSize * 0.29, cellSize * 0.07);
+    ctx.lineTo(cellSize * 0.2, 0);
+    ctx.moveTo(cellSize * 0.2, 0);
+    ctx.lineTo(cellSize * 0.26, -cellSize * 0.065);
+    ctx.moveTo(cellSize * 0.2, 0);
+    ctx.lineTo(cellSize * 0.26, cellSize * 0.065);
     ctx.stroke();
     ctx.restore();
   } else if (
@@ -521,9 +555,9 @@ export function drawSnake(
     ctx.stroke();
   }
 
-  // Head shape + optional ears/horns (gatito, conejo, rana, dragon, alien)
-  ctx.fillStyle = isDeathFlash ? '#FFFFFF' : isDead ? palette.snakeDead : palette.snakeHead;
-  if (!isDead && cosmetics.head === 'gatito') {
+  // Head shape + optional ears/horns (gatito, conejo, rana, dragon, alien) — preserve original appearance
+  ctx.fillStyle = palette.snakeHead;
+  if (cosmetics.head === 'gatito') {
     for (const side of [-1, 1] as const) {
       ctx.fillStyle = palette.snakeHead;
       ctx.beginPath();
@@ -541,7 +575,7 @@ export function drawSnake(
       ctx.closePath();
       ctx.fill();
     }
-  } else if (!isDead && cosmetics.head === 'dragon') {
+  } else if (cosmetics.head === 'dragon') {
     for (const side of [-1, 1] as const) {
       ctx.beginPath();
       ctx.moveTo(-headRadius * 0.15, side * headRadius * 0.5);
@@ -555,7 +589,7 @@ export function drawSnake(
       ctx.closePath();
       ctx.fill();
     }
-  } else if (!isDead && cosmetics.head === 'rana') {
+  } else if (cosmetics.head === 'rana') {
     for (const side of [-1, 1] as const) {
       ctx.fillStyle = palette.snakeHead;
       ctx.beginPath();
@@ -570,7 +604,7 @@ export function drawSnake(
       ctx.arc(-headRadius * 0.35, side * headRadius * 0.65, cellSize * 0.07, 0, Math.PI * 2);
       ctx.fill();
     }
-  } else if (!isDead && cosmetics.head === 'conejo') {
+  } else if (cosmetics.head === 'conejo') {
     for (const side of [-1, 1] as const) {
       ctx.fillStyle = palette.snakeHead;
       ctx.beginPath();
@@ -597,7 +631,7 @@ export function drawSnake(
       );
       ctx.fill();
     }
-  } else if (!isDead && cosmetics.head === 'alien') {
+  } else if (cosmetics.head === 'alien') {
     ctx.strokeStyle = palette.snakeHead;
     ctx.lineWidth = Math.max(2, cellSize * 0.08);
     ctx.beginPath();
@@ -609,26 +643,36 @@ export function drawSnake(
     ctx.fill();
   }
 
+  ctx.fillStyle = palette.snakeHead;
   ctx.beginPath();
   ctx.ellipse(0, 0, headRadius * 0.94, headRadius * 1.06, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Warm top-left rim glow + tapered forehead highlight stripe (master sheet)
-  if (!isDead) {
-    ctx.strokeStyle = 'rgba(255, 228, 184, 0.5)';
-    ctx.lineWidth = Math.max(1.5, cellSize * 0.08);
-    ctx.beginPath();
-    ctx.arc(0, 0, headRadius * 0.92, Math.PI * 0.9, Math.PI * 1.55);
-    ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 228, 184, 0.5)';
+  ctx.lineWidth = Math.max(1.5, cellSize * 0.08);
+  ctx.beginPath();
+  ctx.arc(0, 0, headRadius * 0.92, Math.PI * 0.9, Math.PI * 1.55);
+  ctx.stroke();
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.beginPath();
+  ctx.moveTo(-headRadius * 0.85, -cellSize * 0.11);
+  ctx.lineTo(-headRadius * 0.85, cellSize * 0.11);
+  ctx.lineTo(-headRadius * 0.15, cellSize * 0.03);
+  ctx.lineTo(-headRadius * 0.15, -cellSize * 0.03);
+  ctx.closePath();
+  ctx.fill();
+
+  // Brief soft impact flash over the head surface without replacing original colors or face features
+  if (headFlashAlpha > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = headFlashAlpha;
+    ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
-    ctx.moveTo(-headRadius * 0.85, -cellSize * 0.11);
-    ctx.lineTo(-headRadius * 0.85, cellSize * 0.11);
-    ctx.lineTo(-headRadius * 0.15, cellSize * 0.03);
-    ctx.lineTo(-headRadius * 0.15, -cellSize * 0.03);
-    ctx.closePath();
+    ctx.ellipse(0, 0, headRadius * 0.94, headRadius * 1.06, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
 
   if (expr === 'determined') {
@@ -653,7 +697,7 @@ export function drawSnake(
   }
 
   // Mode costume headgear when user leaves accessory slot at 'ninguno'
-  if (!isDead && cosmetics.accessory === 'ninguno') {
+  if (cosmetics.accessory === 'ninguno') {
     if (state.gameMode === 'portales') {
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
       ctx.lineWidth = Math.max(1.5, cellSize * 0.06);
@@ -689,7 +733,7 @@ export function drawSnake(
   }
 
   // Accessories (gafas, corona, gorro, lazo, bigote)
-  if (!isDead && cosmetics.accessory === 'corona') {
+  if (cosmetics.accessory === 'corona') {
     ctx.fillStyle = '#FFC93C';
     ctx.beginPath();
     ctx.moveTo(-headRadius * 0.45, -headRadius * 0.55);
@@ -699,7 +743,7 @@ export function drawSnake(
     ctx.lineTo(-headRadius * 0.45, headRadius * 0.55);
     ctx.closePath();
     ctx.fill();
-  } else if (!isDead && cosmetics.accessory === 'gorro') {
+  } else if (cosmetics.accessory === 'gorro') {
     ctx.fillStyle = '#FF6B57';
     ctx.beginPath();
     ctx.moveTo(-headRadius * 0.4, -headRadius * 0.45);
@@ -707,18 +751,18 @@ export function drawSnake(
     ctx.lineTo(-headRadius * 0.4, headRadius * 0.45);
     ctx.closePath();
     ctx.fill();
-  } else if (!isDead && cosmetics.accessory === 'lazo') {
+  } else if (cosmetics.accessory === 'lazo') {
     ctx.fillStyle = '#F472B6';
     ctx.beginPath();
     ctx.arc(-headRadius * 0.55, -headRadius * 0.45, cellSize * 0.14, 0, Math.PI * 2);
     ctx.arc(-headRadius * 0.55, -headRadius * 0.72, cellSize * 0.14, 0, Math.PI * 2);
     ctx.fill();
-  } else if (!isDead && cosmetics.accessory === 'gafas') {
+  } else if (cosmetics.accessory === 'gafas') {
     ctx.fillStyle = '#0C2423';
     ctx.fillRect(cellSize * 0.08, -cellSize * 0.34, cellSize * 0.24, cellSize * 0.26);
     ctx.fillRect(cellSize * 0.08, cellSize * 0.08, cellSize * 0.24, cellSize * 0.26);
     ctx.fillRect(cellSize * 0.16, -cellSize * 0.08, cellSize * 0.08, cellSize * 0.16);
-  } else if (!isDead && cosmetics.accessory === 'bigote') {
+  } else if (cosmetics.accessory === 'bigote') {
     ctx.fillStyle = '#4B2E1E';
     ctx.beginPath();
     ctx.ellipse(
@@ -742,22 +786,20 @@ export function drawSnake(
     ctx.fill();
   }
 
-  // Cheeks (0.10 x 0.06 cell, #FF9FB8 at 80%, or blushing on self-collision bump)
-  if (!isDead || (anim.deathReason === 'self' && deathElapsed >= 160)) {
-    ctx.fillStyle = isDead ? '#FF6B8A' : palette.cheek;
-    for (const side of [-1, 1] as const) {
-      ctx.beginPath();
-      ctx.ellipse(
-        cellSize * 0.04,
-        side * cellSize * 0.32,
-        cellSize * 0.06,
-        cellSize * 0.1,
-        0,
-        0,
-        Math.PI * 2,
-      );
-      ctx.fill();
-    }
+  // Cheeks (0.10 x 0.06 cell, slightly rosier on concussion bump)
+  ctx.fillStyle = isConcussionActive ? '#FF6B8A' : palette.cheek;
+  for (const side of [-1, 1] as const) {
+    ctx.beginPath();
+    ctx.ellipse(
+      cellSize * 0.04,
+      side * cellSize * 0.32,
+      cellSize * 0.06,
+      cellSize * 0.1,
+      0,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
   }
 
   // Eyes (0.17 cell radius, 0.20 forward, 0.20 each side)
@@ -788,8 +830,8 @@ export function drawSnake(
   for (const side of [-1, 1] as const) {
     const ey = side * eyeY;
     if (expr === 'dizzy') {
-      if (deathElapsed < 170) {
-        // Phase 1: squeezed ">-<" impact wince
+      if (isConcussionActive && !reducedMotion && deathElapsed < 130) {
+        // Phase 1: squeezed ">-<" impact wince (0-130ms)
         ctx.strokeStyle = palette.eyePupil;
         ctx.lineWidth = Math.max(1.8, cellSize * 0.075);
         ctx.lineCap = 'round';
@@ -798,9 +840,9 @@ export function drawSnake(
         ctx.lineTo(eyeX + eyeR * 0.45, ey);
         ctx.lineTo(eyeX - eyeR * 0.55, ey + eyeR * 0.5 * side);
         ctx.stroke();
-      } else {
-        // Phase 2: Clean wide white sockets with crisp counter-revolving pupils
-        const socketR = eyeR * 1.26;
+      } else if (isConcussionActive) {
+        // Phase 2: Wide white sockets with counter-revolving dizzy pupils that settle on fade-out
+        const socketR = eyeR * 1.24;
         ctx.fillStyle = '#FFFFFF';
         ctx.strokeStyle = '#1B1340';
         ctx.lineWidth = Math.max(1.2, cellSize * 0.045);
@@ -809,8 +851,9 @@ export function drawSnake(
         ctx.fill();
         ctx.stroke();
 
-        const orbitA = (tier >= 1 ? side * nowMs * 0.0095 : side * 0.9) + (side > 0 ? Math.PI : 0);
-        const orbitDist = socketR * 0.42;
+        const orbitA =
+          (reducedMotion ? side * 0.45 : side * deathElapsed * 0.0095) + (side > 0 ? Math.PI : 0);
+        const orbitDist = socketR * (reducedMotion ? 0.22 : 0.42 * (0.35 + 0.65 * concussionAlpha));
         const px = eyeX + Math.cos(orbitA) * orbitDist;
         const py = ey + Math.sin(orbitA) * orbitDist;
 
@@ -821,6 +864,30 @@ export function drawSnake(
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
         ctx.arc(px + cellSize * 0.024, py - cellSize * 0.024, cellSize * 0.036, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Concussion faded out: calm, cute confused/recovered expression
+        ctx.fillStyle = palette.eyeWhite;
+        ctx.beginPath();
+        ctx.arc(eyeX, ey, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+
+        const pupilR = cellSize * (side < 0 ? 0.088 : 0.1);
+        const lookInY = -side * cellSize * 0.035;
+        ctx.fillStyle = palette.eyePupil;
+        ctx.beginPath();
+        ctx.arc(eyeX + cellSize * 0.02, ey + lookInY, pupilR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(
+          eyeX + cellSize * 0.045,
+          ey + lookInY - cellSize * 0.025,
+          cellSize * 0.032,
+          0,
+          Math.PI * 2,
+        );
         ctx.fill();
       }
     } else if (expr === 'happy' || cosmetics.eyes === 'carinosos') {
@@ -905,41 +972,40 @@ export function drawSnake(
     ctx.fill();
   }
   if (isDead) {
-    // Comic wavy dizzy mouth + forehead collision bump / impact sparks
+    // Comic wavy dizzy mouth while dazed, calming to soft 'o' once stars fade out
     ctx.strokeStyle = palette.eyePupil;
     ctx.lineWidth = Math.max(1.5, cellSize * 0.055);
     ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(headRadius * 0.56, -cellSize * 0.11);
-    ctx.quadraticCurveTo(headRadius * 0.66, -cellSize * 0.04, headRadius * 0.56, 0);
-    ctx.quadraticCurveTo(headRadius * 0.46, cellSize * 0.04, headRadius * 0.56, cellSize * 0.11);
-    ctx.stroke();
-
-    if (deathElapsed < 220) {
-      // Impact contact starburst ahead of snout
-      const burstP = deathElapsed / 220;
-      const reach = cellSize * (0.3 + burstP * 0.5);
-      ctx.strokeStyle = anim.deathReason === 'self' ? '#FF6B8A' : '#FFFFFF';
-      ctx.lineWidth = Math.max(1.5, cellSize * 0.065 * (1 - burstP * 0.45));
-      for (let i = -2; i <= 2; i++) {
-        const a = i * 0.45;
-        ctx.beginPath();
-        ctx.moveTo(headRadius * 0.85, 0);
-        ctx.lineTo(headRadius * 0.85 + Math.cos(a) * reach, Math.sin(a) * reach);
-        ctx.stroke();
-      }
+    if (isConcussionActive) {
+      ctx.beginPath();
+      ctx.moveTo(headRadius * 0.56, -cellSize * 0.11);
+      ctx.quadraticCurveTo(headRadius * 0.66, -cellSize * 0.04, headRadius * 0.56, 0);
+      ctx.quadraticCurveTo(headRadius * 0.46, cellSize * 0.04, headRadius * 0.56, cellSize * 0.11);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#FF6B8A';
+      ctx.beginPath();
+      ctx.ellipse(headRadius * 0.64, 0, cellSize * 0.075, cellSize * 0.055, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     }
-    if (deathElapsed >= 130 && anim.deathReason !== 'self') {
-      // Elastic rising & throbbing cartoon concussion lump + radiating throb waves
+
+    if (isConcussionActive && deathElapsed >= 130 && anim.deathReason !== 'self') {
+      // Elastic rising cartoon concussion bump that fades cleanly with the stars
       const tBump = Math.min(1, (deathElapsed - 130) / 160);
-      const lumpPop = tBump < 0.65 ? (tBump / 0.65) * 1.2 : 1.2 - ((tBump - 0.65) / 0.35) * 0.2;
-      const throb = tier >= 1 ? 1 + 0.12 * Math.max(0, Math.sin((deathElapsed - 130) * 0.016)) : 1;
-      const bumpX = -headRadius * 0.34;
-      const bumpY = -headRadius * 0.86 * lumpPop;
-      const bumpR = cellSize * 0.18 * lumpPop * throb;
+      const lumpPop = tBump < 0.65 ? (tBump / 0.65) * 1.15 : 1.15 - ((tBump - 0.65) / 0.35) * 0.15;
+      const throb =
+        !reducedMotion && tier >= 1
+          ? 1 + 0.1 * Math.max(0, Math.sin((deathElapsed - 130) * 0.015))
+          : 1;
+      const bumpX = -headRadius * 0.32;
+      const bumpY = -headRadius * 0.84 * lumpPop;
+      const bumpR = cellSize * 0.16 * lumpPop * throb;
+      ctx.save();
+      ctx.globalAlpha = concussionAlpha;
       ctx.fillStyle = '#F472B6';
       ctx.strokeStyle = '#1B1340';
-      ctx.lineWidth = Math.max(1.1, cellSize * 0.038);
+      ctx.lineWidth = Math.max(1.1, cellSize * 0.036);
       ctx.beginPath();
       ctx.arc(bumpX, bumpY, bumpR, 0, Math.PI * 2);
       ctx.fill();
@@ -948,18 +1014,7 @@ export function drawSnake(
       ctx.beginPath();
       ctx.arc(bumpX - bumpR * 0.28, bumpY - bumpR * 0.28, bumpR * 0.27, 0, Math.PI * 2);
       ctx.fill();
-
-      if (tier >= 1 && tBump >= 0.8) {
-        for (let r = 0; r < 2; r++) {
-          const waveP = (deathElapsed * 0.002 + r * 0.5) % 1;
-          const waveR = bumpR * (1.25 + waveP * 0.9);
-          ctx.strokeStyle = `rgba(255, 190, 222, ${(1 - waveP) * 0.85})`;
-          ctx.lineWidth = Math.max(1.1, cellSize * 0.04);
-          ctx.beginPath();
-          ctx.arc(bumpX, bumpY, waveR, -Math.PI * 0.88, -Math.PI * 0.12);
-          ctx.stroke();
-        }
-      }
+      ctx.restore();
     }
   } else {
     ctx.strokeStyle = palette.eyePupil;
@@ -1005,8 +1060,37 @@ export function drawSnake(
 
   ctx.restore();
 
+  // Front pass for orbiting golden cartoon stars + fading sparkles anchored to visual head
+  if (isConcussionActive) {
+    drawConcussionSparkles(
+      ctx,
+      visualHeadX,
+      visualHeadY,
+      cellSize,
+      anim.boardWidthPx ?? state.cols * cellSize,
+      anim.boardHeightPx ?? state.rows * cellSize,
+      deathElapsed,
+      concussionAlpha,
+      reducedMotion,
+    );
+    for (const star of orbitStars) {
+      if (star.inFront) {
+        drawCartoonStar(
+          ctx,
+          star.x,
+          star.y,
+          star.radius,
+          star.spin,
+          star.alpha,
+          palette.dizzyStar,
+          palette.bonusShade,
+        );
+      }
+    }
+  }
+
   // Sleepy floating "z" (5s idle)
-  if (expr === 'sleepy' && tier >= 1) {
+  if (expr === 'sleepy' && tier >= 1 && !reducedMotion) {
     const floatY = (nowMs % 1600) / 1600;
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `bold ${Math.round(cellSize * 0.42)}px sans-serif`;

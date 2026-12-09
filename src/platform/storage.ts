@@ -19,6 +19,7 @@ export interface StoredSettings {
   foodCount: FoodCount;
   theme: ThemeId;
   sound: boolean;
+  dizzySound: boolean;
   volume: number;
   haptics: boolean;
   showMissions: boolean;
@@ -47,6 +48,7 @@ export function defaultSettings(systemReducedMotion = false): StoredSettings {
     foodCount: 1,
     theme: 'laguna',
     sound: true,
+    dizzySound: true,
     volume: 70,
     haptics: false,
     showMissions: true,
@@ -146,6 +148,8 @@ export function createStorageManager(backend?: StorageLike | null) {
               ? parsed.theme
               : defaults.theme,
           sound: typeof parsed.sound === 'boolean' ? parsed.sound : defaults.sound,
+          dizzySound:
+            typeof parsed.dizzySound === 'boolean' ? parsed.dizzySound : defaults.dizzySound,
           volume:
             typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 100
               ? Math.round(parsed.volume)

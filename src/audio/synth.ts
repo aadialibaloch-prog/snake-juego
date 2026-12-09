@@ -481,13 +481,13 @@ export function createAudioSynth(
           break;
         }
         case 'dizzyEyes': {
-          // Alternating stereo dizzy carousel shimmer synced with revolving pupils
+          // Optional subtle whimsical cartoon dizzy stereo swirl
           const v = dizzyVariant++ % 2;
           const notes =
             v === 0
-              ? [1174.66, 1567.98, 1318.51, 1760.0, 1174.66, 1046.5]
-              : [1318.51, 1760.0, 1396.91, 1864.66, 1318.51, 1174.66];
-          const pans = [-0.34, 0.34, -0.3, 0.3, -0.18, 0];
+              ? [987.77, 1318.51, 1046.5, 1396.91, 987.77, 880.0]
+              : [1046.5, 1396.91, 1174.66, 1567.98, 1046.5, 987.77];
+          const pans = [-0.28, 0.28, -0.24, 0.24, -0.14, 0];
           notes.forEach((freq, idx) => {
             scheduleTone(
               audioCtx,
@@ -495,11 +495,12 @@ export function createAudioSynth(
               {
                 type: idx % 2 === 0 ? 'sine' : 'triangle',
                 freqStart: freq,
-                freqEnd: freq * (idx % 2 === 0 ? 1.05 : 0.96),
-                durationSec: idx === notes.length - 1 ? 0.24 : 0.095,
-                delaySec: idx * 0.064,
-                attackSec: 0.004,
-                volume: 0.38,
+                freqEnd: freq * (idx % 2 === 0 ? 1.04 : 0.96),
+                durationSec: idx === notes.length - 1 ? 0.22 : 0.088,
+                delaySec: idx * 0.068,
+                attackSec: 0.006,
+                volume: 0.23,
+                lowPassHz: 2200,
                 priority: true,
               },
               pans[idx] ?? pan,
@@ -544,26 +545,27 @@ export function createAudioSynth(
           break;
         }
         case 'wallHit':
-          // Heavy stone/wall impact smash + hollow cartoon forehead bonk
+          // Soft cartoon-style hollow bonk + cushioned wall thump
           ladderIdx = -1;
           scheduleFoley(audioCtx, bus, pan, {
-            durationSec: 0.14,
-            centerHz: 760,
-            gainPeak: 0.44,
+            durationSec: 0.072,
+            centerHz: 520,
+            gainPeak: 0.24,
             filterType: 'lowpass',
             spiky: true,
-            thumpHz: 115,
+            thumpHz: 112,
           });
           scheduleTone(
             audioCtx,
             bus,
             {
-              type: 'triangle',
-              freqStart: 165,
-              freqEnd: 32,
-              durationSec: 0.22,
-              attackSec: 0.002,
-              volume: 0.78,
+              type: pack === 'arcade' ? 'triangle' : 'sine',
+              freqStart: 245,
+              freqEnd: 68,
+              durationSec: 0.16,
+              attackSec: 0.003,
+              volume: 0.56,
+              lowPassHz: 720,
               priority: true,
             },
             pan,
@@ -572,42 +574,43 @@ export function createAudioSynth(
             audioCtx,
             bus,
             {
-              type: pack === 'suave' ? 'triangle' : 'sawtooth',
-              freqStart: 270,
-              freqEnd: 82,
-              durationSec: 0.24,
-              delaySec: 0.045,
+              type: 'triangle',
+              freqStart: 360,
+              freqEnd: 135,
+              durationSec: 0.16,
+              delaySec: 0.028,
               attackSec: 0.004,
-              volume: 0.42,
-              lowPassHz: 740,
-              q: 2.2,
+              volume: 0.34,
+              lowPassHz: 960,
+              q: 1.6,
               priority: true,
             },
             pan,
           );
           break;
         case 'selfHit':
-          // Crisp self-bite chomp + comical rubbery bounce-ouch slide
+          // Soft cartoon rubbery boing-bonk on body bump
           ladderIdx = -1;
           scheduleFoley(audioCtx, bus, pan, {
-            durationSec: 0.055,
-            centerHz: 1520,
-            gainPeak: 0.34,
+            durationSec: 0.048,
+            centerHz: 1240,
+            gainPeak: 0.22,
             filterType: 'bandpass',
-            q: 2.9,
+            q: 2.4,
             spiky: true,
-            thumpHz: 210,
+            thumpHz: 175,
           });
           scheduleTone(
             audioCtx,
             bus,
             {
               type: 'triangle',
-              freqStart: 310,
-              freqEnd: 650,
-              durationSec: 0.085,
-              attackSec: 0.002,
-              volume: 0.6,
+              freqStart: 270,
+              freqEnd: 480,
+              durationSec: 0.075,
+              attackSec: 0.003,
+              volume: 0.44,
+              lowPassHz: 1400,
               priority: true,
             },
             pan,
@@ -616,14 +619,14 @@ export function createAudioSynth(
             audioCtx,
             bus,
             {
-              type: wave,
-              freqStart: 590,
-              freqEnd: 112,
-              durationSec: 0.25,
-              delaySec: 0.072,
+              type: pack === 'arcade' ? 'triangle' : wave,
+              freqStart: 460,
+              freqEnd: 125,
+              durationSec: 0.2,
+              delaySec: 0.06,
               attackSec: 0.003,
-              volume: 0.48,
-              lowPassHz: 1100,
+              volume: 0.38,
+              lowPassHz: 1050,
               priority: true,
             },
             pan,

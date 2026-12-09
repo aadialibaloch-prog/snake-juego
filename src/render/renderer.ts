@@ -1,6 +1,12 @@
 import { DEFAULT_COSMETICS, type SelectedCosmetics } from '../cosmetics/catalog';
 import { type Cell, type Direction, type GameEvent, type GameState } from '../game/types';
 import { createBoardSurface } from './canvas';
+import {
+  computeCollisionPoint,
+  computeScreenShake,
+  drawCollisionBurst,
+  isCrashReason,
+} from './concussion';
 import { createParticlePool, createPerfMonitor, type EffectTier } from './effects';
 import { drawApple, drawBonusFruit, drawModeEntities } from './food';
 import { directionToAngle, drawSnake, type SnakeAnimState } from './snake';
@@ -19,6 +25,7 @@ export interface BoardRenderer {
   handleEvents(events: readonly GameEvent[], state: GameState, nowMs: number): void;
   render(state: GameState, alpha: number, nowMs: number): void;
   setOptions(options: Partial<RenderOptions>): void;
+  clearEffects(): void;
   isLowPower(): boolean;
 }
 
@@ -56,8 +63,25 @@ export function createRenderer(
     angleFrom: 0,
     angleStartMs: 0,
     deathStartMs: 0,
+    concussionActive: false,
+    impactX: 0,
+    impactY: 0,
+    impactDirAngle: 0,
+    boardWidthPx: 540,
+    boardHeightPx: 540,
+    reducedMotion: initialOptions.reducedMotion,
     bestScore: 0,
   };
+
+  function resetConcussionState(): void {
+    anim.deathStartMs = 0;
+    anim.concussionActive = false;
+    anim.impactX = 0;
+    anim.impactY = 0;
+    anim.impactDirAngle = 0;
+    delete anim.deathReason;
+    particles.clear();
+  }
 
   function cloneCell(cell: Cell | undefined): Cell | null {
     return cell ? { x: cell.x, y: cell.y } : null;
@@ -115,21 +139,37 @@ export function createRenderer(
           anim.prevTail = cloneCell(state.snake[state.snake.length - 1]);
           anim.lastMoveMs = nowMs;
           anim.bulgeStartMs = 0;
-          anim.deathStartMs = 0;
-          delete anim.deathReason;
           lastDir = state.dir;
           anim.headAngle = directionToAngle(state.dir);
           anim.targetAngle = anim.headAngle;
           anim.angleFrom = anim.headAngle;
           foodSpawnMs = nowMs;
-          particles.clear();
+          resetConcussionState();
         } else if (ev.type === 'game_over') {
+          if (anim.concussionActive) {
+            continue;
+          }
           anim.deathStartMs = nowMs;
           anim.deathReason = ev.reason;
-          if (!options.reducedMotion && perf.getTier() >= 1 && state.snake[0]) {
-            const cx = (state.snake[0].x + 0.5) * surface.cellSize;
-            const cy = (state.snake[0].y + 0.5) * surface.cellSize;
-            particles.spawnBurst(cx, cy, surface.cellSize * 1.35);
+          if (isCrashReason(ev.reason)) {
+            anim.concussionActive = true;
+            anim.impactDirAngle = directionToAngle(state.dir);
+            if (state.snake[0]) {
+              const contact = computeCollisionPoint(
+                state.snake[0],
+                state.dir,
+                state.cols,
+                state.rows,
+                surface.cellSize,
+              );
+              anim.impactX = contact.x;
+              anim.impactY = contact.y;
+              if (!options.reducedMotion && perf.getTier() >= 1) {
+                particles.spawnBurst(contact.x, contact.y, surface.cellSize * 0.72);
+              }
+            }
+          } else {
+            anim.concussionActive = false;
           }
         } else if (ev.type === 'portal' || ev.type === 'chest_open' || ev.type === 'crate_goal') {
           if (!options.reducedMotion && perf.getTier() >= 1 && state.snake[0]) {
@@ -171,17 +211,23 @@ export function createRenderer(
       const palette = currentPalette();
       const ctx = surface.ctx;
 
-      const deathElapsed = state.status === 'GAME_OVER' ? nowMs - anim.deathStartMs : 999;
-      const shakeDuration = anim.deathReason === 'self' ? 220 : 300;
-      const isShaking = tier >= 1 && state.status === 'GAME_OVER' && deathElapsed < shakeDuration;
+      anim.boardWidthPx = surface.widthPx;
+      anim.boardHeightPx = surface.heightPx;
+      anim.reducedMotion = options.reducedMotion;
+
+      const isCrash =
+        state.status === 'GAME_OVER' &&
+        Boolean(anim.concussionActive) &&
+        isCrashReason(anim.deathReason);
+      const concussionElapsed = isCrash ? Math.max(0, nowMs - anim.deathStartMs) : -1;
+      const shake =
+        isCrash && isCrashReason(anim.deathReason)
+          ? computeScreenShake(concussionElapsed, anim.deathReason, options.reducedMotion)
+          : { x: 0, y: 0 };
 
       ctx.save();
-      if (isShaking) {
-        const decay = 1 - deathElapsed / shakeDuration;
-        const amp = anim.deathReason === 'self' ? 5 : 7.5;
-        const sx = Math.sin(deathElapsed * 0.2) * amp * decay;
-        const sy = Math.cos(deathElapsed * 0.26) * (amp * 0.72) * decay;
-        ctx.translate(sx, sy);
+      if (shake.x !== 0 || shake.y !== 0) {
+        ctx.translate(shake.x, shake.y);
       }
 
       surface.drawBackground();
@@ -214,7 +260,24 @@ export function createRenderer(
         drawBonusFruit(ctx, state.bonus, surface.cellSize, nowMs, palette, tier);
       }
       drawSnake(ctx, state, anim, alpha, surface.cellSize, nowMs, palette, tier, options.cosmetics);
-      particles.updateAndDraw(ctx, dtMs, palette.particleColors, tier === 0);
+      if (isCrash) {
+        drawCollisionBurst(
+          ctx,
+          anim.impactX ?? 0,
+          anim.impactY ?? 0,
+          anim.impactDirAngle ?? 0,
+          concussionElapsed,
+          surface.cellSize,
+          options.reducedMotion,
+          palette,
+        );
+      }
+      particles.updateAndDraw(
+        ctx,
+        dtMs,
+        palette.particleColors,
+        options.reducedMotion || tier === 0,
+      );
 
       if (state.gameMode === 'cueva' && state.status === 'PLAYING' && state.snake[0]) {
         const hx = (state.snake[0].x + 0.5) * surface.cellSize;
@@ -236,10 +299,15 @@ export function createRenderer(
       }
       if (next.reducedMotion !== undefined) {
         options.reducedMotion = next.reducedMotion;
+        anim.reducedMotion = next.reducedMotion;
       }
       if (next.cosmetics !== undefined) {
         options.cosmetics = { ...next.cosmetics };
       }
+    },
+
+    clearEffects(): void {
+      resetConcussionState();
     },
 
     isLowPower(): boolean {

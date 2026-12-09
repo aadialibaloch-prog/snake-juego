@@ -21,6 +21,7 @@ import { formatNumber, getStrings } from './platform/i18n';
 import { initPwa } from './platform/pwa';
 import { createStorageManager } from './platform/storage';
 import { createProgressStore, MISSION_POOL } from './progress/store';
+import { isCrashReason } from './render/concussion';
 import { createRenderer } from './render/renderer';
 import { createLiveAnnouncer } from './ui/a11y';
 import { createCards } from './ui/cards';
@@ -49,6 +50,7 @@ if (app) {
 
   const boardWrap = document.createElement('div');
   boardWrap.className = 'board-wrap';
+  boardWrap.classList.toggle('no-motion', settings.reducedMotion);
 
   const canvas = document.createElement('canvas');
   canvas.id = 'board';
@@ -212,6 +214,7 @@ if (app) {
         reducedMotion: settings.reducedMotion,
         cosmetics: selectedCosmetics,
       });
+      boardWrap.classList.toggle('no-motion', settings.reducedMotion);
       fitBoard();
       cards.setTheme(settings.theme, !settings.reducedMotion && !renderer.isLowPower());
 
@@ -329,6 +332,9 @@ if (app) {
         selectedCosmetics = { ...selectedCosmetics, environment: meta.defaultEnv };
         cosmeticsStore.setSelected(selectedCosmetics);
         syncThemeFromEnv(meta.defaultEnv);
+        clearEndSequenceTimers();
+        renderer.clearEffects();
+        cards.setCollapseScreenshot(null);
         renderer.setOptions({ cosmetics: selectedCosmetics, themeId: settings.theme });
         fitBoard();
         bestScore = storage.getBestScore(
@@ -436,6 +442,17 @@ if (app) {
   let lastFlickCycle = -1;
   let lastProximityFlickMs = -1000;
   let lastMagnetSfxMs = -1000;
+
+  function clearEndSequenceTimers(): void {
+    window.clearTimeout(dizzyTimerId);
+    window.clearTimeout(recordTimerId);
+    window.clearTimeout(crashShotTimerId);
+    window.clearTimeout(crashRevealTimerId);
+    dizzyTimerId = 0;
+    recordTimerId = 0;
+    crashShotTimerId = 0;
+    crashRevealTimerId = 0;
+  }
 
   function captureCollapseScreenshot(): string | null {
     if (canvas.width <= 0 || canvas.height <= 0) {
@@ -642,13 +659,11 @@ if (app) {
           cards.showToast(`🏆 Logro: ${newAchievements[0]!.label}`);
           analytics.track({ name: 'unlock', id: newAchievements[0]!.id });
         }
-        window.clearTimeout(dizzyTimerId);
-        window.clearTimeout(recordTimerId);
-        window.clearTimeout(crashShotTimerId);
-        window.clearTimeout(crashRevealTimerId);
+        clearEndSequenceTimers();
         if (ev.type === 'won') {
           audio.play('win', { xNorm });
         } else {
+          const isCrash = isCrashReason(ev.reason);
           const crashSfx =
             ev.reason === 'self'
               ? 'selfHit'
@@ -656,19 +671,20 @@ if (app) {
                 ? 'wallHit'
                 : 'gameOver';
           audio.play(crashSfx, { xNorm });
-          if (ev.reason !== 'time') {
+          if (isCrash && settings.dizzySound) {
             dizzyTimerId = window.setTimeout(() => {
               if (state.status === 'GAME_OVER') {
                 audio.play('dizzyEyes', { xNorm });
               }
-            }, 170);
+            }, 140);
           }
           if (isNewRecord) {
+            const recordDelayMs = !isCrash ? 260 : settings.reducedMotion ? 440 : 1720;
             recordTimerId = window.setTimeout(() => {
               if (state.status === 'GAME_OVER') {
                 audio.play('newRecord', { xNorm });
               }
-            }, 1080);
+            }, recordDelayMs);
           }
         }
         vibrate([40, 30, 60]);
@@ -698,20 +714,27 @@ if (app) {
           cards.setCollapseScreenshot(null);
           revealEndCard();
         } else {
+          const isCrash = isCrashReason(ev.reason);
           const caption = crashReasonCaption(ev.reason);
           renderer.render(state, 0, performance.now());
           cards.setCollapseScreenshot(captureCollapseScreenshot(), caption);
-          crashShotTimerId = window.setTimeout(() => {
-            if (state.status === 'GAME_OVER') {
-              renderer.render(state, 0, performance.now());
-              cards.setCollapseScreenshot(captureCollapseScreenshot(), caption);
-            }
-          }, 760);
-          crashRevealTimerId = window.setTimeout(() => {
-            if (state.status === 'GAME_OVER') {
-              revealEndCard();
-            }
-          }, 1050);
+          if (!isCrash) {
+            revealEndCard();
+          } else {
+            const shotDelayMs = settings.reducedMotion ? 180 : 540;
+            const revealDelayMs = settings.reducedMotion ? 420 : 1680;
+            crashShotTimerId = window.setTimeout(() => {
+              if (state.status === 'GAME_OVER') {
+                renderer.render(state, 0, performance.now());
+                cards.setCollapseScreenshot(captureCollapseScreenshot(), caption);
+              }
+            }, shotDelayMs);
+            crashRevealTimerId = window.setTimeout(() => {
+              if (state.status === 'GAME_OVER') {
+                revealEndCard();
+              }
+            }, revealDelayMs);
+          }
         }
         analytics.track({
           name: 'game_over',
@@ -727,10 +750,8 @@ if (app) {
     if (state.status !== 'READY') {
       return;
     }
-    window.clearTimeout(dizzyTimerId);
-    window.clearTimeout(recordTimerId);
-    window.clearTimeout(crashShotTimerId);
-    window.clearTimeout(crashRevealTimerId);
+    clearEndSequenceTimers();
+    renderer.clearEffects();
     cards.setCollapseScreenshot(null);
     audio.unlock();
     ads.markInteractive();
@@ -773,10 +794,8 @@ if (app) {
   }
 
   function handleRestart(): void {
-    window.clearTimeout(dizzyTimerId);
-    window.clearTimeout(recordTimerId);
-    window.clearTimeout(crashShotTimerId);
-    window.clearTimeout(crashRevealTimerId);
+    clearEndSequenceTimers();
+    renderer.clearEffects();
     cards.setCollapseScreenshot(null);
     isNewRecord = false;
     analytics.track({ name: 'restart' });

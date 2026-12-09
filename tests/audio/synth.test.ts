@@ -127,6 +127,13 @@ describe('audio synth', () => {
     synth.play('selfHit', { xNorm: 0.5 });
     expect(createdOscillators.length).toBe(5);
 
+    // Muted synth must suppress collision & dizzy SFX cleanly
+    synth.setMuted(true);
+    synth.play('wallHit', { xNorm: 0.5 });
+    synth.play('dizzyEyes', { xNorm: 0.5 });
+    expect(createdOscillators.length).toBe(5);
+    synth.setMuted(false);
+
     const drainVoices = () => {
       for (const osc of createdOscillators) {
         if (osc.onended) {

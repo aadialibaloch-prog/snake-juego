@@ -65,6 +65,10 @@ export function createSettingsSheet(
       <input id="sj-sound" name="sound" type="checkbox" data-set="sound" />
     </label>
     <label class="setting-row">
+      <span>${s.dizzySound}</span>
+      <input id="sj-dizzySound" name="dizzySound" type="checkbox" data-set="dizzySound" />
+    </label>
+    <label class="setting-row">
       <span>Volumen</span>
       <input id="sj-volume" name="volume" type="range" min="0" max="100" step="5" data-set="volume" />
     </label>
@@ -102,6 +106,7 @@ export function createSettingsSheet(
   const modeSelect = sheet.querySelector<HTMLSelectElement>('[data-set="wallMode"]')!;
   const themeSelect = sheet.querySelector<HTMLSelectElement>('[data-set="theme"]')!;
   const soundChk = sheet.querySelector<HTMLInputElement>('[data-set="sound"]')!;
+  const dizzySoundChk = sheet.querySelector<HTMLInputElement>('[data-set="dizzySound"]')!;
   const volumeRange = sheet.querySelector<HTMLInputElement>('[data-set="volume"]')!;
   const hapticsChk = sheet.querySelector<HTMLInputElement>('[data-set="haptics"]')!;
   const missionsChk = sheet.querySelector<HTMLInputElement>('[data-set="showMissions"]')!;
@@ -126,6 +131,7 @@ export function createSettingsSheet(
       wallMode: modeSelect.value as WallMode,
       theme: themeSelect.value as ThemeId,
       sound: soundChk.checked,
+      dizzySound: dizzySoundChk.checked,
       volume: Number(volumeRange.value),
       haptics: hapticsChk.checked,
       showMissions: missionsChk.checked,
@@ -142,6 +148,7 @@ export function createSettingsSheet(
     modeSelect,
     themeSelect,
     soundChk,
+    dizzySoundChk,
     volumeRange,
     hapticsChk,
     missionsChk,
@@ -216,6 +223,7 @@ export function createSettingsSheet(
       modeSelect.value = settings.wallMode;
       themeSelect.value = settings.theme;
       soundChk.checked = settings.sound;
+      dizzySoundChk.checked = settings.dizzySound;
       volumeRange.value = String(settings.volume);
       hapticsChk.checked = settings.haptics;
       missionsChk.checked = settings.showMissions;
