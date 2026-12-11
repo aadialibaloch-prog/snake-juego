@@ -1,0 +1,81 @@
+---
+import { SITE_CONFIG, canonicalUrl } from '@snake-juego/shared/config';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import '../styles/site.css';
+
+export interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  noindex?: boolean;
+  ogType?: 'website' | 'article';
+  jsonLd?: readonly Record<string, unknown>[];
+}
+
+const {
+  title,
+  description,
+  canonicalPath = Astro.url.pathname,
+  noindex = false,
+  ogType = 'website',
+  jsonLd = [],
+} = Astro.props;
+
+const canonical = canonicalUrl(canonicalPath);
+const baseGraph: readonly Record<string, unknown>[] = [
+  {
+    '@type': 'Organization',
+    '@id': `${SITE_CONFIG.siteUrl}/#organization`,
+    name: SITE_CONFIG.brandName,
+    url: SITE_CONFIG.siteUrl,
+  },
+  {
+    '@type': 'WebSite',
+    '@id': `${SITE_CONFIG.siteUrl}/#website`,
+    name: SITE_CONFIG.brandName,
+    url: SITE_CONFIG.siteUrl,
+    inLanguage: SITE_CONFIG.locale,
+    publisher: { '@id': `${SITE_CONFIG.siteUrl}/#organization` },
+  },
+  ...jsonLd,
+];
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex,follow" />}
+    <meta name="theme-color" content={SITE_CONFIG.themeColor} />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="es-ES" href={canonical} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content={SITE_CONFIG.ogLocale} />
+    <meta property="og:site_name" content={SITE_CONFIG.brandName} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': baseGraph })}
+    />
+  </head>
+  <body>
+    <a href="#contenido" class="sr-only skip-link">Saltar al contenido</a>
+    <Header currentPath={canonicalPath} />
+    <main id="contenido" class="site-main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+    <script src="/nav.js" defer></script>
+  </body>
+</html>

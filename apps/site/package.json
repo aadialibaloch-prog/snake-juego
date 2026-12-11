@@ -1,0 +1,15 @@
+{
+  "name": "@snake-juego/site",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@snake-juego/shared": "*"
+  },
+  "scripts": {
+    "dev": "node ../../scripts/astro-run.mjs dev",
+    "build": "node ../../scripts/astro-run.mjs build",
+    "preview": "node ../../scripts/astro-run.mjs preview",
+    "typecheck": "node ../../scripts/astro-run.mjs sync && tsc -p tsconfig.json --noEmit"
+  }
+}

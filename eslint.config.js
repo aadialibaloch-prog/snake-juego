@@ -3,46 +3,67 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'coverage/**', 'node_modules/**'],
+    ignores: [
+      'dist/**',
+      'coverage/**',
+      'node_modules/**',
+      'packages/game/dist/**',
+      'packages/game/coverage/**',
+      'apps/site/dist/**',
+      'apps/site/.astro/**',
+      'apps/site/public_legacy/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    rules: {
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
-      ],
-    },
-  },
-  {
-    files: ['scripts/**/*.mjs'],
+    files: ['scripts/**/*.mjs', 'apps/site/astro.config.mjs'],
     languageOptions: {
       globals: {
         console: 'readonly',
         process: 'readonly',
+        Buffer: 'readonly',
+        URL: 'readonly',
+        fetch: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
       },
     },
   },
   {
-    files: ['public/sw.js'],
+    files: ['apps/site/public/nav.js'],
+    languageOptions: {
+      globals: {
+        window: 'readonly',
+        document: 'readonly',
+        HTMLAnchorElement: 'readonly',
+        CustomEvent: 'readonly',
+      },
+    },
+  },
+  {
+    files: ['apps/site/public/sw.js'],
     languageOptions: {
       globals: {
         self: 'readonly',
         caches: 'readonly',
         URL: 'readonly',
         fetch: 'readonly',
+        Response: 'readonly',
       },
     },
   },
   {
-    files: ['src/game/**/*.ts'],
+    files: ['packages/game/src/game/**/*.ts'],
     rules: {
-      'no-restricted-globals': [
+      'no-restricted-globals': ['error', 'window', 'document', 'localStorage', 'sessionStorage'],
+    },
+  },
+  {
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
         'error',
-        { name: 'window', message: 'src/game must remain pure logic with no DOM access.' },
-        { name: 'document', message: 'src/game must remain pure logic with no DOM access.' },
-        { name: 'localStorage', message: 'src/game must remain pure logic with no DOM access.' },
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
     },
   },

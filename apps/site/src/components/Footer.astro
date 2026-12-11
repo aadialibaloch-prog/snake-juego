@@ -1,0 +1,27 @@
+---
+import { SITE_CONFIG } from '@snake-juego/shared/config';
+---
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <nav aria-label="Enlaces del sitio">
+      <ul class="footer-links">
+        {
+          SITE_CONFIG.footerLinks.map((item) => (
+            <li>
+              <a href={item.href}>{item.label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <div class="footer-actions">
+      <span>
+        {SITE_CONFIG.brandName} · {SITE_CONFIG.domainDisplay} · Proyecto independiente (no afiliado a Google)
+      </span>
+      <button id="manage-cookies-btn" type="button" class="consent-link-btn">
+        Gestionar cookies
+      </button>
+    </div>
+  </div>
+</footer>

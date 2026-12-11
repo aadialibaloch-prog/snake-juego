@@ -1,0 +1,25 @@
+---
+import { GAME_VERSION, MODES_DATA, SITE_CONFIG, VERIFIED_DATE } from '@snake-juego/shared';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title={`Snake Online Gratis en Español | ${SITE_CONFIG.brandName}`}
+  description="Juega gratis a Snake online en español sin descargas. 22 modos originales, controles rápidos en móvil y ordenador y guías verificadas."
+  canonicalPath="/"
+>
+  <article class="page-card">
+    <span class="meta-pill">Base editorial · v{GAME_VERSION} · {VERIFIED_DATE}</span>
+    <h1>Jugar a Snake online gratis en {SITE_CONFIG.brandName}</h1>
+    <p>
+      Bienvenido a {SITE_CONFIG.brandName} ({SITE_CONFIG.domainDisplay}). Esta base estática en
+      Astro prepara la integración del juego con {MODES_DATA.length} modos verificados desde un
+      único archivo de reglas y un presupuesto estricto de velocidad.
+    </p>
+    <p>
+      Explora muy pronto el catálogo completo en <a href="/modos/">los 22 modos de Snake</a>, el{' '}
+      <a href="/guias/como-jugar/">manual de controles y reglas</a> o la galería de{' '}
+      <a href="/personalizar/">aspectos para Chispa</a>.
+    </p>
+  </article>
+</BaseLayout>

@@ -1,0 +1,18 @@
+{
+  "name": "@snake-juego/shared",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./modes.json": "./src/modes.json",
+    "./modes": "./src/modes.schema.ts",
+    "./config": "./src/site-config.ts",
+    "./constants": "./src/constants.ts",
+    "./validate": "./src/validate-modes.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  }
+}

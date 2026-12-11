@@ -16,9 +16,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run check:modes
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run test:coverage
       - run: npm run build
       - run: npm run check:budget
+      - run: npm run check:site
+      - run: npm run check:lighthouse
+        env:
+          CHROME_PATH: /usr/bin/google-chrome

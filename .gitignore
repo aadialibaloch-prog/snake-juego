@@ -2,6 +2,11 @@ node_modules/
 dist/
 coverage/
 .vite/
+.astro/
+apps/site/dist/
+apps/site/.astro/
+packages/game/dist/
+packages/game/coverage/
 *.local
 .DS_Store
 Thumbs.db

@@ -1,0 +1,1066 @@
+[
+  {
+    "id": "clasico",
+    "slug": "clasico",
+    "name": "Clásico",
+    "tagline": "Las reglas tradicionales del tablero 15×15 con muros y fruta dorada.",
+    "seoTitle": "Snake clásico: reglas, controles y trucos",
+    "metaDescription": "Aprende a jugar al Snake clásico: reglas, controles en PC y móvil y trucos para conseguir más puntos. Juega gratis y sin descargas.",
+    "primaryKeyword": "snake clásico",
+    "description": "El modo tradicional donde cada manzana suma 1 punto y cada 7 manzanas aparece una fruta dorada temporal de 5 puntos. Al chocar contra los muros exteriores o tu propio cuerpo termina la partida.",
+    "ruleBullets": [
+      "Tablero cuadrado de 15×15 casillas (225 celdas en total); Chispa empieza con 3 casillas de longitud.",
+      "Cada fruta normal suma 1 punto y hace crecer 1 segmento; cada 7 frutas aparece una estrella dorada de 5 puntos durante 6 segundos.",
+      "Las paredes exteriores son sólidas: chocar contra un borde o contra tu propio cuerpo termina la partida.",
+      "Completar todas las 225 casillas del tablero activa la pantalla de victoria perfecta (222 manzanas normales)."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "totalCells": 225,
+      "initialLength": 3,
+      "maxNormalApples": 222,
+      "foodPoints": 1,
+      "bonusEveryFoods": 7,
+      "bonusSeconds": 6,
+      "bonusPoints": 5,
+      "baseTickMs": 140
+    },
+    "costumeName": "Chispa original",
+    "environmentName": "Laguna Verde",
+    "defaultEnv": "laguna",
+    "wallMode": "walls",
+    "badgeColor": "#D4F7E6",
+    "difficulty": 2,
+    "moodTags": ["estrategico"],
+    "group": "esenciales",
+    "sessionMinutes": "2–6 min",
+    "soundIds": [
+      "eat",
+      "bonus",
+      "bonusSpawn",
+      "turn",
+      "wallHit",
+      "selfHit",
+      "dizzyEyes",
+      "gameOver",
+      "win"
+    ],
+    "aftermathIds": ["wall_concussion", "self_concussion"],
+    "relatedSlugs": ["sin-paredes", "ladrillos", "contrarreloj"],
+    "faq": [
+      {
+        "question": "¿Cómo se gana al Snake?",
+        "answer": "Se gana llenando las 225 casillas del tablero 15×15 sin chocar contra las paredes ni morder tu propio cuerpo, lo que equivale a recoger 222 frutas normales desde la longitud inicial de 3 casillas."
+      },
+      {
+        "question": "¿Cuál es la puntuación máxima?",
+        "answer": "En el tablero estándar de 15×15 puedes sumar hasta 222 puntos base en manzanas normales más los bonus de 5 puntos que aparecen cada 7 frutas recogidas (hasta 31 bonus de 5 puntos = 377 puntos teóricos)."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "sin_paredes",
+    "slug": "sin-paredes",
+    "name": "Sin paredes",
+    "tagline": "Sal por un borde del tablero y reaparece al instante por el lado opuesto.",
+    "seoTitle": "Snake sin paredes: sal por un lado y entra por otro",
+    "metaDescription": "En el modo sin paredes la serpiente reaparece por el lado opuesto. Reglas, estrategias de borde y cómo evitar morderte la cola.",
+    "primaryKeyword": "snake sin paredes",
+    "description": "Las fronteras del tablero 15×15 actúan como atajos continuos: cuando Chispa cruza un borde, reaparece suavemente por el borde contrario sin perder el ritmo.",
+    "ruleBullets": [
+      "Tablero envolvente de 15×15: cruzar cualquier borde te transporta al lado opuesto.",
+      "Solo pierdes si chocas contra tu propio cuerpo; no hay colisión contra los muros exteriores.",
+      "Cada manzana suma 1 punto y cada 7 frutas aparece una estrella dorada de 5 puntos durante 6 segundos."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "wrapWalls": true,
+      "foodPoints": 1,
+      "bonusEveryFoods": 7,
+      "bonusSeconds": 6,
+      "bonusPoints": 5
+    },
+    "costumeName": "Gafas de sol",
+    "environmentName": "Playa Dorada",
+    "defaultEnv": "playa",
+    "wallMode": "wrap",
+    "badgeColor": "#D8F5FC",
+    "difficulty": 1,
+    "moodTags": ["relajante", "estrategico"],
+    "group": "esenciales",
+    "sessionMinutes": "3–8 min",
+    "soundIds": ["eat", "bonus", "turn", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["self_concussion"],
+    "relatedSlugs": ["clasico", "portales", "zen"],
+    "faq": [
+      {
+        "question": "¿Se puede perder en este modo?",
+        "answer": "Sí: aunque atraviesas las 4 paredes del tablero 15×15, la partida termina de inmediato si la cabeza de Chispa choca contra cualquier segmento de su propio cuerpo."
+      },
+      {
+        "question": "¿Es más fácil que el clásico?",
+        "answer": "Sí al principio, porque desaparece el peligro de los muros exteriores; pero cuando superas los 60 puntos, recordar por qué borde saldrá tu cola exige mucha atención."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "contrarreloj",
+    "slug": "contrarreloj",
+    "name": "Contrarreloj",
+    "tagline": "60 segundos en el reloj inicial y +3 segundos extra por cada fruta.",
+    "seoTitle": "Snake contrarreloj: 60 segundos para el récord",
+    "metaDescription": "Come fruta para ganar tiempo y logra la mejor puntuación antes de que acabe el reloj. Reglas, trucos de velocidad y estrategia.",
+    "primaryKeyword": "snake contrarreloj",
+    "description": "Una carrera contra el cronómetro: empiezas con 60 segundos, sin paredes letales para no frenar el ritmo, y cada fruta te regala 3 segundos adicionales para encadenar cadenas rápidas.",
+    "ruleBullets": [
+      "El contador arranca en 60 segundos y descuenta en tiempo real mientras juegas.",
+      "Cada manzana comida suma 1 punto y añade 3 segundos extra al reloj.",
+      "Puedes cruzar los bordes exteriores (sin paredes), pero chocar contra tu propio cuerpo o llegar a 0 segundos termina la partida."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "startSeconds": 60,
+      "bonusSecondsPerFood": 3,
+      "wrapWalls": true,
+      "foodPoints": 1,
+      "bonusPoints": 5
+    },
+    "costumeName": "Cinta corredor",
+    "environmentName": "Otoño Cálido",
+    "defaultEnv": "otono",
+    "wallMode": "wrap",
+    "badgeColor": "#FFE4DC",
+    "difficulty": 3,
+    "moodTags": ["rapido"],
+    "group": "aventura",
+    "sessionMinutes": "1–3 min",
+    "soundIds": ["eat", "bonus", "turn", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["timer_expire", "self_concussion"],
+    "relatedSlugs": ["banquete", "iman", "glaciar"],
+    "faq": [
+      {
+        "question": "¿Cuánto tiempo se gana por fruta?",
+        "answer": "Cada manzana que recoges añade exactamente 3 segundos al cronómetro sobre los 60 segundos iniciales."
+      },
+      {
+        "question": "¿Qué pasa si choco?",
+        "answer": "Las paredes exteriores te teletransportan al borde opuesto, pero chocar con tu propio cuerpo termina la partida al instante igual que quedarse sin segundos."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "banquete",
+    "slug": "banquete",
+    "name": "Banquete",
+    "tagline": "Hasta 4 frutas simultáneas en el tablero para encadenar rutas.",
+    "seoTitle": "Snake banquete: varias frutas a la vez",
+    "metaDescription": "Cuatro frutas activas en el tablero a la vez para encadenar rutas veloces. Reglas del modo Banquete y cómo planificar tu recorrido.",
+    "primaryKeyword": "snake varias frutas",
+    "description": "En lugar de una sola manzana solitaria, Banquete mantiene 4 frutas en el tablero 15×15 en todo momento para que encadenes bocados seguidos y hagas crecer a Chispa a toda velocidad.",
+    "ruleBullets": [
+      "Siempre hay 4 frutas activas simultáneamente en el tablero (1 fruta principal y 3 extras).",
+      "Al comer cualquier fruta reaparece otra al instante en una casilla libre y sumas 1 punto.",
+      "Rigen paredes sólidas y la estrella dorada de 5 puntos aparece cada 7 comidas."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "simultaneousFruits": 4,
+      "foodPoints": 1,
+      "bonusEveryFoods": 7,
+      "bonusPoints": 5
+    },
+    "costumeName": "Gorro de chef",
+    "environmentName": "Pradera Viva",
+    "defaultEnv": "pradera",
+    "wallMode": "walls",
+    "badgeColor": "#FFF0EA",
+    "difficulty": 2,
+    "moodTags": ["rapido", "estrategico"],
+    "group": "aventura",
+    "sessionMinutes": "2–5 min",
+    "soundIds": ["eat", "bonus", "turn", "wallHit", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["wall_concussion", "self_concussion"],
+    "relatedSlugs": ["clasico", "contrarreloj", "mariposas"],
+    "faq": [
+      {
+        "question": "¿Cuántas frutas aparecen?",
+        "answer": "En el tablero hay 4 frutas activas a la vez de forma constante, además de la estrella dorada de 5 puntos cada 7 manzanas."
+      },
+      {
+        "question": "¿Cómo funciona el combo?",
+        "answer": "Al estar las 4 frutas repartidas cerca unas de otras, puedes recogerlas en menos de 2,5 segundos seguidos para subir la escala musical y acelerar tu puntuación sin rodeos."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "llaves",
+    "slug": "llaves-y-cofres",
+    "name": "Llaves y cofres",
+    "tagline": "Recoge la llave dorada y abre el cofre cerrado por 5 puntos extra.",
+    "seoTitle": "Snake llaves y cofres: abre el tesoro",
+    "metaDescription": "Recoge llaves, abre cofres y evita chocar con los cerrados. Reglas, cómo ahorrar llaves y estrategias para sacar más tesoro.",
+    "primaryKeyword": "snake llaves",
+    "description": "En la arena del desierto aparecen una llave brillante y un cofre sellado junto a las manzanas. Si tocas el cofre sin llave es tan duro como una roca; con la llave en tu poder vale 5 puntos.",
+    "ruleBullets": [
+      "Siempre hay 1 llave y 1 cofre cerrado sobre el tablero además de la manzana normal.",
+      "Tocar el cofre sin llevar una llave termina la partida como si fuera un obstáculo sólido.",
+      "Recoger la llave te permite abrir el cofre para ganar 5 puntos extra y hacer aparecer un nuevo par."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "chestBonusPoints": 5,
+      "maxCarriedKeys": 1,
+      "foodPoints": 1
+    },
+    "costumeName": "Capucha pirata",
+    "environmentName": "Desierto Dorado",
+    "defaultEnv": "desierto",
+    "wallMode": "walls",
+    "badgeColor": "#FAECD0",
+    "difficulty": 3,
+    "moodTags": ["estrategico"],
+    "group": "aventura",
+    "sessionMinutes": "3–6 min",
+    "soundIds": ["eat", "key", "chest", "bonus", "wallHit", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["obstacle_concussion", "wall_concussion", "self_concussion"],
+    "relatedSlugs": ["almacen", "portales", "clasico"],
+    "faq": [
+      {
+        "question": "¿Puedo llevar más de una llave?",
+        "answer": "No: solo aparece 1 llave activa al mismo tiempo y debes abrir el cofre cerrado del tablero antes de que aparezca la siguiente llave."
+      },
+      {
+        "question": "¿Qué pasa si choco con un cofre cerrado?",
+        "answer": "Si llegas al cofre antes de recoger su llave, el cofre actúa como un bloque sólido y termina la partida por colisión."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "portales",
+    "slug": "portales",
+    "name": "Portales",
+    "tagline": "Cruza un portal azul o naranja y sal por el otro sin perder tu dirección.",
+    "seoTitle": "Snake con portales: cómo usarlos a tu favor",
+    "metaDescription": "Entra por un portal y sal por el otro sin cambiar de dirección. Reglas, atajos y cómo evitar salidas bloqueadas.",
+    "primaryKeyword": "snake portales",
+    "description": "Dos portales espaciales conectan puntos alejados del tablero nocturno 15×15. Al entrar en uno, Chispa sale por la casilla contigua del portal hermano conservando su rumbo.",
+    "ruleBullets": [
+      "Hay 2 portales enlazados en el tablero (A y B) que reaparecen tras recoger fruta.",
+      "Al pisar un portal sales por el opuesto avanzando una casilla en tu misma dirección.",
+      "Los bordes exteriores envuelven al lado contrario, pero chocar contra tu propio cuerpo a la salida sigue siendo letal."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "portalPairs": 1,
+      "preserveDirection": true,
+      "wrapWalls": true,
+      "foodPoints": 1
+    },
+    "costumeName": "Casco espacial",
+    "environmentName": "Noche Estrellada",
+    "defaultEnv": "noche",
+    "wallMode": "wrap",
+    "badgeColor": "#DDE4FF",
+    "difficulty": 3,
+    "moodTags": ["estrategico", "caotico"],
+    "group": "aventura",
+    "sessionMinutes": "3–6 min",
+    "soundIds": ["eat", "portal", "bonus", "turn", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["self_concussion"],
+    "relatedSlugs": ["dos-mundos", "sin-paredes", "fantasma"],
+    "faq": [
+      {
+        "question": "¿Se mueven los portales?",
+        "answer": "Sí, cada vez que comes una fruta los portales pueden reubicarse en casillas libres del tablero, así que comprueba su posición antes de acelerar."
+      },
+      {
+        "question": "¿Qué pasa si la salida está ocupada?",
+        "answer": "Al salir del portal opuesto avanzas una casilla en tu dirección actual; si esa casilla contiene tu propio cuerpo, la partida termina por autocolisión."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "mariposas",
+    "slug": "mariposas",
+    "name": "Mariposas",
+    "tagline": "La comida bate las alas y cambia de casilla por todo el tablero.",
+    "seoTitle": "Snake mariposas: atrapa la comida que vuela",
+    "metaDescription": "La comida se mueve y rebota por el tablero. Reglas, cómo anticipar su vuelo y estrategias para atraparla sin chocar.",
+    "primaryKeyword": "snake comida que se mueve",
+    "description": "En la pradera primaveral tu fruta cobra vida cada ciertos pasos y revolotea hacia casillas vecinas. Tienes que cortarle el paso en lugar de seguirla en línea recta.",
+    "ruleBullets": [
+      "La comida principal y sus compañeras se desplazan periódicamente hacia una casilla adyacente libre.",
+      "Las fronteras exteriores envuelven hacia el borde opuesto (sin paredes letales).",
+      "Si la mariposa queda rodeada sin casillas libres cerca, permanece quieta hasta poder volar de nuevo."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "wrapWalls": true,
+      "flutterEveryTicks": 4,
+      "foodPoints": 1
+    },
+    "costumeName": "Sombrero paja",
+    "environmentName": "Pradera Viva",
+    "defaultEnv": "pradera",
+    "wallMode": "wrap",
+    "badgeColor": "#E4FAD5",
+    "difficulty": 3,
+    "moodTags": ["rapido", "caotico"],
+    "group": "aventura",
+    "sessionMinutes": "2–5 min",
+    "soundIds": ["eat", "bonus", "turn", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["self_concussion"],
+    "relatedSlugs": ["banquete", "contrarreloj", "sin-paredes"],
+    "faq": [
+      {
+        "question": "¿Se acelera la mariposa?",
+        "answer": "Mantiene un ritmo de salto constante respecto a los pasos del juego (se mueve cada 4 ticks hacia una casilla adyacente libre), pero como tu serpiente sí acelera cada 5 frutas, cada vez la alcanzas antes."
+      },
+      {
+        "question": "¿Puede esconderse detrás de mi cuerpo?",
+        "answer": "La fruta evita caer sobre las casillas ocupadas por Chispa, así que puedes cercarla con tu propio cuerpo para encerrarla y comerla sin que escape."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "cueva",
+    "slug": "cueva",
+    "name": "Cueva",
+    "tagline": "Avanza a oscuras alumbrando el tablero solo con el foco de tu cabeza.",
+    "seoTitle": "Snake cueva: juega a oscuras con linterna",
+    "metaDescription": "Solo ves un círculo de luz alrededor de la cabeza. Cómo crece la luz al comer y cómo orientarte en la oscuridad.",
+    "primaryKeyword": "snake a oscuras",
+    "description": "Una cueva subterránea cubre el tablero con sombras densas. El casco minero de Chispa proyecta un haz circular de 3 casillas iniciales que se ensancha poco a poco cuando comes.",
+    "ruleBullets": [
+      "Solo ves el interior de un radio circular de luz alrededor de la cabeza de Chispa.",
+      "El radio base comienza en 3 casillas y va aumentando al comer hasta un tope de 7 casillas.",
+      "Las paredes son sólidas en el borde de la cueva; sigue los ecos del tablero antes de acelerar."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "baseLightRadius": 3,
+      "maxLightRadius": 7,
+      "foodPoints": 1
+    },
+    "costumeName": "Casco con luz",
+    "environmentName": "Noche Estrellada",
+    "defaultEnv": "noche",
+    "wallMode": "walls",
+    "badgeColor": "#DCE3EE",
+    "difficulty": 4,
+    "moodTags": ["estrategico"],
+    "group": "trucos",
+    "sessionMinutes": "2–5 min",
+    "soundIds": ["eat", "bonus", "wallHit", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["wall_concussion", "self_concussion"],
+    "relatedSlugs": ["fantasma", "clasico", "fruta-maldita"],
+    "faq": [
+      {
+        "question": "¿Cuánto crece la luz?",
+        "answer": "El foco de tu casco arranca con un radio de 3 casillas alrededor de la cabeza y crece progresivamente conforme comes hasta alcanzar un máximo de 7 casillas."
+      },
+      {
+        "question": "¿Se ve la fruta desde lejos?",
+        "answer": "La fruta permanece oculta entre la oscuridad mientras quede fuera de tu cono de luz, por lo que conviene barrer el tablero por franjas ordenadas."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "almacen",
+    "slug": "almacen",
+    "name": "Almacén",
+    "tagline": "Empuja cajas de madera hasta los puntos brillantes para liberar la fruta.",
+    "seoTitle": "Snake almacén: empuja cajas y libera frutas",
+    "metaDescription": "Empuja cajas hasta las casillas brillantes para liberar fruta. Reglas, cómo no bloquear una caja y trucos para resolver rápido.",
+    "primaryKeyword": "snake cajas",
+    "description": "Inspirado en los clásicos rompecabezas de almacén: antes de comer manzanas libres, o para despejar el paso, debes empujar las cajas hacia las marcas luminosas del suelo.",
+    "ruleBullets": [
+      "Empuja la caja móvil avanzando contra ella si la casilla trasera está despejada.",
+      "Solo puedes empujar 1 caja a la vez; si queda pegada a una pared o esquina puede bloquear el tablero.",
+      "Al colocar todas las cajas en sus dianas brillantes aparecen más recompensas y se despeja la ruta."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "maxPushCrates": 1,
+      "crateGoalPoints": 2,
+      "foodPoints": 1
+    },
+    "costumeName": "Gorra operario",
+    "environmentName": "Desierto Dorado",
+    "defaultEnv": "desierto",
+    "wallMode": "walls",
+    "badgeColor": "#F3DFBE",
+    "difficulty": 4,
+    "moodTags": ["estrategico"],
+    "group": "trucos",
+    "sessionMinutes": "3–7 min",
+    "soundIds": ["eat", "crate", "bonus", "wallHit", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["obstacle_concussion", "wall_concussion", "self_concussion"],
+    "relatedSlugs": ["llaves-y-cofres", "ladrillos", "estatuas"],
+    "faq": [
+      {
+        "question": "¿Puedo empujar dos cajas a la vez?",
+        "answer": "No: como máximo puedes mover 1 caja por paso. Si hay otra caja o una pared justo detrás, la caja actúa como muro sólido."
+      },
+      {
+        "question": "¿Puede una caja quedar atascada?",
+        "answer": "Sí, si la empujas contra una esquina del tablero 15×15 no podrás sacarla tirando hacia atrás, así que rodea siempre la caja antes de empujar."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "fruta_maldita",
+    "slug": "fruta-maldita",
+    "name": "Fruta maldita",
+    "tagline": "Cuidado con las calaveras: restan puntos y provocan mareo en zigzag.",
+    "seoTitle": "Snake fruta maldita: sobrevive al mareo",
+    "metaDescription": "La fruta calavera resta puntos y te hace avanzar en zigzag durante varios segundos. Cómo esquivarla y recuperar el control.",
+    "primaryKeyword": "snake fruta envenenada",
+    "description": "En el terreno volcánico aparecen manzanas rojas normales junto a una fruta calavera morada. Si pisas el veneno, pierdes 2 puntos y los controles te tiemblan durante 28 pasos.",
+    "ruleBullets": [
+      "Junto a la manzana sana aparece siempre una fruta calavera venenosa en el tablero.",
+      "Comer la fruta maldita resta 2 puntos (sin bajar de 0) y activa el mareo en zigzag durante 28 ticks (~4 segundos).",
+      "Rigen paredes sólidas alrededor de los bordes; céntrate en la fruta roja para sumar puntuación limpia."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "poisonPenaltyPoints": 2,
+      "poisonDurationTicks": 28,
+      "poisonApproxSeconds": 4,
+      "foodPoints": 1
+    },
+    "costumeName": "Sombrero brujo",
+    "environmentName": "Volcán Nocturno",
+    "defaultEnv": "volcan",
+    "wallMode": "walls",
+    "badgeColor": "#E9DCFA",
+    "difficulty": 4,
+    "moodTags": ["caotico"],
+    "group": "trucos",
+    "sessionMinutes": "2–5 min",
+    "soundIds": ["eat", "poison", "bonus", "wallHit", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["wall_concussion", "self_concussion"],
+    "relatedSlugs": ["fruta-magica", "bombas", "cueva"],
+    "faq": [
+      {
+        "question": "¿Cuánto dura el mareo?",
+        "answer": "El efecto de mareo dura 28 ticks (aproximadamente 4 segundos a velocidad normal), tiempo tras el cual la respuesta de dirección vuelve a ser directa."
+      },
+      {
+        "question": "¿Merece la pena comer la calavera?",
+        "answer": "En nuestro modo Fruta maldita la calavera resta 2 puntos y desorienta tu avance, así que conviene rodearla y apuntar siempre a la manzana sana."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "fruta_magica",
+    "slug": "fruta-magica",
+    "name": "Fruta mágica",
+    "tagline": "Orbes arcanos (+2) con hechizos de escudo, encogimiento o banquete.",
+    "seoTitle": "Snake fruta mágica: poderes y cuándo usarlos",
+    "metaDescription": "Cada orbe mágico otorga +2 puntos y un poder especial: escudo protector, encoger tu cola o invocar varias frutas a la vez.",
+    "primaryKeyword": "snake poderes",
+    "description": "Chispa se pone su sombrero de mago en la noche estrellada: aparte de la manzana clásica aparecen orbes encantados que conceden 2 puntos y lanzan uno de 3 hechizos aleatorios.",
+    "ruleBullets": [
+      "Recoger un orbe mágico suma 2 puntos y lanza un hechizo: Escudo (36 ticks rompiendo obstáculos), Mini (recorta la cola a la mitad) o Banquete (+3 frutas).",
+      "Con el escudo activo puedes atravesar muros interiores y desactivar peligros sin morir.",
+      "Los bordes exteriores envuelven al lado opuesto (sin paredes letales)."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "orbPoints": 2,
+      "spellDurationTicks": 36,
+      "spellDurationSeconds": 5,
+      "spellCount": 3,
+      "wrapWalls": true
+    },
+    "costumeName": "Sombrero mago",
+    "environmentName": "Noche Estrellada",
+    "defaultEnv": "noche",
+    "wallMode": "wrap",
+    "badgeColor": "#EDE9FE",
+    "difficulty": 3,
+    "moodTags": ["caotico", "estrategico"],
+    "group": "trucos",
+    "sessionMinutes": "3–6 min",
+    "soundIds": ["eat", "spell", "powerup", "bonus", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["self_concussion"],
+    "relatedSlugs": ["fruta-maldita", "caos", "glaciar"],
+    "faq": [
+      {
+        "question": "¿Cómo se elige el poder?",
+        "answer": "Cada orbe arcano lanza al azar uno de los 3 hechizos del modo: Escudo protector temporal, Mini (encoge tu cola) o Banquete repentino."
+      },
+      {
+        "question": "¿Se pueden acumular?",
+        "answer": "Al recoger un segundo orbe mientras sigue activo el Escudo se renueva su duración de 36 ticks, y los efectos de Mini y Banquete se aplican al instante."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "dos_bocas",
+    "slug": "dos-bocas",
+    "name": "Dos bocas",
+    "tagline": "Cada fruta invierte el cuerpo y convierte la cola en la nueva cabeza.",
+    "seoTitle": "Snake dos bocas: cambia de cabeza al comer",
+    "metaDescription": "Cada vez que comes, la cola pasa a ser la cabeza. Reglas, cómo planificar el giro y errores que te hacen perder.",
+    "primaryKeyword": "snake dos cabezas",
+    "description": "Un giro mental constante: cada manzana que muerde Chispa invierte su cuerpo en el acto. La punta de la cola toma el mando hacia la dirección opuesta.",
+    "ruleBullets": [
+      "Al comer cualquier fruta, la cabeza y la cola intercambian sus papeles inmediatamente.",
+      "La nueva cabeza apunta hacia fuera siguiendo la orientación de tu cola en ese instante.",
+      "Las paredes son sólidas: nunca comas si tu cola está apuntando pegada contra un borde."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "swapOnEat": true,
+      "foodPoints": 1,
+      "bonusPoints": 5
+    },
+    "costumeName": "Cola con ojos",
+    "environmentName": "Otoño Cálido",
+    "defaultEnv": "otono",
+    "wallMode": "walls",
+    "badgeColor": "#FFE9C8",
+    "difficulty": 5,
+    "moodTags": ["estrategico", "caotico"],
+    "group": "trucos",
+    "sessionMinutes": "2–4 min",
+    "soundIds": ["eat", "swap", "bonus", "wallHit", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["wall_concussion", "self_concussion"],
+    "relatedSlugs": ["sol-y-luna", "portales", "clasico"],
+    "faq": [
+      {
+        "question": "¿Qué pasa si no hay espacio al cambiar?",
+        "answer": "Si tu cola apunta directamente hacia una pared o un obstáculo justo cuando comes, el siguiente paso chocará contra él y terminará la partida."
+      },
+      {
+        "question": "¿Cambia la dirección?",
+        "answer": "Sí, la dirección de movimiento pasa a ser automáticamente la dirección de salida de los últimos dos segmentos de la cola al invertir el cuerpo."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "fantasma",
+    "slug": "fantasma",
+    "name": "Fantasma",
+    "tagline": "Cuerpo translúcido: atraviesa tus propios segmentos sin morir.",
+    "seoTitle": "Snake fantasma: atraviesa tu cuerpo a ratos",
+    "metaDescription": "Atraviesa tu propio cuerpo translúcido y los bordes del tablero en el modo Fantasma. Reglas, ritmo de juego y consejos clave.",
+    "primaryKeyword": "snake atravesar el cuerpo",
+    "description": "Con la sábana espectral de Chispa desaparece la autocolisión: puedes cruzar tu cuerpo libremente y deslizarte por los bordes nocturnos mientras buscas fruta.",
+    "ruleBullets": [
+      "Tu cuerpo se vuelve etéreo y puedes atravesar tus propios segmentos sin terminar la partida.",
+      "Los bordes exteriores también envuelven al lado contrario (sin paredes sólidas).",
+      "El objetivo es batir marcas con libertad total hasta que pauses o llenes el tablero."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "allowSelfPass": true,
+      "wrapWalls": true,
+      "foodPoints": 1,
+      "bonusPoints": 5
+    },
+    "costumeName": "Sábana etérea",
+    "environmentName": "Noche Estrellada",
+    "defaultEnv": "noche",
+    "wallMode": "wrap",
+    "badgeColor": "#E7E2F5",
+    "difficulty": 1,
+    "moodTags": ["relajante"],
+    "group": "relax",
+    "sessionMinutes": "3–8 min",
+    "soundIds": ["eat", "bonus", "turn", "win"],
+    "aftermathIds": ["zen_free"],
+    "relatedSlugs": ["zen", "sin-paredes", "glaciar"],
+    "faq": [
+      {
+        "question": "¿Cómo distingo los segmentos?",
+        "answer": "En el tablero de Fantasma el cuerpo de Chispa adopta un aspecto etéreo translúcido para recordar que no bloquea el paso de tu cabeza."
+      },
+      {
+        "question": "¿Los segmentos fantasma cuentan como choque?",
+        "answer": "No: pasar por encima de cualquier parte de tu propio cuerpo es completamente seguro en el modo Fantasma."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "ladrillos",
+    "slug": "ladrillos",
+    "name": "Ladrillos",
+    "tagline": "Cada fruta recogida levanta un bloque sólido en una casilla libre.",
+    "seoTitle": "Snake ladrillos: cada fruta levanta un muro",
+    "metaDescription": "Cada fruta añade un ladrillo al tablero. Cuántos puede haber y cómo moverte sin quedarte encerrado.",
+    "primaryKeyword": "snake muros",
+    "description": "Cuanto más creces, más estrecho se vuelve el laberinto: cada manzana que devoras hace brotar un ladrillo fijo en una casilla desocupada del tablero.",
+    "ruleBullets": [
+      "Cada fruta comida coloca 1 ladrillo sólido permanente en una casilla libre lejana a tu cabeza.",
+      "Los ladrillos nunca se mueven ni desaparecen hasta que reinicias la partida.",
+      "Chocar con un ladrillo, contra una pared exterior o contra tu propio cuerpo termina la partida."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "bricksPerFood": 1,
+      "bricksPermanent": true,
+      "foodPoints": 1
+    },
+    "costumeName": "Casco de obra",
+    "environmentName": "Desierto Dorado",
+    "defaultEnv": "desierto",
+    "wallMode": "walls",
+    "badgeColor": "#F7E7D5",
+    "difficulty": 4,
+    "moodTags": ["estrategico"],
+    "group": "trucos",
+    "sessionMinutes": "2–5 min",
+    "soundIds": ["eat", "bonus", "wallHit", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["obstacle_concussion", "wall_concussion", "self_concussion"],
+    "relatedSlugs": ["estatuas", "bombas", "clasico"],
+    "faq": [
+      {
+        "question": "¿Desaparecen los ladrillos?",
+        "answer": "No: cada ladrillo colocado tras comer una manzana permanece fijo durante toda la partida."
+      },
+      {
+        "question": "¿Cuántos puede haber?",
+        "answer": "Pueden acumularse tantos ladrillos como frutas comas mientras queden casillas libres seguras en el tablero de 15×15 (225 casillas)."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "bombas",
+    "slug": "bombas",
+    "name": "Bombas",
+    "tagline": "Cuidado con las mechas activas: sal de la zona roja o desactívalas a tiempo.",
+    "seoTitle": "Snake bombas: sal del radio a tiempo",
+    "metaDescription": "Cada tres frutas deja una bomba con cuenta atrás. Duración de la mecha, cómo desactivarlas saliendo a tiempo y cuándo arriesgar.",
+    "primaryKeyword": "snake bombas",
+    "description": "Empiezas con 2 bombas en el mapa y cada 3 frutas aparece una nueva con mecha encendida. Tienen 4 ticks de armado y 24 ticks de mecha antes de detonar.",
+    "ruleBullets": [
+      "La partida inicia con 2 bombas en el tablero y se añade 1 nueva bomba cada 3 frutas.",
+      "Cada bomba tarda 4 ticks en armarse y 24 ticks en explotar si pisas o rozas su detonación.",
+      "Recoger una estrella dorada de bonus desactiva y elimina al instante todas las bombas del tablero."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "initialBombs": 2,
+      "spawnEveryFoods": 3,
+      "armTicks": 4,
+      "fuseTicks": 24
+    },
+    "costumeName": "Casco antiexplosivos",
+    "environmentName": "Volcán Nocturno",
+    "defaultEnv": "volcan",
+    "wallMode": "walls",
+    "badgeColor": "#FFE1DD",
+    "difficulty": 5,
+    "moodTags": ["rapido", "caotico"],
+    "group": "trucos",
+    "sessionMinutes": "2–4 min",
+    "soundIds": ["eat", "boom", "defuse", "bonus", "wallHit", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["bomb_blast", "wall_concussion"],
+    "relatedSlugs": ["ladrillos", "fruta-maldita", "dos-mundos"],
+    "faq": [
+      {
+        "question": "¿Cuánto dura la cuenta atrás?",
+        "answer": "Cada bomba tarda 4 ticks en quedar armada y su mecha cuenta 24 ticks antes de explotar; con ritmo normal son unos 3,4 segundos."
+      },
+      {
+        "question": "¿Qué pasa si piso la bomba?",
+        "answer": "Si la bomba ya está armada al pisarla explota de inmediato y pierdes la partida, salvo que tengas activo el escudo protector que la desactiva."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "estatuas",
+    "slug": "estatuas",
+    "name": "Estatuas",
+    "tagline": "Tu antigua cola deja bloques de piedra cada ciertos bocados.",
+    "seoTitle": "Snake estatuas: tu cuerpo se vuelve piedra",
+    "metaDescription": "Al avanzar y comer, parte de tu cuerpo se convierte en esculturas sólidas de piedra sobre el tablero. Estrategia para no encerrarte.",
+    "primaryKeyword": "snake estatua",
+    "description": "Con boina de escultor en la galería nevada: periódicamente al comer, la cola se petrifica en el suelo como estatua permanente mientras Chispa sigue creciendo.",
+    "ruleBullets": [
+      "Cada cierto número de frutas petrificas bloques sólidos en las casillas donde terminaba tu cuerpo.",
+      "Los bloques de piedra no se destruyen y requieren dejar pasillos abiertos en forma de U.",
+      "Paredes sólidas alrededor del tablero; planifica antes de girar junto a una escultura."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "statuesPermanent": true,
+      "wallsSolid": true,
+      "foodPoints": 1
+    },
+    "costumeName": "Boina artista",
+    "environmentName": "Nieve Alpina",
+    "defaultEnv": "nieve",
+    "wallMode": "walls",
+    "badgeColor": "#F6F3EE",
+    "difficulty": 4,
+    "moodTags": ["estrategico"],
+    "group": "trucos",
+    "sessionMinutes": "2–5 min",
+    "soundIds": ["eat", "bonus", "wallHit", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["obstacle_concussion", "wall_concussion", "self_concussion"],
+    "relatedSlugs": ["ladrillos", "almacen", "dos-mundos"],
+    "faq": [
+      {
+        "question": "¿Cuántos bloques de piedra hay como máximo?",
+        "answer": "No existe un límite fijo más allá del propio tablero de 15×15: irán acumulándose estatuas según comas fruta dejando siempre paso seguro al crear cada una."
+      },
+      {
+        "question": "¿Se destruyen?",
+        "answer": "No: una vez que una sección queda petrificada como estatua permanece sólida hasta terminar la partida."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "dos_mundos",
+    "slug": "dos-mundos",
+    "name": "Dos mundos",
+    "tagline": "Cada fruta alterna entre Día y Noche invirtiendo qué rocas son sólidas.",
+    "seoTitle": "Snake dos mundos: salta entre día y noche",
+    "metaDescription": "Cada fruta cambia el mundo y las rocas del otro mundo se vuelven atravesables. Reglas y trucos para planificar tus cambios.",
+    "primaryKeyword": "snake dimensiones",
+    "description": "Dos realidades coexisten en el mismo tablero 15×15: 5 rocas solares de Día y 5 rocas lunares de Noche. Cada manzana que comes alterna el plano activo.",
+    "ruleBullets": [
+      "El tablero arranca en fase Día con 5 rocas de Día sólidas y 5 rocas de Noche fantasmales.",
+      "Cada vez que comes una fruta el mundo cambia entre Día y Noche instantáneamente.",
+      "Las rocas de la fase contraria se vuelven completamente atravesables; las bordes envuelven al lado opuesto."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "rocksPerWorld": 5,
+      "wrapWalls": true,
+      "foodPoints": 1
+    },
+    "costumeName": "Amuleto dual",
+    "environmentName": "Noche Estrellada",
+    "defaultEnv": "noche",
+    "wallMode": "wrap",
+    "badgeColor": "#D6ECFF",
+    "difficulty": 4,
+    "moodTags": ["estrategico", "caotico"],
+    "group": "aventura",
+    "sessionMinutes": "3–6 min",
+    "soundIds": ["eat", "swap", "portal", "bonus", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["obstacle_concussion", "self_concussion"],
+    "relatedSlugs": ["portales", "sol-y-luna", "ladrillos"],
+    "faq": [
+      {
+        "question": "¿Qué rocas son sólidas?",
+        "answer": "Durante la fase Día solo bloquean el paso las 5 rocas doradas de Día; al comer una fruta pasas a fase Noche y únicamente las 5 rocas añiles de Noche pasan a ser sólidas."
+      },
+      {
+        "question": "¿Puedo quedar atrapado al cambiar de mundo?",
+        "answer": "No si estás atento antes de morder la manzana: el cambio afecta únicamente a los bloques estáticos del plano que entra en vigor y nunca coloca rocas encima de tu cabeza."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "sol_y_luna",
+    "slug": "sol-y-luna",
+    "name": "Sol y luna",
+    "tagline": "Diriges a Chispa mientras su gemela Luna replica cada giro en sentido contrario.",
+    "seoTitle": "Snake sol y luna: controla dos serpientes",
+    "metaDescription": "Una segunda serpiente te refleja y se mueve al revés. Cómo evitar que se toquen y estrategias en el centro del tablero.",
+    "primaryKeyword": "snake dos serpientes",
+    "description": "Chispa encarna al Sol y su gemela espejo Luna nace en la esquina opuesta del tablero 15×15. Cada giro que das manda a Luna en dirección contraria al unísono.",
+    "ruleBullets": [
+      "Controlas a Chispa (Sol) con normalidad; Luna avanza exactamente al revés (arriba↔abajo, izquierda↔derecha) al mismo ritmo.",
+      "Ambas crecen cuando comes fruta y cualquiera de las dos puede recoger la manzana del tablero.",
+      "Chocar a Chispa o a Luna contra paredes, su propio cuerpo o entre sí termina la partida."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "snakeCount": 2,
+      "lunaInitialLength": 3,
+      "mirrorControl": true,
+      "foodPoints": 1
+    },
+    "costumeName": "Corona eclipse",
+    "environmentName": "Noche Estrellada",
+    "defaultEnv": "noche",
+    "wallMode": "walls",
+    "badgeColor": "#FEF3C7",
+    "difficulty": 5,
+    "moodTags": ["estrategico", "caotico"],
+    "group": "aventura",
+    "sessionMinutes": "2–4 min",
+    "soundIds": ["eat", "swap", "bonus", "wallHit", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["luna_clash", "wall_concussion", "self_concussion"],
+    "relatedSlugs": ["dos-bocas", "dos-mundos", "clasico"],
+    "faq": [
+      {
+        "question": "¿Qué pasa si se tocan?",
+        "answer": "Si las cabezas o cuerpos de Chispa y Luna chocan entre sí, se activa la colisión y termina la partida de inmediato, así que evita cruzar por el centro a ciegas."
+      },
+      {
+        "question": "¿Cuántas frutas aparecen?",
+        "answer": "Por defecto aparece 1 fruta principal en el tablero 15×15 (más la estrella dorada cada 7 comidas), y tanto Chispa como Luna pueden comérsela."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "zen",
+    "slug": "zen",
+    "name": "Zen",
+    "tagline": "Cero choques ni prisas: deslízate sin paredes para practicar o relajarte.",
+    "seoTitle": "Snake zen: juega sin presión ni choques",
+    "metaDescription": "Sin choques ni prisas: atraviesa paredes y tu propio cuerpo. Un modo para relajarte y practicar. Reglas y cuándo termina.",
+    "primaryKeyword": "snake relajante",
+    "description": "Un jardín en calma pensado para desconectar o ensayar giros rápidos sin penalización. Sin muros sólidos ni autocolisiones letales.",
+    "ruleBullets": [
+      "Atraviesa las 4 paredes y también tus propios segmentos sin sufrir colisión.",
+      "Ritmo suave sin cuenta atrás para practicar patrones en un tablero de 15×15.",
+      "Tu puntuación se sigue sumando normalmente hasta que decidas reiniciar o llenar el tablero."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "allowSelfPass": true,
+      "wrapWalls": true,
+      "foodPoints": 1
+    },
+    "costumeName": "Flor de loto",
+    "environmentName": "Otoño Cálido",
+    "defaultEnv": "otono",
+    "wallMode": "wrap",
+    "badgeColor": "#F8F2E6",
+    "difficulty": 1,
+    "moodTags": ["relajante"],
+    "group": "relax",
+    "sessionMinutes": "5–15 min",
+    "soundIds": ["eat", "bonus", "win"],
+    "aftermathIds": ["zen_free"],
+    "relatedSlugs": ["fantasma", "sin-paredes", "glaciar"],
+    "faq": [
+      {
+        "question": "¿Se guarda la puntuación?",
+        "answer": "Sí, el juego guarda de forma local tu mejor puntuación en el modo Zen dentro de tu navegador sin enviarla fuera."
+      },
+      {
+        "question": "¿Cuándo termina la partida?",
+        "answer": "Solo termina si consigues cubrir las 225 casillas del tablero completo o cuando pulsas Reiniciar desde el menú."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "caos",
+    "slug": "caos",
+    "name": "Caos",
+    "tagline": "Combina portales, frutas extra, venenos e imanes en una sola partida.",
+    "seoTitle": "Snake caos: combina modos a tu gusto",
+    "metaDescription": "Mezcla portales, múltiples frutas, veneno e imanes a la vez en el tablero. Descubre qué reglas conviven en Caos y cómo sobrevivir.",
+    "primaryKeyword": "snake mezclar modos",
+    "description": "La fiesta loca del juego: reúne varias mecánicas especiales al mismo tiempo —portales enlazados, frutas extra, fruta maldita y efectos sorpresa— para sesiones impredecibles.",
+    "ruleBullets": [
+      "Activa a la vez portales, banquete de frutas, fruta calavera venenosa y atracción magnética.",
+      "Los bordes exteriores envuelven al lado contrario, pero tu propio cuerpo y los obstáculos siguen siendo letales.",
+      "Exige lectura rápida del tablero en cada giro."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "combinedMechanics": 4,
+      "wrapWalls": true,
+      "foodPoints": 1
+    },
+    "costumeName": "Gorro bufón",
+    "environmentName": "Laguna Verde",
+    "defaultEnv": "laguna",
+    "wallMode": "wrap",
+    "badgeColor": "#FFE3F1",
+    "difficulty": 5,
+    "moodTags": ["caotico", "rapido"],
+    "group": "relax",
+    "sessionMinutes": "2–4 min",
+    "soundIds": ["eat", "portal", "poison", "magnet", "bonus", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["self_concussion", "obstacle_concussion"],
+    "relatedSlugs": ["fruta-magica", "bombas", "fruta-maldita"],
+    "faq": [
+      {
+        "question": "¿Qué combinaciones hay?",
+        "answer": "Caos fusiona simultáneamente portales enlazados, frutas múltiples, fruta calavera con mareo y atracción magnética sobre el mismo tablero 15×15."
+      },
+      {
+        "question": "¿Dónde se guarda mi récord?",
+        "answer": "Tu mejor marca de Caos se guarda localmente en este navegador por modo y velocidad junto al resto de los 22 modos."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "imanes",
+    "slug": "iman",
+    "name": "Imán",
+    "tagline": "Las frutas dentro de un radio de 4 casillas se deslizan hacia tu cabeza.",
+    "seoTitle": "Snake imán: atrae manzanas sin desviarte",
+    "metaDescription": "Un campo magnético atrae las frutas cercanas hacia tu cabeza cada dos pasos. Reglas del modo Imán y trucos de distancia.",
+    "primaryKeyword": "snake imán",
+    "description": "La diadema imán de Chispa genera atracción magnética: cualquier manzana situada a 4 casillas o menos da un paso hacia ti cada dos ticks.",
+    "ruleBullets": [
+      "Las frutas dentro de un radio Manhattan de 4 casillas se acercan 1 casilla cada 2 pasos de la serpiente.",
+      "Los bordes exteriores envuelven al lado contrario (sin paredes sólidas).",
+      "Si una fruta atrae justo delante de tu giro, reduce tu margen de maniobra: cuidado al encoger curvas."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "magnetRadius": 4,
+      "pullEveryTicks": 2,
+      "wrapWalls": true,
+      "foodPoints": 1
+    },
+    "costumeName": "Diadema imán",
+    "environmentName": "Noche Estrellada",
+    "defaultEnv": "noche",
+    "wallMode": "wrap",
+    "badgeColor": "#E0F2FE",
+    "difficulty": 2,
+    "moodTags": ["rapido", "estrategico"],
+    "group": "esenciales",
+    "sessionMinutes": "2–6 min",
+    "soundIds": ["eat", "magnet", "bonus", "turn", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["self_concussion"],
+    "relatedSlugs": ["banquete", "contrarreloj", "sin-paredes"],
+    "faq": [
+      {
+        "question": "¿Desde qué distancia atrae el imán?",
+        "answer": "El campo magnético alcanza todas las frutas situadas a 4 casillas o menos de tu cabeza y las atrae 1 casilla cada 2 pasos."
+      },
+      {
+        "question": "¿Puedo chocar contra las paredes en Imán?",
+        "answer": "No: Imán utiliza bordes envolventes sin paredes sólidas, así que la única derrota posible es morder tu propio cuerpo."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  },
+  {
+    "id": "hielo",
+    "slug": "glaciar",
+    "name": "Glaciar",
+    "tagline": "Cristales de hielo (+2) frenan el ritmo durante momentos críticos.",
+    "seoTitle": "Snake glaciar: cristales que frenan el ritmo",
+    "metaDescription": "Recoge cristales de hielo de +2 puntos para ralentizar el movimiento temporalmente en partidas veloces. Reglas y consejos en el hielo.",
+    "primaryKeyword": "snake hielo",
+    "description": "En las cumbres nevadas brotan cristales helados junto a las manzanas. Cada cristal suma 2 puntos y congela el ritmo durante 28 pasos para que respires cuando más rápido vas.",
+    "ruleBullets": [
+      "Recoger un cristal de hielo suma 2 puntos y activa un frenado temporal de 28 ticks.",
+      "Mientras dura el frío, el intervalo entre pasos aumenta para facilitar curvas cerradas.",
+      "Las paredes exteriores envuelven al borde opuesto (sin paredes letales)."
+    ],
+    "params": {
+      "cols": 15,
+      "rows": 15,
+      "iceGemPoints": 2,
+      "freezeDurationTicks": 28,
+      "wrapWalls": true,
+      "foodPoints": 1
+    },
+    "costumeName": "Orejeras polar",
+    "environmentName": "Nieve Alpina",
+    "defaultEnv": "nieve",
+    "wallMode": "wrap",
+    "badgeColor": "#E0F7FF",
+    "difficulty": 2,
+    "moodTags": ["relajante", "estrategico"],
+    "group": "relax",
+    "sessionMinutes": "3–7 min",
+    "soundIds": ["eat", "ice", "bonus", "selfHit", "dizzyEyes", "gameOver"],
+    "aftermathIds": ["self_concussion"],
+    "relatedSlugs": ["zen", "fantasma", "contrarreloj"],
+    "faq": [
+      {
+        "question": "¿Cuántos puntos da cada cristal de hielo?",
+        "answer": "Cada cristal de hielo otorga 2 puntos directos y reduce temporalmente la velocidad durante 28 ticks para darte mayor control."
+      },
+      {
+        "question": "¿El hielo bloquea las direcciones?",
+        "answer": "No bloquea los giros ni hace resbalar el giro: simplemente hace más pausado el reloj del juego durante el efecto frío para ayudarte a planificar."
+      }
+    ],
+    "unlockInfo": "Disponible gratis desde el inicio.",
+    "verifiedAt": "2026-12-11",
+    "gameVersion": "2.1.0"
+  }
+]
