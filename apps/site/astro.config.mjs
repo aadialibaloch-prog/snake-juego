@@ -15,7 +15,8 @@ export default defineConfig({
   integrations: [
     mdx(),
     sitemap({
-      filter: (page) => !page.endsWith('/mi-progreso/') && !page.endsWith('/404/'),
+      filter: (page) =>
+        !page.endsWith('/mi-progreso/') && !page.endsWith('/offline/') && !page.endsWith('/404/'),
     }),
   ],
   build: {

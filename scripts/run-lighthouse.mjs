@@ -46,6 +46,7 @@ const outDir = resolve(
     'C:/Users/Aadi/.gemini/antigravity/brain/baa69b92-5009-461c-a622-6b4949097ba7/scratch',
 );
 mkdirSync(outDir, { recursive: true });
+const tagPrefix = process.env.SCREENSHOT_TAG || 's2';
 
 function startStaticServer() {
   return new Promise((resolvePromise) => {
@@ -62,7 +63,7 @@ function startStaticServer() {
       }
 
       const ext = extname(filePath);
-      const isImmutable = reqPath.startsWith('/_astro/') || reqPath.startsWith('/assets/');
+      const isImmutable = reqPath.startsWith('/_astro/') || reqPath.startsWith('/game/assets/');
       res.writeHead(200, {
         'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
         'X-Content-Type-Options': 'nosniff',
@@ -83,13 +84,64 @@ function startStaticServer() {
   });
 }
 
+const NOINDEX_LABELS = new Set(['/offline/', '/mi-progreso/']);
+
+async function runAudit(urlPath, label, debugPort) {
+  const runnerResult = await lighthouse(urlPath, {
+    port: debugPort,
+    output: 'json',
+    logLevel: 'error',
+    onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'],
+  });
+  if (!runnerResult || !runnerResult.lhr) {
+    throw new Error(`Lighthouse failed on ${label}`);
+  }
+  const { categories, audits } = runnerResult.lhr;
+  const scores = {
+    performance: Math.round((categories.performance?.score ?? 0) * 100),
+    accessibility: Math.round((categories.accessibility?.score ?? 0) * 100),
+    bestPractices: Math.round((categories['best-practices']?.score ?? 0) * 100),
+    seo: Math.round((categories.seo?.score ?? 0) * 100),
+  };
+  const lcp = audits['largest-contentful-paint']?.displayValue ?? 'n/a';
+  const cls = audits['cumulative-layout-shift']?.displayValue ?? 'n/a';
+  const tbt = audits['total-blocking-time']?.displayValue ?? 'n/a';
+  const transfer = audits['total-byte-weight']?.numericValue ?? 0;
+
+  const isNoindex = NOINDEX_LABELS.has(label);
+  const lcpEl = audits['largest-contentful-paint-element']?.details?.items?.[0]?.node?.snippet ?? '';
+  const longTasks = (audits['long-tasks']?.details?.items ?? []).map((t) => `${Math.round(t.duration)}ms`);
+  console.log(`\n[Lighthouse Mobile Lab Results — ${label}]`);
+  console.log(
+    `  Perf=${scores.performance} A11y=${scores.accessibility} BP=${scores.bestPractices} SEO=${scores.seo}${isNoindex ? ' (noindex expected)' : ''} | LCP=${lcp} (${lcpEl.slice(0, 60)}) CLS=${cls} TBT=${tbt} LongTasks=[${longTasks.join(',')}] Transfer=${Math.round(transfer)} B`,
+  );
+
+  for (const [key, val] of Object.entries(scores)) {
+    if (isNoindex && key === 'seo') continue;
+    if (val < SITE_BUDGETS.minLighthouseScore) {
+      for (const cat of Object.values(categories)) {
+        for (const ref of cat.auditRefs) {
+          const audit = audits[ref.id];
+          if (audit && audit.score !== null && audit.score < 1 && ref.weight > 0) {
+            console.error(
+              `  Audit < 100 [${cat.id}:${ref.id}] score=${audit.score}: ${audit.title}`,
+            );
+          }
+        }
+      }
+      throw new Error(`${label}: Lighthouse ${key}=${val} (< ${SITE_BUDGETS.minLighthouseScore})`);
+    }
+  }
+  return { scores, lcp, cls, tbt, transfer };
+}
+
 const executablePath = findBrowser();
 if (!executablePath) {
   throw new Error('Chrome/Edge executable not found on system.');
 }
 
 const { server, port } = await startStaticServer();
-const targetUrl = `http://127.0.0.1:${port}/`;
+const baseUrl = `http://127.0.0.1:${port}`;
 const debugPort = 9333;
 
 const browser = await chromium.launch({
@@ -99,7 +151,7 @@ const browser = await chromium.launch({
 });
 
 try {
-  // 1. Capture responsive S1 screenshots (Desktop, Mobile, Mobile Drawer Open)
+  // 1. Desktop home + consent dock + interactive game canvas + deep link check
   const desktopCtx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const desktopPage = await desktopCtx.newPage();
   const consoleErrors = [];
@@ -107,88 +159,76 @@ try {
   desktopPage.on('console', (msg) => {
     if (msg.type() === 'error') consoleErrors.push(msg.text());
   });
-  await desktopPage.goto(targetUrl, { waitUntil: 'networkidle' });
-  await desktopPage.screenshot({ path: join(outDir, 's1-desktop.png'), fullPage: true });
+
+  await desktopPage.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+  await desktopPage.waitForSelector('#board');
+  await desktopPage.waitForSelector('.consent-dock');
+
+  const tcfState = await desktopPage.evaluate(
+    () =>
+      new Promise((res) => {
+        globalThis.window.__tcfapi('getTCData', 2, (data, ok) => res({ data, ok }));
+      }),
+  );
+  if (!tcfState.ok || Object.keys(tcfState.data.purpose.consents).length !== 0) {
+    throw new Error(`Expected TCF default denied, got ${JSON.stringify(tcfState)}`);
+  }
+
+  await desktopPage.screenshot({ path: join(outDir, `${tagPrefix}-desktop.png`) });
+  // Accept consent so consent state persists cleanly when inspecting deep link & Lighthouse
+  await desktopPage.click('[data-consent="reject"]');
+
+  // Test deep-link mode /jugar/?modo=dos-mundos
+  if (existsSync(join(siteDist, 'jugar/index.html'))) {
+    await desktopPage.goto(`${baseUrl}/jugar/?modo=dos-mundos`, { waitUntil: 'networkidle' });
+    await desktopPage.waitForSelector('#board');
+    const modeChip = await desktopPage.textContent('[data-hud="mode-name"]');
+    if (!modeChip || !modeChip.includes('Dos mundos')) {
+      throw new Error(`Deep-link failed on /jugar/?modo=dos-mundos (hud=${modeChip})`);
+    }
+    await desktopPage.screenshot({ path: join(outDir, `${tagPrefix}-deeplink.png`) });
+  }
   await desktopCtx.close();
 
+  // 2. Mobile drawer & home view
   const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const mobilePage = await mobileCtx.newPage();
-  await mobilePage.goto(targetUrl, { waitUntil: 'networkidle' });
-  await mobilePage.screenshot({ path: join(outDir, 's1-mobile-closed.png'), fullPage: true });
+  mobilePage.on('pageerror', (err) => consoleErrors.push(`[mobile] ${err.message}`));
+  mobilePage.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(`[mobile] ${msg.text()}`);
+  });
+  await mobilePage.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+  await mobilePage.waitForSelector('#board');
+  await mobilePage.screenshot({ path: join(outDir, `${tagPrefix}-mobile.png`) });
   await mobilePage.click('#nav-toggle');
   await mobilePage.waitForTimeout(260);
-  await mobilePage.screenshot({ path: join(outDir, 's1-mobile-open.png'), fullPage: true });
   const expanded = await mobilePage.getAttribute('#nav-toggle', 'aria-expanded');
   const overflowX = await mobilePage.evaluate(
     () =>
       globalThis.document.documentElement.scrollWidth >
       globalThis.document.documentElement.clientWidth,
   );
+  if (consoleErrors.length > 0) {
+    throw new Error(`Browser console/page errors detected: ${consoleErrors.join('; ')}`);
+  }
   if (expanded !== 'true' || overflowX) {
     throw new Error(`Mobile drawer check failed: expanded=${expanded}, overflowX=${overflowX}`);
   }
   await mobileCtx.close();
 
-  if (consoleErrors.length > 0) {
-    throw new Error(`Browser console/page errors detected: ${consoleErrors.join('; ')}`);
+  // 3. Lighthouse audit on home page (game) and extra pages via LIGHTHOUSE_PATHS if set
+  const extraPaths = (process.env.LIGHTHOUSE_PATHS || '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const results = {};
+  results['/'] = await runAudit(`${baseUrl}/`, 'Home /', debugPort);
+  for (const p of extraPaths) {
+    results[p] = await runAudit(`${baseUrl}${p}`, p, debugPort);
   }
 
-  // 2. Run Lighthouse mobile emulation audit across all 4 categories
-  const runnerResult = await lighthouse(targetUrl, {
-    port: debugPort,
-    output: 'json',
-    logLevel: 'error',
-    onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'],
-  });
+  writeFileSync(join(outDir, `${tagPrefix}-lighthouse.json`), JSON.stringify(results, null, 2));
 
-  if (!runnerResult || !runnerResult.lhr) {
-    throw new Error('Lighthouse failed to return LHR result.');
-  }
-
-  const { categories, audits } = runnerResult.lhr;
-  const scores = {
-    performance: Math.round((categories.performance?.score ?? 0) * 100),
-    accessibility: Math.round((categories.accessibility?.score ?? 0) * 100),
-    bestPractices: Math.round((categories['best-practices']?.score ?? 0) * 100),
-    seo: Math.round((categories.seo?.score ?? 0) * 100),
-  };
-
-  const lcp = audits['largest-contentful-paint']?.displayValue ?? 'n/a';
-  const cls = audits['cumulative-layout-shift']?.displayValue ?? 'n/a';
-  const tbt = audits['total-blocking-time']?.displayValue ?? 'n/a';
-  const transfer = audits['total-byte-weight']?.numericValue ?? 0;
-
-  writeFileSync(
-    join(outDir, 's1-lighthouse.json'),
-    JSON.stringify({ scores, lcp, cls, tbt, transfer }, null, 2),
-  );
-
-  console.log('\n[Lighthouse Mobile Lab Results]');
-  console.log(`  Performance:    ${scores.performance}`);
-  console.log(`  Accessibility:  ${scores.accessibility}`);
-  console.log(`  Best Practices: ${scores.bestPractices}`);
-  console.log(`  SEO:            ${scores.seo}`);
-  console.log(`  LCP=${lcp} | CLS=${cls} | TBT=${tbt} | Transfer=${Math.round(transfer)} B`);
-
-  const failingAudits = [];
-  for (const [key, val] of Object.entries(scores)) {
-    if (val < SITE_BUDGETS.minLighthouseScore) {
-      failingAudits.push(`${key}=${val} (< ${SITE_BUDGETS.minLighthouseScore})`);
-    }
-  }
-  if (failingAudits.length > 0) {
-    for (const cat of Object.values(categories)) {
-      for (const ref of cat.auditRefs) {
-        const audit = audits[ref.id];
-        if (audit && audit.score !== null && audit.score < 1 && ref.weight > 0) {
-          console.error(`  Audit < 100 [${cat.id}:${ref.id}] score=${audit.score}: ${audit.title}`);
-        }
-      }
-    }
-    throw new Error(`Lighthouse score threshold missed: ${failingAudits.join(', ')}`);
-  }
-
-  // Verify sitemap exists too
   const sitemapIndex = join(siteDist, 'sitemap-index.xml');
   if (!existsSync(sitemapIndex)) {
     throw new Error('sitemap-index.xml not generated.');

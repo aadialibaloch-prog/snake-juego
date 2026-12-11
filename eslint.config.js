@@ -11,6 +11,7 @@ export default tseslint.config(
       'packages/game/coverage/**',
       'apps/site/dist/**',
       'apps/site/.astro/**',
+      'apps/site/public/game/**',
       'apps/site/public_legacy/**',
     ],
   },
@@ -31,11 +32,15 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/site/public/nav.js'],
+    files: ['apps/site/public/nav.js', 'apps/site/public/consent.js', 'apps/site/public/island.js'],
     languageOptions: {
       globals: {
         window: 'readonly',
         document: 'readonly',
+        navigator: 'readonly',
+        localStorage: 'readonly',
+        HTMLElement: 'readonly',
+        HTMLButtonElement: 'readonly',
         HTMLAnchorElement: 'readonly',
         CustomEvent: 'readonly',
       },

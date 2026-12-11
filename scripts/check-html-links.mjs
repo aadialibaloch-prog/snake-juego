@@ -8,6 +8,8 @@ const STRICT_LINKS = process.argv.includes('--strict');
 const siteDist = resolve(process.cwd(), 'apps/site/dist');
 
 const PLANNED_ROUTES = new Set([
+  '/jugar/',
+  '/offline/',
   '/todo-sobre-snake/',
   '/modos/',
   ...listModeSlugs().map((s) => `/modos/${s}/`),

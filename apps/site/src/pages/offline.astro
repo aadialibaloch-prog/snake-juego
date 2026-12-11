@@ -1,0 +1,24 @@
+---
+import { SITE_CONFIG } from '@snake-juego/shared/config';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title={`Sin conexión a internet | ${SITE_CONFIG.brandName}`}
+  description="Estabas sin conexión a internet cuando pediste esta página. Puedes seguir jugando a Snake offline desde la pantalla principal."
+  canonicalPath="/offline/"
+  noindex={true}
+>
+  <article class="page-card">
+    <span class="meta-pill">Modo sin conexión</span>
+    <h1>Estás sin conexión</h1>
+    <p>
+      No hemos podido cargar esa ruta porque ahora mismo no tienes acceso a internet. El tablero
+      principal de {SITE_CONFIG.brandName} sigue guardado en este dispositivo para que puedas jugar
+      sin cobertura.
+    </p>
+    <p>
+      <a class="primary-cta" href="/">Volver a jugar a Snake</a>
+    </p>
+  </article>
+</BaseLayout>

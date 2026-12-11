@@ -9,7 +9,7 @@ const { currentPath } = Astro.props;
 const normalized = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
 ---
 
-<header id="site-header" class="site-header">
+<header id="site-header" class="site-header" data-nav-managed="true">
   <div class="header-inner">
     <a href="/" class="brand-link" aria-label={`${SITE_CONFIG.brandName} — Inicio`}>
       <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">

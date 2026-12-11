@@ -10,6 +10,7 @@ export interface Props {
   canonicalPath?: string;
   noindex?: boolean;
   ogType?: 'website' | 'article';
+  wideMain?: boolean;
   jsonLd?: readonly Record<string, unknown>[];
 }
 
@@ -19,6 +20,7 @@ const {
   canonicalPath = Astro.url.pathname,
   noindex = false,
   ogType = 'website',
+  wideMain = false,
   jsonLd = [],
 } = Astro.props;
 
@@ -64,6 +66,7 @@ const baseGraph: readonly Record<string, unknown>[] = [
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <slot name="head" />
     <script
       type="application/ld+json"
       set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': baseGraph })}
@@ -72,10 +75,11 @@ const baseGraph: readonly Record<string, unknown>[] = [
   <body>
     <a href="#contenido" class="sr-only skip-link">Saltar al contenido</a>
     <Header currentPath={canonicalPath} />
-    <main id="contenido" class="site-main" tabindex="-1">
+    <main id="contenido" class:list={['site-main', { 'site-main--wide': wideMain }]} tabindex="-1">
       <slot />
     </main>
     <Footer />
     <script src="/nav.js" defer></script>
+    <script src="/consent.js" defer></script>
   </body>
 </html>

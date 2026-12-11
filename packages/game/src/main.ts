@@ -4,7 +4,7 @@ import { createAudioSynth, type SoundPack } from './audio/synth';
 import { computeLevelFromXp, type SelectedCosmetics } from './cosmetics/catalog';
 import { createCosmeticsStore } from './cosmetics/store';
 import { createFixedLoop } from './game/loop';
-import { getModeMeta } from './game/modes';
+import { GAME_MODES, getModeMeta } from './game/modes';
 import {
   createGameState,
   pauseGame,
@@ -14,7 +14,13 @@ import {
   startGame,
   stepTick,
 } from './game/state';
-import { type Direction, type GameEvent, MAP_DIMENSIONS } from './game/types';
+import {
+  type Difficulty,
+  type Direction,
+  type GameEvent,
+  type GameModeId,
+  MAP_DIMENSIONS,
+} from './game/types';
 import { createAdManager } from './platform/ads';
 import { createAnalyticsManager } from './platform/analytics';
 import { createConsentManager } from './platform/consent';
@@ -31,16 +37,64 @@ import { createHud } from './ui/hud';
 import { ICON_SPRITE_HTML } from './ui/icons';
 import { attachInputListeners } from './ui/input';
 
-const app = document.getElementById('app');
-if (app) {
+export interface MountGameOptions {
+  readonly initialMode?: GameModeId;
+  readonly initialDifficulty?: Difficulty;
+  readonly autoStart?: boolean;
+  readonly manageConsent?: boolean;
+}
+
+export function resolveDeepLinkOptions(search: string): MountGameOptions {
+  const params = new URLSearchParams(search);
+  const rawMode = (params.get('modo') ?? params.get('mode') ?? '').trim().toLowerCase();
+  const matched = rawMode ? findModeBySlugOrId(rawMode) : undefined;
+  const rawDiff = params.get('dificultad')?.trim();
+  const diff: Difficulty | undefined =
+    rawDiff === 'calm' || rawDiff === 'normal' || rawDiff === 'fast' ? rawDiff : undefined;
+  const autoStart = params.get('jugar') === '1' || params.get('auto') === '1';
+  const result: {
+    initialMode?: GameModeId;
+    initialDifficulty?: Difficulty;
+    autoStart?: boolean;
+  } = {};
+  if (matched) result.initialMode = matched;
+  if (diff) result.initialDifficulty = diff;
+  if (autoStart) result.autoStart = true;
+  return result;
+}
+
+function findModeBySlugOrId(raw: string): GameModeId | undefined {
+  return GAME_MODES.find((m) => m.slug === raw || m.id === raw)?.id;
+}
+
+export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {}): void {
   const s = getStrings();
   const storage = createStorageManager();
   const systemReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let settings = storage.loadSettings(systemReduced);
 
-  const spriteWrap = document.createElement('div');
-  spriteWrap.innerHTML = ICON_SPRITE_HTML;
-  document.body.prepend(spriteWrap.firstElementChild!);
+  if (mountOpts.initialMode) {
+    const modeMeta = getModeMeta(mountOpts.initialMode);
+    settings = {
+      ...settings,
+      gameMode: modeMeta.id,
+      wallMode: modeMeta.wallMode,
+      theme: modeMeta.defaultEnv,
+    };
+  }
+  if (mountOpts.initialDifficulty) {
+    settings = { ...settings, difficulty: mountOpts.initialDifficulty };
+  }
+
+  if (!document.getElementById('sj-icon-sprite')) {
+    const spriteWrap = document.createElement('div');
+    spriteWrap.innerHTML = ICON_SPRITE_HTML;
+    const spriteEl = spriteWrap.firstElementChild;
+    if (spriteEl) {
+      spriteEl.id = 'sj-icon-sprite';
+      document.body.prepend(spriteEl);
+    }
+  }
 
   document.documentElement.dataset['theme'] = settings.theme;
 
@@ -72,6 +126,12 @@ if (app) {
   const cosmeticsStore = createCosmeticsStore();
   const progressStore = createProgressStore();
   let selectedCosmetics: SelectedCosmetics = cosmeticsStore.getSelected();
+  if (mountOpts.initialMode) {
+    selectedCosmetics = {
+      ...selectedCosmetics,
+      environment: getModeMeta(mountOpts.initialMode).defaultEnv,
+    };
+  }
 
   const renderer = createRenderer(canvas, {
     themeId: settings.theme,
@@ -85,7 +145,6 @@ if (app) {
     );
     renderer.resize(vw, state, window.innerHeight);
   };
-  fitBoard();
   const audio = createAudioSynth(settings.muted, undefined, settings.volume);
   audio.setPack(selectedCosmetics.sound as SoundPack);
   audio.setSfxEnabled(settings.sound);
@@ -116,8 +175,11 @@ if (app) {
   }
 
   const consent = createConsentManager();
-  initPwa();
   const ads = createAdManager();
+  window.setTimeout(() => {
+    initPwa();
+    ads.load();
+  }, 180);
   const analytics = createAnalyticsManager();
 
   const applyConsent = (granted: boolean): void => {
@@ -126,7 +188,15 @@ if (app) {
   };
   applyConsent(consent.getState() === 'granted');
   consent.onChange((next) => applyConsent(next === 'granted'));
-  consent.mountBanner(document.body);
+  if (mountOpts.manageConsent !== false) {
+    consent.mountBanner(document.body);
+  }
+  window.addEventListener('snake:consent-change', (ev: Event) => {
+    const granted = (ev as CustomEvent<{ granted?: boolean }>).detail?.granted;
+    if (typeof granted === 'boolean') {
+      applyConsent(granted);
+    }
+  });
 
   ads.registerSlot(
     'ad-rail-left',
@@ -146,7 +216,6 @@ if (app) {
   );
   ads.registerSlot('ad-bottom-desktop', [[728, 90]], false);
   ads.registerSlot('ad-mobile-top', [[320, 100]], true);
-  ads.load();
 
   let hasPlayedOnce = false;
   let isNewRecord = false;
@@ -216,7 +285,7 @@ if (app) {
   dpad.hidden = !settings.dpad;
 
   card.append(hud.element, boardWrap);
-  app.append(card, dpad);
+  app.replaceChildren(card, dpad);
 
   app.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement | null)?.closest('button');
@@ -285,45 +354,52 @@ if (app) {
   const headerEl = document.getElementById('site-header');
   const navToggleBtn = document.getElementById('nav-toggle');
 
-  function setNavOpen(open: boolean): void {
-    if (!headerEl || !navToggleBtn) return;
-    headerEl.classList.toggle('is-open', open);
-    navToggleBtn.setAttribute('aria-expanded', String(open));
-    navToggleBtn.setAttribute(
-      'aria-label',
-      open ? 'Cerrar menú de navegación' : 'Abrir menú de navegación',
-    );
-    if (open && state.status === 'PLAYING') {
-      handlePause();
-    }
+  if (headerEl?.dataset['navManaged'] === 'true') {
+    window.addEventListener('snake:nav-open', () => {
+      if (state.status === 'PLAYING') {
+        handlePause();
+      }
+    });
+  } else if (headerEl && navToggleBtn) {
+    const setNavOpen = (open: boolean): void => {
+      headerEl.classList.toggle('is-open', open);
+      navToggleBtn.setAttribute('aria-expanded', String(open));
+      navToggleBtn.setAttribute(
+        'aria-label',
+        open ? 'Cerrar menú de navegación' : 'Abrir menú de navegación',
+      );
+      if (open && state.status === 'PLAYING') {
+        handlePause();
+      }
+    };
+
+    navToggleBtn.addEventListener('click', () => {
+      audio.unlock();
+      audio.play('click');
+      const isOpen = headerEl.classList.contains('is-open');
+      setNavOpen(!isOpen);
+    });
+
+    headerEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && headerEl.classList.contains('is-open')) {
+        e.preventDefault();
+        setNavOpen(false);
+        navToggleBtn.focus();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (headerEl.classList.contains('is-open') && !headerEl.contains(e.target as Node | null)) {
+        setNavOpen(false);
+      }
+    });
+
+    headerEl.querySelector('#site-nav')?.addEventListener('click', (e) => {
+      const link = (e.target as HTMLElement | null)?.closest('a');
+      if (!link) return;
+      setNavOpen(false);
+    });
   }
-
-  navToggleBtn?.addEventListener('click', () => {
-    audio.unlock();
-    audio.play('click');
-    const isOpen = headerEl?.classList.contains('is-open') ?? false;
-    setNavOpen(!isOpen);
-  });
-
-  headerEl?.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && headerEl.classList.contains('is-open')) {
-      e.preventDefault();
-      setNavOpen(false);
-      navToggleBtn?.focus();
-    }
-  });
-
-  document.addEventListener('click', (e) => {
-    if (headerEl?.classList.contains('is-open') && !headerEl.contains(e.target as Node | null)) {
-      setNavOpen(false);
-    }
-  });
-
-  headerEl?.querySelector('#site-nav')?.addEventListener('click', (e) => {
-    const link = (e.target as HTMLElement | null)?.closest('a');
-    if (!link) return;
-    setNavOpen(false);
-  });
 
   async function openAudio(trigger: HTMLElement): Promise<void> {
     closeAllDrawers();
@@ -1061,5 +1137,35 @@ if (app) {
     musicPlayer?.stopImmediate();
   });
 
-  ensureRaf();
+  requestAnimationFrame(() => {
+    fitBoard();
+    ensureRaf();
+    if (mountOpts.autoStart && state.status === 'READY') {
+      handleStart();
+    }
+  });
+}
+
+if (typeof document !== 'undefined') {
+  const autoTarget = document.getElementById('app');
+  if (autoTarget && autoTarget.dataset['autoMount'] !== 'false') {
+    const startMount = () => {
+      const deepOpts = resolveDeepLinkOptions(window.location.search);
+      mountSnakeGame(autoTarget, {
+        ...deepOpts,
+        manageConsent: autoTarget.dataset['consent'] !== 'external',
+      });
+    };
+    const cssHref = autoTarget.dataset['gameCss'];
+    if (cssHref && !document.querySelector(`link[rel="stylesheet"][href="${cssHref}"]`)) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = cssHref;
+      link.onload = startMount;
+      link.onerror = startMount;
+      document.head.appendChild(link);
+    } else {
+      startMount();
+    }
+  }
 }

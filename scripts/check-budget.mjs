@@ -99,9 +99,12 @@ function verifySiteBudget() {
     throw new Error('apps/site/dist has no HTML files. Run npm run build:site first.');
   }
 
+  const GAME_PAGE_PATHS = new Set(['/index.html', '/jugar/index.html']);
+
   console.log('\n[Astro Site Page Budgets — apps/site/dist]');
   for (const htmlFile of htmlFiles) {
     const rel = htmlFile.slice(siteDist.length).replace(/\\/g, '/');
+    const isGamePage = GAME_PAGE_PATHS.has(rel);
     const html = readFileSync(htmlFile, 'utf8');
     const htmlGz = gzipBytes(html);
 
@@ -155,19 +158,28 @@ function verifySiteBudget() {
     }
 
     const transferBytes = htmlGz + cssGz + jsGz + aboveFoldMediaGz + fontGz;
+    const budgetType = isGamePage ? 'game   ' : 'content';
     console.log(
-      `  ${rel.padEnd(28)} total=${transferBytes.toLocaleString()} B gz (html=${htmlGz} css=${cssGz} js=${jsGz} media=${aboveFoldMediaGz})`,
+      `  [${budgetType}] ${rel.padEnd(26)} total=${transferBytes.toLocaleString()} B gz (html=${htmlGz} css=${cssGz} js=${jsGz} media=${aboveFoldMediaGz})`,
     );
 
-    if (jsGz > SITE_BUDGETS.contentMaxJsBytes) {
-      throw new Error(
-        `${rel}: JS budget exceeded (${jsGz} B > ${SITE_BUDGETS.contentMaxJsBytes} B).`,
-      );
-    }
-    if (transferBytes > SITE_BUDGETS.contentMaxTransferBytes) {
-      throw new Error(
-        `${rel}: Total transfer budget exceeded (${transferBytes} B > ${SITE_BUDGETS.contentMaxTransferBytes} B).`,
-      );
+    if (isGamePage) {
+      if (transferBytes > SITE_BUDGETS.gameMaxInitialBytes) {
+        throw new Error(
+          `${rel}: Game page initial budget exceeded (${transferBytes} B > ${SITE_BUDGETS.gameMaxInitialBytes} B).`,
+        );
+      }
+    } else {
+      if (jsGz > SITE_BUDGETS.contentMaxJsBytes) {
+        throw new Error(
+          `${rel}: JS budget exceeded (${jsGz} B > ${SITE_BUDGETS.contentMaxJsBytes} B).`,
+        );
+      }
+      if (transferBytes > SITE_BUDGETS.contentMaxTransferBytes) {
+        throw new Error(
+          `${rel}: Total transfer budget exceeded (${transferBytes} B > ${SITE_BUDGETS.contentMaxTransferBytes} B).`,
+        );
+      }
     }
   }
 }

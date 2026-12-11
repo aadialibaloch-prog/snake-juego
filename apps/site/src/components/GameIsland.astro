@@ -1,0 +1,40 @@
+---
+import { type ModeSpec } from '@snake-juego/shared/modes';
+import { getGameManifest } from '../lib/game-manifest';
+
+export interface Props {
+  mode: ModeSpec;
+}
+
+const { mode } = Astro.props;
+const manifest = getGameManifest();
+---
+
+<div class="game-island" data-game-island data-mode={mode.id}>
+  <div class="game-island-card">
+    <div class="game-island-meta">
+      <span class="meta-pill">Modo interactivo · {mode.costumeName}</span>
+      <p class="game-island-lead">{mode.tagline}</p>
+      <p class="game-island-status" data-island-status>
+        El juego se descarga solo al pulsar el botón para mantener esta guía ultraligera.
+      </p>
+    </div>
+    <div class="game-island-actions">
+      <button
+        type="button"
+        class="primary-cta island-launch-btn"
+        data-island-launch
+        data-mode={mode.id}
+        data-css={manifest.css}
+        data-js={manifest.js}
+      >
+        Jugar ahora a {mode.name}
+      </button>
+      <a class="secondary-cta" href={`/jugar/?modo=${mode.slug}`}>
+        Abrir en pantalla completa
+      </a>
+    </div>
+  </div>
+</div>
+
+<script src="/island.js" defer></script>

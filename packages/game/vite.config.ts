@@ -64,11 +64,15 @@ export default defineConfig({
     ],
   },
   build: {
+    manifest: true,
     target: 'es2022',
     minify: 'esbuild',
     outDir: 'dist',
     emptyOutDir: true,
     assetsInlineLimit: 4096,
+    rollupOptions: {
+      preserveEntrySignatures: 'exports-only',
+    },
   },
   test: {
     environment: 'node',
