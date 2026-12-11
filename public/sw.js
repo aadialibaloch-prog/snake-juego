@@ -1,8 +1,11 @@
-const CACHE_VERSION = 'sj-v9';
+const CACHE_VERSION = 'sj-v12';
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',
   '/icons/favicon.svg',
+  '/site.css',
+  '/site-nav.js',
+  '/todo-sobre-snake/',
   '/como-jugar/',
   '/trucos/',
   '/privacidad/',

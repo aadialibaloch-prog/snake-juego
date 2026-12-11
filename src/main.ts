@@ -256,10 +256,58 @@ if (app) {
     });
   }
 
-  async function openAudio(trigger: HTMLElement): Promise<void> {
+  function closeAllDrawers(): void {
     if (customizePanel?.isOpen()) customizePanel.close();
     if (modesPanel?.isOpen()) modesPanel.close();
+    if (audioPanel?.isOpen()) audioPanel.close();
     if (settingsSheet?.isOpen()) settingsSheet.close();
+  }
+
+  const headerEl = document.getElementById('site-header');
+  const navToggleBtn = document.getElementById('nav-toggle');
+
+  function setNavOpen(open: boolean): void {
+    if (!headerEl || !navToggleBtn) return;
+    headerEl.classList.toggle('is-open', open);
+    navToggleBtn.setAttribute('aria-expanded', String(open));
+    navToggleBtn.setAttribute(
+      'aria-label',
+      open ? 'Cerrar menú de navegación' : 'Abrir menú de navegación',
+    );
+    if (open && state.status === 'PLAYING') {
+      handlePause();
+    }
+  }
+
+  navToggleBtn?.addEventListener('click', () => {
+    audio.unlock();
+    audio.play('click');
+    const isOpen = headerEl?.classList.contains('is-open') ?? false;
+    setNavOpen(!isOpen);
+  });
+
+  headerEl?.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && headerEl.classList.contains('is-open')) {
+      e.preventDefault();
+      setNavOpen(false);
+      navToggleBtn?.focus();
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (headerEl?.classList.contains('is-open') && !headerEl.contains(e.target as Node | null)) {
+      setNavOpen(false);
+    }
+  });
+
+  headerEl?.querySelector('#site-nav')?.addEventListener('click', (e) => {
+    const link = (e.target as HTMLElement | null)?.closest('a');
+    if (!link) return;
+    setNavOpen(false);
+  });
+
+  async function openAudio(trigger: HTMLElement): Promise<void> {
+    closeAllDrawers();
     if (state.status === 'PLAYING') {
       handlePause();
     }
@@ -327,9 +375,7 @@ if (app) {
   }
 
   async function openSettings(trigger: HTMLElement): Promise<void> {
-    if (customizePanel?.isOpen()) customizePanel.close();
-    if (modesPanel?.isOpen()) modesPanel.close();
-    if (audioPanel?.isOpen()) audioPanel.close();
+    closeAllDrawers();
     if (!settingsSheet) {
       settingsSheet = await loadSettings();
     }
@@ -387,9 +433,7 @@ if (app) {
   }
 
   async function openCustomize(trigger: HTMLElement): Promise<void> {
-    if (modesPanel?.isOpen()) modesPanel.close();
-    if (settingsSheet?.isOpen()) settingsSheet.close();
-    if (audioPanel?.isOpen()) audioPanel.close();
+    closeAllDrawers();
     if (!customizePanel) {
       customizePanel = await loadCustomize();
     }
@@ -455,9 +499,7 @@ if (app) {
   }
 
   async function openModes(trigger: HTMLElement): Promise<void> {
-    if (customizePanel?.isOpen()) customizePanel.close();
-    if (settingsSheet?.isOpen()) settingsSheet.close();
-    if (audioPanel?.isOpen()) audioPanel.close();
+    closeAllDrawers();
     if (state.status === 'PLAYING') {
       handlePause();
     }
