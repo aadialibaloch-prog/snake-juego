@@ -109,8 +109,11 @@ async function runAudit(urlPath, label, debugPort) {
   const transfer = audits['total-byte-weight']?.numericValue ?? 0;
 
   const isNoindex = NOINDEX_LABELS.has(label);
-  const lcpEl = audits['largest-contentful-paint-element']?.details?.items?.[0]?.node?.snippet ?? '';
-  const longTasks = (audits['long-tasks']?.details?.items ?? []).map((t) => `${Math.round(t.duration)}ms`);
+  const lcpEl =
+    audits['largest-contentful-paint-element']?.details?.items?.[0]?.node?.snippet ?? '';
+  const longTasks = (audits['long-tasks']?.details?.items ?? []).map(
+    (t) => `${Math.round(t.duration)}ms`,
+  );
   console.log(`\n[Lighthouse Mobile Lab Results — ${label}]`);
   console.log(
     `  Perf=${scores.performance} A11y=${scores.accessibility} BP=${scores.bestPractices} SEO=${scores.seo}${isNoindex ? ' (noindex expected)' : ''} | LCP=${lcp} (${lcpEl.slice(0, 60)}) CLS=${cls} TBT=${tbt} LongTasks=[${longTasks.join(',')}] Transfer=${Math.round(transfer)} B`,
@@ -187,6 +190,20 @@ try {
       throw new Error(`Deep-link failed on /jugar/?modo=dos-mundos (hud=${modeChip})`);
     }
     await desktopPage.screenshot({ path: join(outDir, `${tagPrefix}-deeplink.png`) });
+  }
+
+  // Test click-to-load GameIsland on /modos/clasico/ when built
+  if (existsSync(join(siteDist, 'modos/clasico/index.html'))) {
+    await desktopPage.goto(`${baseUrl}/modos/clasico/`, { waitUntil: 'networkidle' });
+    const preBoard = await desktopPage.locator('#board').count();
+    if (preBoard !== 0) {
+      throw new Error('Mode page loaded #board prematurely before clicking Jugar ahora.');
+    }
+    await desktopPage.screenshot({ path: join(outDir, `${tagPrefix}-mode-clasico.png`) });
+    await desktopPage.click('[data-island-launch]');
+    await desktopPage.waitForSelector('#board');
+    await desktopPage.waitForTimeout(250);
+    await desktopPage.screenshot({ path: join(outDir, `${tagPrefix}-mode-island-open.png`) });
   }
   await desktopCtx.close();
 

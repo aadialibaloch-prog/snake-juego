@@ -1147,6 +1147,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
 }
 
 if (typeof document !== 'undefined') {
+  Object.assign(globalThis, { __snakeJuegoMount: mountSnakeGame });
   const autoTarget = document.getElementById('app');
   if (autoTarget && autoTarget.dataset['autoMount'] !== 'false') {
     const startMount = () => {

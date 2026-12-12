@@ -55,7 +55,11 @@
       },
       {
         "question": "¿Cuál es la puntuación máxima?",
-        "answer": "En el tablero estándar de 15×15 puedes sumar hasta 222 puntos base en manzanas normales más los bonus de 5 puntos que aparecen cada 7 frutas recogidas (hasta 31 bonus de 5 puntos = 377 puntos teóricos)."
+        "answer": "En el tablero estándar de 15×15 puedes sumar hasta 222 puntos base en manzanas normales más las estrellas doradas de 5 puntos que aparecen cada 7 frutas recogidas (hasta 31 bonus = 377 puntos)."
+      },
+      {
+        "question": "¿Cada cuántas frutas aparece la estrella dorada?",
+        "answer": "Cada 7 manzanas normales aparece una fruta dorada con estrella durante 6 segundos que concede 5 puntos adicionales antes de desaparecer."
       }
     ],
     "unlockInfo": "Disponible gratis desde el inicio.",
@@ -104,7 +108,11 @@
       },
       {
         "question": "¿Es más fácil que el clásico?",
-        "answer": "Sí al principio, porque desaparece el peligro de los muros exteriores; pero cuando superas los 60 puntos, recordar por qué borde saldrá tu cola exige mucha atención."
+        "answer": "Sí al principio, porque desaparece el peligro de los muros exteriores; pero cuando tu cola crece por el tablero de 15×15, recordar por qué borde reaparecerá exige mucha atención."
+      },
+      {
+        "question": "¿Cambia la puntuación respecto al modo clásico?",
+        "answer": "No: cada fruta normal sigue sumando 1 punto y cada 7 frutas aparece una estrella dorada de 5 puntos durante 6 segundos."
       }
     ],
     "unlockInfo": "Disponible gratis desde el inicio.",
@@ -630,6 +638,10 @@
       {
         "question": "¿Los segmentos fantasma cuentan como choque?",
         "answer": "No: pasar por encima de cualquier parte de tu propio cuerpo es completamente seguro en el modo Fantasma."
+      },
+      {
+        "question": "¿Cómo termina una partida en modo Fantasma?",
+        "answer": "Al no haber choques contra paredes ni autocolisión sobre las 225 casillas del tablero 15×15, solo termina al llenar el tablero o cuando reinicias desde Pausa."
       }
     ],
     "unlockInfo": "Disponible gratis desde el inicio.",

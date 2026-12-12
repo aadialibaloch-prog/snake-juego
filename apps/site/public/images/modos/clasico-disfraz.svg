@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+    <rect width="400" height="400" rx="28" fill="#B8ECD4"/>
+    <circle cx="200" cy="210" r="115" fill="#A6E0C8" opacity="0.55"/>
+    <path d="M95 290 C125 220, 175 295, 200 225" fill="none" stroke="#7B5CFF" stroke-width="64" stroke-linecap="round" opacity="1"/>
+    <ellipse cx="200" cy="195" rx="74" ry="66" fill="#7B5CFF" stroke="#5E41E6" stroke-width="6"/>
+    <circle cx="172" cy="184" r="17" fill="#FFF"/><circle cx="176" cy="184" r="9" fill="#1B1340"/>
+    <circle cx="228" cy="184" r="17" fill="#FFF"/><circle cx="232" cy="184" r="9" fill="#1B1340"/>
+    <ellipse cx="152" cy="212" rx="12" ry="7" fill="rgba(255, 159, 184, 0.8)"/>
+    <ellipse cx="248" cy="212" rx="12" ry="7" fill="rgba(255, 159, 184, 0.8)"/>
+    <path d="M185 216 Q200 230 215 216" stroke="#1B1340" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M200 226 V252 L190 264 M200 252 L210 264" stroke="#FF5D73" stroke-width="6" fill="none" stroke-linecap="round"/>
+    
+    <rect x="65" y="328" width="270" height="44" rx="22" fill="#0C2423"/>
+    <text x="200" y="357" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="800" fill="#FFC93C">Chispa original</text>
+  </svg>

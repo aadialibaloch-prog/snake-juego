@@ -45,14 +45,18 @@
 
       const cssUrl = btn.dataset.css || '';
       const jsUrl = btn.dataset.js || '';
-      const modeId = btn.dataset.mode || 'clasico';
+      const modeId = btn.dataset.mode || 'classic';
       const status = host.querySelector('[data-island-status]');
       if (status) status.textContent = 'Preparando tablero interactivo…';
 
       try {
         await loadStylesheet(cssUrl);
         const mod = await import(jsUrl);
-        if (typeof mod.mountSnakeGame !== 'function') {
+        const mountFn =
+          typeof mod.mountSnakeGame === 'function'
+            ? mod.mountSnakeGame
+            : globalThis.__snakeJuegoMount;
+        if (typeof mountFn !== 'function') {
           throw new Error('Game mount entrypoint unavailable.');
         }
         host.innerHTML = '';
@@ -60,7 +64,7 @@
         mountTarget.dataset.gameMount = 'true';
         mountTarget.dataset.consent = 'external';
         host.appendChild(mountTarget);
-        mod.mountSnakeGame(mountTarget, {
+        mountFn(mountTarget, {
           initialMode: modeId,
           autoStart: true,
           manageConsent: false,

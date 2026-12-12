@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+    <rect width="400" height="400" rx="28" fill="#F6E2B3"/>
+    <circle cx="200" cy="210" r="115" fill="#EFD59C" opacity="0.55"/>
+    <path d="M95 290 C125 220, 175 295, 200 225" fill="none" stroke="#7B5CFF" stroke-width="64" stroke-linecap="round" opacity="1"/>
+    <ellipse cx="200" cy="195" rx="74" ry="66" fill="#7B5CFF" stroke="#5E41E6" stroke-width="6"/>
+    <circle cx="172" cy="184" r="17" fill="#FFF"/><circle cx="176" cy="184" r="9" fill="#1B1340"/>
+    <circle cx="228" cy="184" r="17" fill="#FFF"/><circle cx="232" cy="184" r="9" fill="#1B1340"/>
+    <ellipse cx="152" cy="212" rx="12" ry="7" fill="rgba(255, 159, 184, 0.8)"/>
+    <ellipse cx="248" cy="212" rx="12" ry="7" fill="rgba(255, 159, 184, 0.8)"/>
+    <path d="M185 216 Q200 230 215 216" stroke="#1B1340" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M200 226 V252 L190 264 M200 252 L210 264" stroke="#FF5D73" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <rect x="144" y="174" width="46" height="28" rx="9" fill="#0C2423"/>
+      <rect x="210" y="174" width="46" height="28" rx="9" fill="#0C2423"/>
+      <line x1="190" y1="186" x2="210" y2="186" stroke="#0C2423" stroke-width="6"/>
+      <line x1="154" y1="182" x2="168" y2="188" stroke="rgba(255,255,255,0.6)" stroke-width="4" stroke-linecap="round"/>
+    <rect x="65" y="328" width="270" height="44" rx="22" fill="#0C2423"/>
+    <text x="200" y="357" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="800" fill="#FFC93C">Gafas de sol</text>
+  </svg>

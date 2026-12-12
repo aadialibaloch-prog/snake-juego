@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+      <rect width="640" height="360" rx="20" fill="#B8ECD4"/>
+      <rect x="24" y="24" width="592" height="312" rx="16" fill="#A6E0C8" stroke="#0C2423" stroke-width="4" opacity="0.4"/>
+      <circle cx="320" cy="180" r="46" fill="rgba(255,210,63,0.35)"/>
+           <polygon points="320,136 331,164 360,168 338,186 344,216 320,200 296,216 302,186 280,168 309,164" fill="#FFD23F" stroke="#B45309" stroke-width="4"/>
+           <text x="320" y="270" text-anchor="middle" font-family="system-ui, sans-serif" font-size="24" font-weight="800" fill="#0C2423">Cada 7 frutas = +5 puntos</text>
+    </svg>

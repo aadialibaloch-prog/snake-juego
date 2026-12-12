@@ -1,0 +1,333 @@
+---
+import { SITE_CONFIG } from '@snake-juego/shared/config';
+import { MODES_DATA, getModeSpecBySlug } from '@snake-juego/shared/validate';
+import GameIsland from '../../components/GameIsland.astro';
+import {
+  MODE_GUIDES,
+  PILOT_MODE_SLUGS,
+  interpolateModeTokens,
+} from '../../data/mode-guides';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export function getStaticPaths() {
+  return MODES_DATA.filter((m) => PILOT_MODE_SLUGS.has(m.slug)).map((mode) => ({
+    params: { slug: mode.slug },
+    props: { mode },
+  }));
+}
+
+const { mode } = Astro.props;
+const guide = MODE_GUIDES[mode.slug];
+if (!guide) {
+  throw new Error(`Missing guide content for mode slug "${mode.slug}".`);
+}
+
+const MOOD_LABELS: Record<string, string> = {
+  relajante: 'Relajante',
+  rapido: 'Rápido',
+  estrategico: 'Estratégico',
+  caotico: 'Caótico',
+};
+
+const heroAvif = `/images/modos/${mode.slug}-hero.avif`;
+const heroWebp = `/images/modos/${mode.slug}-hero.webp`;
+const playAvif = `/images/modos/${mode.slug}-juego.avif`;
+const playWebp = `/images/modos/${mode.slug}-juego.webp`;
+const crashAvif = `/images/modos/${mode.slug}-choque.avif`;
+const crashWebp = `/images/modos/${mode.slug}-choque.webp`;
+const stepSvgs = [1, 2, 3].map((n) => `/images/modos/${mode.slug}-paso-${n}.svg`);
+const strategySvg = `/images/modos/${mode.slug}-estrategia.svg`;
+const costumeSvg = `/images/modos/${mode.slug}-disfraz.svg`;
+
+const relatedModes = mode.relatedSlugs
+  .map((relSlug) => getModeSpecBySlug(relSlug))
+  .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+const canonicalPath = `/modos/${mode.slug}/`;
+const modeJsonLd = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Inicio',
+        item: `${SITE_CONFIG.siteUrl}/`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Modos',
+        item: `${SITE_CONFIG.siteUrl}/modos/`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: mode.name,
+        item: `${SITE_CONFIG.siteUrl}${canonicalPath}`,
+      },
+    ],
+  },
+  {
+    '@type': 'FAQPage',
+    mainEntity: mode.faq.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={mode.seoTitle}
+  description={mode.metaDescription}
+  canonicalPath={canonicalPath}
+  ogType="article"
+  ogImage={heroWebp}
+  jsonLd={modeJsonLd}
+>
+  <link slot="head" rel="preload" as="image" href={heroAvif} type="image/avif" />
+
+  <article class="mode-article">
+    {/* 1. Header */}
+    <header class="mode-header-card">
+      <nav class="breadcrumbs" aria-label="Migas de pan">
+        <ol>
+          <li><a href="/">Inicio</a></li>
+          <li><a href="/modos/">Modos</a></li>
+          <li aria-current="page">{mode.name}</li>
+        </ol>
+      </nav>
+
+      <h1>Snake {mode.name}: guía completa, reglas y estrategia</h1>
+      <p class="mode-lead">{mode.tagline}</p>
+
+      <div class="mode-chips">
+        <span class="meta-pill">Dificultad: {mode.difficulty}/5</span>
+        <span class="meta-pill">
+          Estilo: {mode.moodTags.map((t) => MOOD_LABELS[t] ?? t).join(' · ')}
+        </span>
+        <span class="meta-pill">Duración típica: {mode.sessionMinutes}</span>
+        <span class="meta-pill">Última verificación: {mode.verifiedAt}</span>
+      </div>
+
+      <GameIsland mode={mode} />
+
+      <div class="mode-prose">
+        {guide.introParagraphs.map((p) => <p>{interpolateModeTokens(p, mode)}</p>)}
+      </div>
+    </header>
+
+    {/* 2. Hero image (1200 x 630) */}
+    <figure class="mode-media-card">
+      <picture>
+        <source srcset={heroAvif} type="image/avif" />
+        <img
+          src={heroWebp}
+          width="1200"
+          height="630"
+          alt={`Chispa ${mode.costumeName} en el modo ${mode.name} de Snake`}
+          decoding="async"
+          fetchpriority="high"
+        />
+      </picture>
+      <figcaption>
+        Modo {mode.name} ambientado en {mode.environmentName} con el aspecto {mode.costumeName}.
+      </figcaption>
+    </figure>
+
+    {/* 3. Cómo funciona en 3 pasos + captura real */}
+    <section class="mode-section-card" aria-labelledby="como-funciona">
+      <h2 id="como-funciona">Cómo funciona en 3 pasos</h2>
+      <div class="steps-grid">
+        {
+          guide.steps.map((step, idx) => (
+            <figure class="step-card">
+              <img
+                src={stepSvgs[idx]!}
+                width="640"
+                height="360"
+                loading="lazy"
+                decoding="async"
+                alt={`Paso ${idx + 1} del modo ${mode.name}: ${step.title}`}
+              />
+              <figcaption>
+                <strong>{step.title}</strong>
+                <span>{interpolateModeTokens(step.caption, mode)}</span>
+              </figcaption>
+            </figure>
+          ))
+        }
+      </div>
+
+      <figure class="gameplay-capture">
+        <picture>
+          <source srcset={playAvif} type="image/avif" />
+          <img
+            src={playWebp}
+            width="960"
+            height="540"
+            loading="lazy"
+            decoding="async"
+            alt={`Captura del modo ${mode.name}: Chispa deslizándose por el tablero real`}
+          />
+        </picture>
+        <figcaption>Captura directa del motor en ejecución jugando al modo {mode.name}.</figcaption>
+      </figure>
+    </section>
+
+    {/* 4. Reglas exactas (100% from modes.json) */}
+    <section class="mode-section-card" aria-labelledby="reglas-exactas" data-generated-rules>
+      <h2 id="reglas-exactas">Reglas exactas</h2>
+      <ul>
+        {mode.ruleBullets.map((rule) => <li>{rule}</li>)}
+      </ul>
+      <p class="rules-diff">
+        <strong>Diferencia frente a Clásico:</strong> {guide.classicDiffSummary}
+      </p>
+    </section>
+
+    {/* 5. Controles y atajos */}
+    <section class="mode-section-card" aria-labelledby="controles-atajos">
+      <h2 id="controles-atajos">Controles y atajos útiles</h2>
+      <ul>
+        {guide.controlsList.map((item) => <li>{item}</li>)}
+      </ul>
+      <p>
+        Puedes ampliar cada atajo en el <a href="/guias/como-jugar/">manual general de cómo jugar</a>.
+      </p>
+    </section>
+
+    {/* 6. Estrategia + diagrama técnico */}
+    <section class="mode-section-card" aria-labelledby="estrategia-modo">
+      <h2 id="estrategia-modo">Estrategia recomendada</h2>
+      <ol class="strategy-list">
+        {
+          guide.strategyTips.map((tip) => (
+            <li>
+              <strong>{tip.title}:</strong> {interpolateModeTokens(tip.detail, mode)}
+            </li>
+          ))
+        }
+      </ol>
+
+      <div class="advanced-box">
+        <h3>Técnica avanzada: {guide.advancedTechnique.title}</h3>
+        <p>{interpolateModeTokens(guide.advancedTechnique.explanation, mode)}</p>
+        <figure class="advanced-figure">
+          <img
+            src={strategySvg}
+            width="640"
+            height="360"
+            loading="lazy"
+            decoding="async"
+            alt={`Diagrama de estrategia avanzada para Snake ${mode.name}`}
+          />
+          <figcaption>{guide.advancedTechnique.caption}</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    {/* 7. Errores comunes */}
+    <section class="mode-section-card" aria-labelledby="errores-comunes">
+      <h2 id="errores-comunes">Errores comunes que debes evitar</h2>
+      <ul>
+        {guide.commonMistakes.map((err) => <li>{interpolateModeTokens(err, mode)}</li>)}
+      </ul>
+    </section>
+
+    {/* 8. Qué pasa cuando chocas */}
+    <section class="mode-section-card" aria-labelledby="que-pasa-chocas">
+      <h2 id="que-pasa-chocas">Qué pasa cuando chocas</h2>
+      <figure class="story-figure">
+        <picture>
+          <source srcset={crashAvif} type="image/avif" />
+          <img
+            src={crashWebp}
+            width="960"
+            height="320"
+            loading="lazy"
+            decoding="async"
+            alt={guide.aftermathCaption}
+          />
+        </picture>
+        <figcaption>{guide.aftermathCaption}</figcaption>
+      </figure>
+      <p>{guide.aftermathDescription}</p>
+    </section>
+
+    {/* 9. Conoce al personaje */}
+    <section class="mode-section-card" aria-labelledby="conoce-personaje">
+      <h2 id="conoce-personaje">Conoce al personaje: {mode.costumeName}</h2>
+      <div class="character-card">
+        <img
+          src={costumeSvg}
+          width="400"
+          height="400"
+          loading="lazy"
+          decoding="async"
+          alt={`Tarjeta del disfraz ${mode.costumeName} de Chispa`}
+        />
+        <div>
+          <p>{guide.characterBio}</p>
+          <p class="sound-meta">
+            <strong>Escenario:</strong> {mode.environmentName} · <strong>Efectos clave:</strong>{' '}
+            {mode.soundIds.slice(0, 5).join(', ')}
+          </p>
+        </div>
+      </div>
+    </section>
+
+    {/* 10. Preguntas frecuentes */}
+    <section class="mode-section-card" aria-labelledby="faq-modo">
+      <h2 id="faq-modo">Preguntas frecuentes de {mode.name}</h2>
+      <dl class="faq-list">
+        {
+          mode.faq.map((f) => (
+            <div class="faq-item">
+              <dt>{f.question}</dt>
+              <dd>{f.answer}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    {/* 11. Modos relacionados */}
+    <section class="mode-section-card" aria-labelledby="modos-relacionados">
+      <h2 id="modos-relacionados">Modos relacionados para seguir jugando</h2>
+      <div class="related-grid">
+        {
+          relatedModes.map((rel) => (
+            <article class="highlight-card">
+              <div>
+                <span class="meta-pill">Dificultad {rel.difficulty}/5</span>
+                <h3>{rel.name}</h3>
+                <p>{rel.tagline}</p>
+              </div>
+              <a class="secondary-cta" href={`/modos/${rel.slug}/`}>
+                Ver guía de {rel.name}
+              </a>
+            </article>
+          ))
+        }
+      </div>
+      <p class="hub-back-links">
+        <a href="/modos/">Explorar los {MODES_DATA.length} modos</a> ·{' '}
+        <a href={`/jugar/?modo=${mode.slug}`}>Abrir {mode.name} directo en tablero</a>
+      </p>
+    </section>
+
+    {/* 12. Pie de verificación */}
+    <footer class="mode-verify-footer">
+      <p>
+        Última verificación: {mode.verifiedAt} · Versión del juego: {mode.gameVersion} ·{' '}
+        <a href="/como-verificamos/">Cómo verificamos las reglas</a>
+      </p>
+    </footer>
+  </article>
+</BaseLayout>

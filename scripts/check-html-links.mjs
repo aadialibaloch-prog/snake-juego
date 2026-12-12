@@ -129,13 +129,21 @@ for (const file of htmlFiles) {
     }
   }
 
-  // 3. Asset references (<link href>, <script src>, <img src>)
+  // 3. Asset references (<link href>, <script src>, <img src>, <source srcset>)
   for (const asset of html.matchAll(/<(?:script|img)\b[^>]*\bsrc="([^"]+)"/gi)) {
     const src = asset[1].split('?')[0];
     if (src.startsWith('http://') || src.startsWith('https://') || src.startsWith('data:'))
       continue;
     const disk = resolveRouteFile(src);
     if (!disk) throw new Error(`${rel}: broken asset src "${src}".`);
+  }
+  for (const srcTag of html.matchAll(/<source\b[^>]*\bsrcset="([^"]+)"/gi)) {
+    for (const candidate of srcTag[1].split(',')) {
+      const urlPart = candidate.trim().split(/\s+/)[0]?.split('?')[0];
+      if (!urlPart || !urlPart.startsWith('/')) continue;
+      const disk = resolveRouteFile(urlPart);
+      if (!disk) throw new Error(`${rel}: broken <source srcset> "${urlPart}".`);
+    }
   }
   for (const ln of html.matchAll(/<link\b[^>]*\bhref="([^"]+)"/gi)) {
     const relType = (ln[0].match(/rel="([^"]+)"/i) ?? ['', ''])[1];
@@ -174,6 +182,18 @@ for (const file of htmlFiles) {
       }
       throw new Error(`${rel}: broken internal link "${href}" (not built and not planned).`);
     }
+  }
+}
+
+const imageSitemapPath = join(siteDist, 'image-sitemap.xml');
+if (!existsSync(imageSitemapPath)) {
+  throw new Error('Missing apps/site/dist/image-sitemap.xml.');
+}
+const imageSitemap = readFileSync(imageSitemapPath, 'utf8');
+for (const imgLoc of imageSitemap.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)) {
+  const urlPath = new URL(imgLoc[1]).pathname;
+  if (!resolveRouteFile(urlPath)) {
+    throw new Error(`image-sitemap.xml references missing asset "${urlPath}".`);
   }
 }
 

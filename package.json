@@ -21,6 +21,7 @@
     "test": "npm run test -w @snake-juego/shared && npm run test -w @snake-juego/game",
     "test:coverage": "npm run test:coverage -w @snake-juego/game",
     "check:modes": "node scripts/validate-modes.mjs",
+    "check:accuracy": "node scripts/check-mode-accuracy.mjs",
     "check:budget": "node scripts/check-budget.mjs",
     "check:site": "node scripts/check-html-links.mjs",
     "check:lighthouse": "node scripts/run-lighthouse.mjs"

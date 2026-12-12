@@ -771,6 +771,180 @@ button:focus-visible {
   }
 }
 
+/* Mode guide pages (12-block template) */
+.mode-article {
+  max-width: 920px;
+  margin: 0 auto;
+  display: grid;
+  gap: 20px;
+}
+
+.mode-header-card,
+.mode-section-card,
+.mode-media-card,
+.mode-verify-footer {
+  padding: 22px 26px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface-card);
+  box-shadow: 0 8px 22px rgba(12, 36, 35, 0.06);
+}
+
+.mode-header-card h1 {
+  font-family: var(--display-font);
+  font-size: clamp(1.5rem, 3vw, 2.05rem);
+  line-height: 1.2;
+  margin: 8px 0 10px;
+}
+
+.mode-section-card h2,
+.mode-section-card h3 {
+  font-family: var(--display-font);
+  margin-top: 0;
+}
+
+.mode-lead {
+  font-size: 1.06rem;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+.mode-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.mode-chips .meta-pill {
+  margin-bottom: 0;
+}
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.breadcrumbs li + li::before {
+  content: '/';
+  margin-right: 10px;
+  color: var(--text-muted);
+}
+
+.breadcrumbs a,
+.mode-section-card a,
+.mode-verify-footer a {
+  color: var(--teal-btn);
+  font-weight: 700;
+}
+
+.mode-media-card {
+  padding: 14px;
+}
+
+.mode-media-card picture,
+.mode-media-card img,
+.gameplay-capture img,
+.story-figure img,
+.step-card img,
+.advanced-figure img,
+.character-card img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 14px;
+}
+
+.mode-media-card figcaption,
+.gameplay-capture figcaption,
+.story-figure figcaption,
+.advanced-figure figcaption {
+  margin-top: 8px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.steps-grid,
+.related-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.step-card {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.step-card figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+
+.gameplay-capture,
+.story-figure,
+.advanced-figure {
+  margin: 18px 0 0;
+}
+
+.rules-diff,
+.advanced-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.strategy-list {
+  display: grid;
+  gap: 8px;
+  padding-left: 20px;
+}
+
+.character-card {
+  display: grid;
+  grid-template-columns: minmax(140px, 180px) 1fr;
+  gap: 18px;
+  align-items: center;
+}
+
+@media (max-width: 560px) {
+  .character-card {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
+
+.sound-meta {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.hub-back-links {
+  margin: 14px 0 0;
+  font-size: 0.92rem;
+}
+
+.mode-verify-footer p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
 /* Footer */
 .site-footer {
   border-top: 1px solid var(--border);
