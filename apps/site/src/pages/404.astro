@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Página no encontrada (404) | Jugar Snake"
+  description="La página solicitada no existe en Jugar Snake. Vuelve al tablero principal o explora los 22 modos de juego."
+  canonicalPath="/404.html"
+  noindex={true}
+>
+  <section class="mode-header-card">
+    <h1>404 · Página no encontrada</h1>
+    <p class="mode-lead">
+      No hemos encontrado la dirección solicitada en Jugar Snake. Puede que el enlace haya cambiado
+      o contenga un error tipográfico.
+    </p>
+    <div class="game-island-actions">
+      <a class="primary-cta" href="/">Volver a jugar a Snake</a>
+      <a class="secondary-cta" href="/modos-de-juego/">Ver los 22 modos</a>
+      <a class="secondary-cta" href="/reto-diario/">Ir al Reto diario</a>
+    </div>
+  </section>
+</BaseLayout>

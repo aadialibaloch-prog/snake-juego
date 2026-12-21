@@ -12,8 +12,8 @@ function injectSiteConfig() {
     transformIndexHtml: {
       order: 'pre' as const,
       handler(html: string) {
-        const siteUrl = process.env['VITE_SITE_URL'] || 'https://dominio-pendiente.example';
-        const brandName = process.env['VITE_BRAND_NAME'] || '[MARCA]';
+        const siteUrl = process.env['VITE_SITE_URL'] || 'https://jugarsnake.com';
+        const brandName = process.env['VITE_BRAND_NAME'] || 'Jugar Snake';
         return html.replace(/%VITE_SITE_URL%/g, siteUrl).replace(/%VITE_BRAND_NAME%/g, brandName);
       },
     },

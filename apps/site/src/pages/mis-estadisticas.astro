@@ -1,0 +1,186 @@
+---
+import { SITE_CONFIG } from '@snake-juego/shared/config';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const jsonLd = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Mis estadísticas',
+        item: `${SITE_CONFIG.siteUrl}/mis-estadisticas/`,
+      },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Mis Estadísticas de Snake | Jugar Snake"
+  description="Consulta tus récords locales de Snake, manzanas totales, rachas, tiempo activo de juego, logros y exportación de progreso sin cuenta."
+  canonicalPath="/mis-estadisticas/"
+  jsonLd={jsonLd}
+>
+  <article class="mode-article">
+    <header class="mode-header-card">
+      <nav class="breadcrumbs" aria-label="Migas de pan">
+        <ol>
+          <li><a href="/">Inicio</a></li>
+          <li aria-current="page">Mis estadísticas</li>
+        </ol>
+      </nav>
+      <h1>Mis estadísticas locales</h1>
+      <p class="mode-lead">
+        Resumen privado de tu progreso guardado únicamente en este navegador. Ningún dato se envía a
+        servidores externos.
+      </p>
+    </header>
+
+    <section class="mode-section-card" aria-labelledby="stats-overview">
+      <h2 id="stats-overview">Resumen general</h2>
+      <div class="stats-kpi-grid" id="stats-kpi-grid">
+        <p>Cargando estadísticas locales…</p>
+      </div>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="stats-recent">
+      <h2 id="stats-recent">Historial de partidas recientes</h2>
+      <div id="stats-recent-wrap"></div>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="stats-backup">
+      <h2 id="stats-backup">Copia de seguridad y reinicio</h2>
+      <p>
+        Puedes exportar o importar tu progreso mediante código, o reiniciar tus estadísticas locales
+        si deseas empezar de cero.
+      </p>
+      <div class="game-island-actions">
+        <button type="button" class="secondary-cta" id="btn-export-stats">
+          Copiar código de progreso
+        </button>
+        <button type="button" class="secondary-cta" id="btn-import-stats">
+          Importar código
+        </button>
+        <button type="button" class="secondary-cta danger-cta" id="btn-reset-stats">
+          Reiniciar progreso local
+        </button>
+      </div>
+      <p id="stats-backup-msg" role="status" aria-live="polite"></p>
+    </section>
+  </article>
+
+  <script>
+    import { MODES_DATA } from '@snake-juego/shared/validate';
+    import { createDailyChallengeStore } from '../../../../packages/game/src/game/daily-challenge';
+    import { createProgressStore } from '../../../../packages/game/src/progress/store';
+
+    const progressStore = createProgressStore();
+    const dailyStore = createDailyChallengeStore();
+
+    const kpiGrid = document.getElementById('stats-kpi-grid');
+    const recentWrap = document.getElementById('stats-recent-wrap');
+    const backupMsg = document.getElementById('stats-backup-msg');
+
+    function formatTime(sec: number) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m} min ${s} s`;
+    }
+
+    function render() {
+      const p = progressStore.getState();
+      const dailyHist = dailyStore.getHistory();
+      const modeName = (id: string) => MODES_DATA.find((m) => m.id === id)?.name ?? id;
+
+      let favMode = 'Clásico';
+      let favScore = -1;
+      for (const [k, v] of Object.entries(p.bestByMode)) {
+        if (v > favScore) {
+          favScore = v;
+          favMode = modeName(k);
+        }
+      }
+
+      const cards = [
+        ['Partidas jugadas', String(p.gamesPlayed)],
+        ['Manzanas recogidas', String(p.totalApples)],
+        ['Récord personal', String(p.bestEverScore)],
+        ['Serpiente más larga', `${p.longestSnake} seg.`],
+        ['Supervivencia máx.', formatTime(p.longestSurvivalSec)],
+        ['Tiempo activo total', formatTime(p.totalSeconds)],
+        ['Modo destacado', favMode],
+        ['Racha actual / máx.', `${p.streak} / ${p.maxStreak} días`],
+        ['Logros desbloqueados', `${p.unlockedAchievements.length} / 24`],
+        ['Retos diarios', String(dailyHist.length)],
+      ];
+
+      if (kpiGrid) {
+        kpiGrid.innerHTML = '';
+        for (const [label, val] of cards) {
+          const box = document.createElement('div');
+          box.className = 'stat-kpi-card';
+          box.innerHTML = `<span class="stat-kpi-label">${label}</span><strong class="stat-kpi-val">${val}</strong>`;
+          kpiGrid.appendChild(box);
+        }
+      }
+
+      if (recentWrap) {
+        if (p.recentGames.length === 0) {
+          recentWrap.innerHTML = '<p>Todavía no hay partidas registradas en esta sesión.</p>';
+        } else {
+          const table = document.createElement('table');
+          table.className = 'stats-table';
+          table.innerHTML =
+            '<thead><tr><th>Modo</th><th>Dificultad</th><th>Puntos</th><th>Manzanas</th><th>Duración</th></tr></thead><tbody></tbody>';
+          const tbody = table.querySelector('tbody')!;
+          for (const g of p.recentGames) {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${modeName(g.gameMode)}</td><td>${g.difficulty}</td><td>${g.score}</td><td>${g.apples}</td><td>${g.durationSec} s</td>`;
+            tbody.appendChild(tr);
+          }
+          recentWrap.innerHTML = '';
+          recentWrap.appendChild(table);
+        }
+      }
+    }
+
+    render();
+
+    document.getElementById('btn-export-stats')?.addEventListener('click', async () => {
+      const code = progressStore.exportCode();
+      try {
+        await navigator.clipboard.writeText(code);
+        if (backupMsg) backupMsg.textContent = 'Código copiado al portapapeles.';
+      } catch {
+        window.prompt('Copia tu código de progreso:', code);
+      }
+    });
+
+    document.getElementById('btn-import-stats')?.addEventListener('click', () => {
+      const code = window.prompt('Pega tu código de progreso:');
+      if (!code) return;
+      const ok = progressStore.importCode(code);
+      if (backupMsg) {
+        backupMsg.textContent = ok
+          ? 'Progreso importado correctamente.'
+          : 'Código no válido. No se modificaron tus datos actuales.';
+      }
+      render();
+    });
+
+    document.getElementById('btn-reset-stats')?.addEventListener('click', () => {
+      if (
+        window.confirm(
+          '¿Seguro que quieres reiniciar tus estadísticas locales? Esta acción no se puede deshacer.',
+        )
+      ) {
+        progressStore.resetProgress();
+        if (backupMsg) backupMsg.textContent = 'Estadísticas locales reiniciadas.';
+        render();
+      }
+    });
+  </script>
+</BaseLayout>

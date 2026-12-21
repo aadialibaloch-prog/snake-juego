@@ -1,0 +1,68 @@
+---
+import { SITE_CONFIG } from '@snake-juego/shared/config';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const jsonLd = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Contacto',
+        item: `${SITE_CONFIG.siteUrl}/contacto/`,
+      },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Contacto | Jugar Snake"
+  description="Información de contacto y soporte del proyecto Jugar Snake para reportes técnicos, accesibilidad y privacidad."
+  canonicalPath="/contacto/"
+  jsonLd={jsonLd}
+>
+  <article class="mode-article">
+    <header class="mode-header-card">
+      <nav class="breadcrumbs" aria-label="Migas de pan">
+        <ol>
+          <li><a href="/">Inicio</a></li>
+          <li aria-current="page">Contacto</li>
+        </ol>
+      </nav>
+      <h1>Contacto</h1>
+      <p class="mode-lead">
+        Canal informativo de {SITE_CONFIG.brandName} ({SITE_CONFIG.domainDisplay}) para incidencias
+        técnicas, sugerencias de accesibilidad y consultas de privacidad.
+      </p>
+    </header>
+
+    <section class="mode-section-card" aria-labelledby="ct-canal">
+      <h2 id="ct-canal">Canal de contacto verificado</h2>
+      {
+        SITE_CONFIG.operator.contactEmail ? (
+          <p>
+            Puedes escribirnos a:{' '}
+            <a href={`mailto:${SITE_CONFIG.operator.contactEmail}`}>
+              {SITE_CONFIG.operator.contactEmail}
+            </a>
+            .
+          </p>
+        ) : (
+          <p>
+            <strong>Dependencia pendiente de lanzamiento:</strong> el correo electrónico oficial de
+            contacto se publicará aquí en cuanto el titular confirme el buzón verificado para{' '}
+            <code>{SITE_CONFIG.domainDisplay}</code>.
+          </p>
+        )
+      }
+      <p>
+        Mientras tanto, puedes gestionar tus datos locales (exportar, importar o borrar
+        estadísticas) directamente desde <a href="/mis-estadisticas/">Mis estadísticas</a> y revisar
+        tus preferencias de cookies desde el pie de página.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

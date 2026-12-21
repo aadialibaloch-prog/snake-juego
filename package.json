@@ -12,7 +12,7 @@
     "dev:game": "npm run dev -w @snake-juego/game",
     "build": "npm run build:game && npm run build:site",
     "build:game": "npm run build -w @snake-juego/game && node scripts/sync-game-assets.mjs",
-    "build:site": "npm run build -w @snake-juego/site",
+    "build:site": "npm run build -w @snake-juego/site && node scripts/generate-sw.mjs",
     "preview": "npm run preview -w @snake-juego/site",
     "typecheck": "npm run typecheck -w @snake-juego/shared && npm run typecheck -w @snake-juego/game && npm run typecheck -w @snake-juego/site",
     "lint": "eslint .",

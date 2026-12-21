@@ -18,33 +18,40 @@ const dailyMode = MODES_DATA[dayIndex]!;
 
 const HOME_FAQS = [
   {
-    q: '¿Cómo se juega a Snake online gratis?',
+    q: '¿Cómo se juega a Snake Game online gratis?',
     a: 'Pulsa Jugar o presiona una flecha de dirección o WASD. Guía a Chispa para comer manzanas sin chocar contigo mismo ni contra los bordes en modos con paredes.',
   },
   {
-    q: '¿Cómo funciona en el móvil sin descargas?',
-    a: 'Desliza el dedo directamente sobre el tablero en la dirección que prefieras girar, o activa la cruceta táctil desde Ajustes.',
+    q: '¿Cómo funciona el juego de la serpiente en el móvil sin descargar nada?',
+    a: 'Desliza el dedo sobre el tablero en la dirección que prefieras girar, o activa la cruceta táctil desde Ajustes para jugar en pantalla pequeña sin desplazamientos accidentales.',
   },
   {
     q: '¿Qué es la fruta dorada con estrella?',
     a: `Cada ${BONUS_EVERY_FOODS} frutas normales aparece una estrella dorada durante 6 segundos que otorga ${BONUS_POINTS} puntos extra antes de desaparecer.`,
   },
   {
-    q: '¿Cuántos modos de juego incluye esta edición?',
-    a: `Incluye ${MODES_DATA.length} modos originales y verificados: desde Clásico y Sin paredes hasta Dos mundos, Sol y luna, Bombas, Portales y Zen.`,
+    q: '¿Cuántos modos de juego incluye Jugar Snake?',
+    a: `Incluye ${MODES_DATA.length} modos verificados: desde Snake clásico y Sin paredes hasta Dos mundos, Sol y luna, Bombas, Portales, Ladrillos y Zen.`,
   },
   {
-    q: '¿Se puede jugar sin conexión a internet?',
-    a: 'Sí. Tras tu primera visita, el tablero y las guías básicas quedan guardados como aplicación web instalable (PWA) para jugar incluso sin cobertura.',
+    q: '¿Se puede jugar a Snake sin conexión a internet?',
+    a: 'Sí. Tras tu primera visita, el tablero, los menús de modos y tus preferencias quedan guardados como aplicación web instalable (PWA) para jugar sin cobertura.',
   },
 ] as const;
 
 const homeJsonLd = [
   {
+    '@type': 'WebPage',
+    name: 'Snake Game: Juega a la Serpiente Gratis | Jugar Snake',
+    url: `${SITE_CONFIG.siteUrl}/`,
+    inLanguage: 'es-ES',
+  },
+  {
     '@type': 'VideoGame',
     name: SITE_CONFIG.brandName,
+    url: `${SITE_CONFIG.siteUrl}/`,
     description:
-      'Juego clásico de Snake online gratis en español con 22 modos, personalización de Chispa y funcionamiento sin conexión.',
+      'Juego de la serpiente gratis en español con 22 modos originales, reto diario, modo para dos jugadores y funcionamiento sin conexión.',
     genre: 'Arcade',
     inLanguage: 'es-ES',
     gamePlatform: 'Web Browser',
@@ -70,20 +77,20 @@ const homeJsonLd = [
 ---
 
 <BaseLayout
-  title={`Snake Online Gratis en Español | ${SITE_CONFIG.brandName}`}
-  description="Juega gratis a Snake online en español sin descargas. 22 modos originales, controles rápidos en móvil y ordenador y funcionamiento sin conexión."
+  title="Snake Game: Juega a la Serpiente Gratis | Jugar Snake"
+  description="Juega a Snake Game gratis en español. Prueba 22 modos de juego, personaliza tu serpiente y supera tu récord en el móvil o el ordenador, sin registrarte."
   canonicalPath="/"
   wideMain={true}
   jsonLd={homeJsonLd}
 >
-  <h1 class="home-heading">Jugar a Snake online gratis</h1>
+  <h1 class="home-heading">Snake Game: juega a la serpiente online gratis</h1>
   <GameStage showAdRails={true} />
 
   <div class="home-sections">
-    <section class="highlight-grid" aria-label="Destacados de la semana">
+    <section class="highlight-grid" aria-label="Accesos principales">
       <article class="highlight-card">
         <div>
-          <span class="meta-pill">Modo de la semana</span>
+          <span class="meta-pill">Modo destacado</span>
           <h2>{modeOfTheWeek.name}</h2>
           <p>{modeOfTheWeek.tagline}</p>
         </div>
@@ -94,59 +101,88 @@ const homeJsonLd = [
 
       <article class="highlight-card">
         <div>
-          <span class="meta-pill">Reto del día</span>
-          <h2>Tablero diario: {dailyMode.name}</h2>
+          <span class="meta-pill">Reto diario</span>
+          <h2>Semilla de hoy: {dailyMode.name}</h2>
           <p>
-            Supera el reto diario con semilla fija en {dailyMode.environmentName} y suma puntos
-            para desbloquear nuevos aspectos.
+            Participa en el reto diario con hora oficial de España (Europe/Madrid) y compite contra
+            tu propia marca local.
           </p>
         </div>
-        <a class="secondary-cta" href="/reto-del-dia/">Ver reto de hoy</a>
+        <a class="secondary-cta" href="/reto-diario/">Abrir Reto diario</a>
       </article>
 
       <article class="highlight-card">
         <div>
-          <span class="meta-pill">Taller de estilos</span>
-          <h2>Personaliza a Chispa</h2>
+          <span class="meta-pill">Mismo teclado</span>
+          <h2>Snake para dos jugadores</h2>
           <p>
-            Cambia colores, disfraces, sombreros, frutas y paquetes de sonido propios sintetizados
-            en el navegador.
+            Reta a otra persona en la misma pantalla: Jugador 1 con WASD y Jugador 2 con las
+            flechas de dirección, al mejor de tres rondas.
           </p>
         </div>
-        <a class="secondary-cta" href="/personalizar/">Explorar galería</a>
+        <a class="secondary-cta" href="/snake-2-jugadores/">Jugar 2 jugadores</a>
       </article>
 
       <article class="highlight-card">
         <div>
-          <span class="meta-pill">Guías y catálogo</span>
-          <h2>Aprende y domina los 22 modos</h2>
+          <span class="meta-pill">Catálogo completo</span>
+          <h2>Descubre los {MODES_DATA.length} modos de juego</h2>
           <p>
-            Consulta los controles en ordenador y móvil, estrategias para el tablero y las reglas
-            exactas de cada variante.
+            Desde Snake clásico y Sin paredes hasta Portales, Bombas, Estatuas, Dos mundos y Sol y
+            luna.
           </p>
         </div>
-        <a class="secondary-cta" href="/modos/">Ver los {MODES_DATA.length} modos</a>
+        <a class="secondary-cta" href="/modos-de-juego/">Ver los {MODES_DATA.length} modos</a>
       </article>
     </section>
 
-    <section class="editorial-box" aria-label="Sobre el juego">
-      <h2>Tu Snake en español, ligero y pensado para jugar al instante</h2>
+    <section class="editorial-box" aria-label="Cómo jugar a Snake Game">
+      <h2>Cómo jugar a Snake Game</h2>
       <p>
-        En {SITE_CONFIG.brandName} ({SITE_CONFIG.domainDisplay}) abres la página y puedes empezar a
-        jugar en un solo toque, tanto con las flechas o teclas WASD en ordenador como deslizando el
-        dedo sobre la pantalla del móvil. El tablero estándar mide {GRID_COLS}×{GRID_ROWS} casillas
-        y ofrece un recorrido limpio de hasta {MAX_NORMAL_APPLES} frutas normales hasta completar el
-        mapa, con animación fluida, sonido interactivo propio y sin depender de recursos externos
-        pesados.
+        En {SITE_CONFIG.brandName} ({SITE_CONFIG.domainDisplay}) puedes jugar a la serpiente
+        online al instante, sin descargas ni registros. El tablero estándar cuenta con{' '}
+        {GRID_COLS}×{GRID_ROWS} casillas y un máximo de {MAX_NORMAL_APPLES} manzanas hasta llenar
+        por completo el mapa. Cada fruta suma puntos y alarga el cuerpo en una casilla; si chocas
+        contra un muro sólido o contra tu propio cuerpo, la partida termina.
       </p>
       <p>
-        Además del modo Clásico de toda la vida y del popular Sin paredes, el motor integra{' '}
-        {MODES_DATA.length} modos propios con reglas comprobadas de forma automática frente al código
-        del juego: desde desafíos de reflejos como Contrarreloj, Bombas y Mariposas hasta
-        rompecabezas tácticos como Almacén, Llaves y cofres, Dos mundos o Sol y luna. Si prefieres
-        mejorar poco a poco tus marcas, tienes guías detalladas en nuestro{' '}
-        <a href="/guias/como-jugar/">manual de cómo jugar</a> y tácticas avanzadas en la sección de{' '}
-        <a href="/guias/trucos-y-estrategias/">trucos y estrategias</a>.
+        Si estás empezando o quieres repasar cada detalle sobre tamaños de tablero, niveles de
+        velocidad y puntuación, consulta la guía completa en <a href="/como-jugar/">Cómo jugar</a>.
+      </p>
+    </section>
+
+    <section class="editorial-box" aria-label="Controles y personalización">
+      <h2>Controles para ordenador, móvil y tableta</h2>
+      <p>
+        En ordenador puedes usar las flechas de dirección o las teclas <strong>WASD</strong> para
+        girar, <strong>P</strong> o <strong>Esc</strong> para pausar y <strong>Espacio</strong> o{' '}
+        <strong>Enter</strong> para iniciar o reiniciar. El búfer de giros guarda dos pulsaciones
+        rápidas para ejecutar esquinas cerradas con precisión. En móvil y tableta basta con deslizar
+        el dedo sobre el tablero o activar la cruceta táctil desde Ajustes.
+      </p>
+
+      <h2>Personaliza tu serpiente</h2>
+      <p>
+        A medida que recoges manzanas, completas misiones diarias y encadenas rachas, desbloqueas
+        colores, sombreros, ojos expresivos, frutas, escenarios, un tema{' '}
+        <strong>Retro monocromo</strong> y una paleta de <strong>Alto contraste</strong>{' '}
+        accesible desde el menú de personalizar y ajustes del tablero.
+      </p>
+
+      <h2>Supera el reto diario y consigue más puntos en Snake</h2>
+      <p>
+        Cada día en <a href="/reto-diario/">Reto diario</a> se genera una configuración fija con
+        semilla determinista para España. También puedes compartir tu semilla al terminar cualquier
+        partida mediante el botón de reto para amigos, revisar tus marcas en{' '}
+        <a href="/mis-estadisticas/">Mis estadísticas</a> y mejorar tus recorridos con nuestra
+        sección de <a href="/trucos/">trucos para Snake</a>.
+      </p>
+
+      <h2>Juega a Snake sin conexión</h2>
+      <p>
+        {SITE_CONFIG.brandName} funciona como aplicación web progresiva (PWA): tras la primera carga
+        se almacenan en caché el motor del juego, los selectores de modos y las guías principales
+        para que puedas jugar a Snake sin conexión desde tu móvil u ordenador.
       </p>
     </section>
 

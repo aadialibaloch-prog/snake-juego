@@ -5,6 +5,7 @@ import { computeLevelFromXp, type SelectedCosmetics } from './cosmetics/catalog'
 import { createCosmeticsStore } from './cosmetics/store';
 import { createFixedLoop } from './game/loop';
 import { GAME_MODES, getModeMeta } from './game/modes';
+import { selectGameSeed } from './game/seed';
 import {
   createGameState,
   pauseGame,
@@ -27,7 +28,7 @@ import { createConsentManager } from './platform/consent';
 import { formatNumber, getStrings } from './platform/i18n';
 import { initPwa } from './platform/pwa';
 import { createStorageManager, type StoredSettings } from './platform/storage';
-import { createProgressStore, MISSION_POOL } from './progress/store';
+import { type createProgressStore, type MISSION_POOL } from './progress/store';
 import { isCrashReason } from './render/concussion';
 import { createRenderer } from './render/renderer';
 import { createLiveAnnouncer } from './ui/a11y';
@@ -42,6 +43,7 @@ export interface MountGameOptions {
   readonly initialDifficulty?: Difficulty;
   readonly autoStart?: boolean;
   readonly manageConsent?: boolean;
+  readonly seed?: number;
 }
 
 export function resolveDeepLinkOptions(search: string): MountGameOptions {
@@ -114,6 +116,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
 
   const announcer = createLiveAnnouncer(card);
   const dims = MAP_DIMENSIONS[settings.mapSize];
+  const initialSeed = mountOpts.seed ?? selectGameSeed({ kind: 'normal' });
   let state = createGameState({
     cols: dims.cols,
     rows: dims.rows,
@@ -121,10 +124,31 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     gameMode: settings.gameMode,
     foodCount: settings.foodCount,
     difficulty: settings.difficulty,
+    seed: initialSeed,
   });
 
   const cosmeticsStore = createCosmeticsStore();
-  const progressStore = createProgressStore();
+  let progressMod: {
+    store: ReturnType<typeof createProgressStore>;
+    missions: typeof MISSION_POOL;
+  } | null = null;
+  let progressPromise: Promise<{
+    store: ReturnType<typeof createProgressStore>;
+    missions: typeof MISSION_POOL;
+  }> | null = null;
+  function loadProgress(): Promise<{
+    store: ReturnType<typeof createProgressStore>;
+    missions: typeof MISSION_POOL;
+  }> {
+    if (progressMod) return Promise.resolve(progressMod);
+    if (!progressPromise) {
+      progressPromise = import('./progress/store').then((m) => {
+        progressMod = { store: m.createProgressStore(), missions: m.MISSION_POOL };
+        return progressMod;
+      });
+    }
+    return progressPromise;
+  }
   let selectedCosmetics: SelectedCosmetics = cosmeticsStore.getSelected();
   if (mountOpts.initialMode) {
     selectedCosmetics = {
@@ -179,6 +203,18 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
   window.setTimeout(() => {
     initPwa();
     ads.load();
+    void loadProgress().then(() => {
+      if (state.status === 'READY') {
+        cards.showState(
+          state.status,
+          state.score,
+          bestScore,
+          isNewRecord,
+          !hasPlayedOnce,
+          buildRetentionSummary(),
+        );
+      }
+    });
   }, 180);
   const analytics = createAnalyticsManager();
 
@@ -198,29 +234,14 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     }
   });
 
-  ads.registerSlot(
-    'ad-rail-left',
-    [
-      [300, 600],
-      [300, 250],
-    ],
-    true,
-  );
-  ads.registerSlot(
-    'ad-rail-right',
-    [
-      [300, 600],
-      [300, 250],
-    ],
-    true,
-  );
-  ads.registerSlot('ad-bottom-desktop', [[728, 90]], false);
-  ads.registerSlot('ad-mobile-top', [[320, 100]], true);
+  ads.registerSlot('ad-editorial-below', [[728, 90]], false);
 
   let hasPlayedOnce = false;
   let isNewRecord = false;
-  let gameStartMs = 0;
+  let activePlayMs = 0;
+  let lastActiveFrameMs: number | null = null;
   let gameBonusEaten = 0;
+  const recordedInputs: Array<{ tick: number; dir: Direction }> = [];
   let bestScore = storage.getBestScore(
     state.mode,
     state.difficulty,
@@ -229,10 +250,13 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
   );
 
   function buildRetentionSummary() {
-    const p = progressStore.getState();
+    if (!progressMod) return undefined;
+    const p = progressMod.store.getState();
     const lvl = computeLevelFromXp(p.xp);
     const openMission = p.missions.find((m) => !m.completed);
-    const missionDef = openMission ? MISSION_POOL.find((d) => d.id === openMission.id) : null;
+    const missionDef = openMission
+      ? progressMod.missions.find((d) => d.id === openMission.id)
+      : null;
     const missionLabel =
       openMission && missionDef
         ? `${missionDef.label} (${openMission.progress}/${missionDef.target})`
@@ -440,14 +464,19 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
         if (modeChanged) {
           state.difficulty = settings.difficulty;
           state.mode = settings.wallMode;
-          bestScore = storage.getBestScore(state.mode, state.difficulty);
+          bestScore = storage.getBestScore(
+            state.mode,
+            state.difficulty,
+            state.gameMode,
+            settings.mapSize,
+          );
           hud.updateScore(state.score, bestScore);
         }
         analytics.track({ name: 'settings_change', setting: 'updated' });
       },
       onOpenAudio: (trigger) => void openAudio(trigger),
-      onExportCode: () => progressStore.exportCode(),
-      onImportCode: (code) => progressStore.importCode(code),
+      onExportCode: () => progressMod?.store.exportCode() ?? '',
+      onImportCode: (code) => progressMod?.store.importCode(code) ?? false,
       onClose(): void {
         cards.showState(
           state.status,
@@ -504,7 +533,8 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
   }
 
   function currentUnlockCtx() {
-    const p = progressStore.getState();
+    if (!progressMod) return { level: 1, maxStreak: 0, bestEverScore: 0 };
+    const p = progressMod.store.getState();
     const { level } = computeLevelFromXp(p.xp);
     return { level, maxStreak: p.maxStreak, bestEverScore: p.bestEverScore };
   }
@@ -614,7 +644,8 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     onOpenCustomize: (trigger) => void openCustomize(trigger),
     onSurprise: () => void applySurprise(),
     onShare: async () => {
-      const p = progressStore.getState();
+      const pm = await loadProgress();
+      const p = pm.store.getState();
       const { shareScoreCard } = await import('./progress/share-card');
       const result = await shareScoreCard(
         state.score,
@@ -729,6 +760,14 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
   }
   const frame = (now: number): void => {
     if (state.status === 'PLAYING') {
+      if (!document.hidden) {
+        if (lastActiveFrameMs !== null) {
+          activePlayMs += Math.min(250, Math.max(0, now - lastActiveFrameMs));
+        }
+        lastActiveFrameMs = now;
+      } else {
+        lastActiveFrameMs = null;
+      }
       loop.onFrame(now);
       if (settings.sound && state.snake[0]) {
         const xNorm = state.snake[0].x / state.cols;
@@ -746,6 +785,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
         }
       }
     } else {
+      lastActiveFrameMs = null;
       renderer.render(state, 0, now);
     }
 
@@ -780,7 +820,9 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     renderer.handleEvents(events, state, nowMs);
     for (const ev of events) {
       if (ev.type === 'start') {
-        gameStartMs = nowMs;
+        activePlayMs = 0;
+        lastActiveFrameMs = nowMs;
+        recordedInputs.length = 0;
         gameBonusEaten = 0;
         runLevel = 1;
         lastFlickCycle = Math.floor(nowMs / 4800);
@@ -879,24 +921,52 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
         ) {
           isNewRecord = true;
         }
-        const prevXpLevel = computeLevelFromXp(progressStore.getState().xp).level;
-        const durationSec = gameStartMs > 0 ? Math.round((nowMs - gameStartMs) / 1000) : 0;
-        const recorded = progressStore.recordGame({
-          score: state.score,
-          apples: state.foodsEaten,
-          bonusEaten: gameBonusEaten,
-          durationSec,
-          snakeLength: state.snake.length,
-          mode: state.mode,
-          difficulty: state.difficulty,
+        lastActiveFrameMs = null;
+        const durationSec = Math.round(activePlayMs / 1000);
+        const endScore = state.score;
+        const endApples = state.foodsEaten;
+        const endLen = state.snake.length;
+        const endMode = state.mode;
+        const endGameMode = state.gameMode;
+        const endDiff = state.difficulty;
+        const endBonus = gameBonusEaten;
+        const prevXpLevel = progressMod
+          ? computeLevelFromXp(progressMod.store.getState().xp).level
+          : 1;
+        let nextXpLevel = prevXpLevel;
+        void loadProgress().then((pm) => {
+          const recorded = pm.store.recordGame({
+            score: endScore,
+            apples: endApples,
+            bonusEaten: endBonus,
+            durationSec,
+            snakeLength: endLen,
+            mode: endMode,
+            gameMode: endGameMode,
+            difficulty: endDiff,
+          });
+          nextXpLevel = computeLevelFromXp(recorded.state.xp).level;
+          if (nextXpLevel > prevXpLevel) {
+            cards.showToast(`🌟 ¡Subiste al Nivel ${nextXpLevel}!`);
+          } else if (settings.showMissions && recorded.newAchievements.length > 0) {
+            cards.showToast(`🏆 Logro: ${recorded.newAchievements[0]!.label}`);
+            analytics.track({ name: 'unlock', id: recorded.newAchievements[0]!.id });
+          }
         });
-        const nextXpLevel = computeLevelFromXp(recorded.state.xp).level;
-        if (nextXpLevel > prevXpLevel) {
-          cards.showToast(`🌟 ¡Subiste al Nivel ${nextXpLevel}!`);
-        } else if (settings.showMissions && recorded.newAchievements.length > 0) {
-          cards.showToast(`🏆 Logro: ${recorded.newAchievements[0]!.label}`);
-          analytics.track({ name: 'unlock', id: recorded.newAchievements[0]!.id });
-        }
+        window.dispatchEvent(
+          new CustomEvent('snake:game-over', {
+            detail: {
+              score: state.score,
+              seed: state.activeSeed,
+              gameMode: state.gameMode,
+              mode: state.mode,
+              difficulty: state.difficulty,
+              mapSize: settings.mapSize,
+              foodCount: settings.foodCount,
+              inputs: recordedInputs.slice(0, 4000),
+            },
+          }),
+        );
         clearEndSequenceTimers();
         musicPlayer?.fadeOutAndStop(0.65);
         if (ev.type === 'won') {
@@ -953,7 +1023,6 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
           );
           const prefix = ev.type === 'won' ? s.won : s.score;
           announcer.announce(`${prefix}: ${formatNumber(state.score)}`);
-          ads.refreshIfAllowed(state.status);
         };
 
         if (ev.type === 'won') {
@@ -1021,12 +1090,12 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
   function handlePause(): void {
     const events = pauseGame(state);
     if (events.length > 0) {
+      lastActiveFrameMs = null;
       audio.play('pause');
       musicPlayer?.pause(0.08);
       hud.setPaused(true, true);
       cards.showState(state.status, state.score, bestScore, false, false);
       renderer.render(state, 0, performance.now());
-      ads.refreshIfAllowed(state.status);
     }
   }
 
@@ -1067,6 +1136,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
       gameMode: settings.gameMode,
       foodCount: settings.foodCount,
       difficulty: settings.difficulty,
+      seed: mountOpts.seed ?? selectGameSeed({ kind: 'normal' }),
     });
     hud.updateScore(0, bestScore);
     hud.setPaused(false, true);
@@ -1081,7 +1151,9 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     if (state.status === 'READY') {
       handleStart(dir);
     } else if (state.status === 'PLAYING') {
-      queueInput(state, dir);
+      if (queueInput(state, dir)) {
+        recordedInputs.push({ tick: state.tickCount, dir });
+      }
     }
   }
 

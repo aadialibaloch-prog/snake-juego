@@ -1,5 +1,5 @@
 /**
- * Seedable 32-bit PRNG (mulberry32) for deterministic gameplay tests.
+ * Seedable 32-bit PRNG (mulberry32) for deterministic gameplay tests and challenges.
  */
 export function mulberry32(seed: number): () => number {
   let state = seed >>> 0;
@@ -19,4 +19,21 @@ export function nextInt(rng: () => number, maxExclusive: number): number {
     throw new RangeError('maxExclusive must be positive');
   }
   return Math.floor(rng() * maxExclusive);
+}
+
+/**
+ * Generates a fresh non-zero 32-bit seed for independent normal games.
+ */
+export function generateRandomSeed(): number {
+  if (
+    typeof globalThis.crypto !== 'undefined' &&
+    typeof globalThis.crypto.getRandomValues === 'function'
+  ) {
+    const buf = new Uint32Array(1);
+    globalThis.crypto.getRandomValues(buf);
+    const val = buf[0]! >>> 0;
+    return val === 0 ? 1 : val;
+  }
+  const fallback = ((Date.now() >>> 0) ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+  return fallback === 0 ? 1 : fallback;
 }

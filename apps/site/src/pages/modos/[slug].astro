@@ -98,7 +98,7 @@ const modeJsonLd = [
       <nav class="breadcrumbs" aria-label="Migas de pan">
         <ol>
           <li><a href="/">Inicio</a></li>
-          <li><a href="/modos/">Modos</a></li>
+          <li><a href="/modos-de-juego/">Modos</a></li>
           <li aria-current="page">{mode.name}</li>
         </ol>
       </nav>
@@ -198,7 +198,7 @@ const modeJsonLd = [
         {guide.controlsList.map((item) => <li>{item}</li>)}
       </ul>
       <p>
-        Puedes ampliar cada atajo en el <a href="/guias/como-jugar/">manual general de cómo jugar</a>.
+        Puedes ampliar cada atajo en el <a href="/como-jugar/">manual general de cómo jugar</a>.
       </p>
     </section>
 
@@ -309,7 +309,10 @@ const modeJsonLd = [
                 <h3>{rel.name}</h3>
                 <p>{rel.tagline}</p>
               </div>
-              <a class="secondary-cta" href={`/modos/${rel.slug}/`}>
+              <a
+                class="secondary-cta"
+                href={PILOT_MODE_SLUGS.has(rel.slug) ? `/modos/${rel.slug}/` : `/modos-de-juego/#modo-${rel.slug}`}
+              >
                 Ver guía de {rel.name}
               </a>
             </article>
@@ -317,7 +320,7 @@ const modeJsonLd = [
         }
       </div>
       <p class="hub-back-links">
-        <a href="/modos/">Explorar los {MODES_DATA.length} modos</a> ·{' '}
+        <a href="/modos-de-juego/">Explorar los {MODES_DATA.length} modos</a> ·{' '}
         <a href={`/jugar/?modo=${mode.slug}`}>Abrir {mode.name} directo en tablero</a>
       </p>
     </section>
@@ -326,7 +329,7 @@ const modeJsonLd = [
     <footer class="mode-verify-footer">
       <p>
         Última verificación: {mode.verifiedAt} · Versión del juego: {mode.gameVersion} ·{' '}
-        <a href="/como-verificamos/">Cómo verificamos las reglas</a>
+        <a href="/sobre-nosotros/">Sobre el proyecto</a>
       </p>
     </footer>
   </article>

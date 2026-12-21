@@ -145,6 +145,7 @@ export interface GameState {
   foodsEaten: number;
   tickMs: number;
   status: GameStatus;
+  activeSeed: number;
   rng: () => number;
 }
 

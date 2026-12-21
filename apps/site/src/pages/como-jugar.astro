@@ -1,0 +1,126 @@
+---
+import {
+  BOARD_DIMENSIONS,
+  BONUS_DURATION_MS,
+  BONUS_EVERY_FOODS,
+  BONUS_POINTS,
+  FOOD_POINTS,
+  MODE_DIFFICULTY_SPEEDS,
+  SITE_CONFIG,
+} from '@snake-juego/shared';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const jsonLd = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Cómo jugar',
+        item: `${SITE_CONFIG.siteUrl}/como-jugar/`,
+      },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Cómo Jugar a Snake: Reglas y Controles | Jugar Snake"
+  description="Aprende cómo jugar a Snake paso a paso: controles de teclado y móvil, tamaños de tablero, niveles de dificultad, fruta dorada y puntuación."
+  canonicalPath="/como-jugar/"
+  jsonLd={jsonLd}
+>
+  <article class="mode-article">
+    <header class="mode-header-card">
+      <nav class="breadcrumbs" aria-label="Migas de pan">
+        <ol>
+          <li><a href="/">Inicio</a></li>
+          <li aria-current="page">Cómo jugar</li>
+        </ol>
+      </nav>
+      <h1>Cómo jugar a Snake en {SITE_CONFIG.brandName}</h1>
+      <p class="mode-lead">
+        Guía práctica con los controles reales del tablero, reglas de bordes, tamaños de mapa,
+        niveles de velocidad y consejos para principiantes.
+      </p>
+    </header>
+
+    <section class="mode-section-card" aria-labelledby="cj-controles">
+      <h2 id="cj-controles">Controles en ordenador, móvil y tableta</h2>
+      <ul>
+        <li>
+          <strong>Teclado:</strong> utiliza las teclas de flecha o <strong>W A S D</strong> para
+          girar. El búfer de entrada acepta hasta dos giros rápidos seguidos para hacer esquinas
+          cerradas sin perder pulsaciones.
+        </li>
+        <li>
+          <strong>Pantalla táctil:</strong> desliza el dedo sobre cualquier punto del tablero para
+          cambiar de dirección sin provocar desplazamiento vertical de la página.
+        </li>
+        <li>
+          <strong>Cruceta opcional:</strong> si prefieres botones visibles en móvil o tableta,
+          activa la cruceta direccional en Ajustes.
+        </li>
+        <li>
+          <strong>Pausa y reinicio:</strong> pulsa <strong>P</strong> o <strong>Esc</strong> para
+          pausar la partida en curso y <strong>Espacio</strong> o <strong>Enter</strong> para
+          empezar o reiniciar al terminar.
+        </li>
+      </ul>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="cj-ajustes">
+      <h2 id="cj-ajustes">Tamaños de tablero, frutas y dificultad</h2>
+      <ul>
+        <li>
+          <strong>Tamaños de mapa:</strong> Pequeño ({BOARD_DIMENSIONS.small.label}), Normal (
+          {BOARD_DIMENSIONS.normal.label}) y Grande ({BOARD_DIMENSIONS.large.label}).
+        </li>
+        <li>
+          <strong>Cantidad de manzanas simultáneas:</strong> puedes elegir 1, 3 o 5 manzanas en
+          pantalla desde el selector de Ajustes.
+        </li>
+        <li>
+          <strong>Niveles de velocidad:</strong> {MODE_DIFFICULTY_SPEEDS.calm.label} (
+          {MODE_DIFFICULTY_SPEEDS.calm.baseMs} ms), {MODE_DIFFICULTY_SPEEDS.normal.label} (
+          {MODE_DIFFICULTY_SPEEDS.normal.baseMs} ms) y {MODE_DIFFICULTY_SPEEDS.fast.label} (
+          {MODE_DIFFICULTY_SPEEDS.fast.baseMs} ms). La velocidad aumenta progresivamente cada 5
+          frutas.
+        </li>
+        <li>
+          <strong>Comportamiento de bordes:</strong> elige entre <em>Paredes sólidas</em> (chocar
+          contra el borde termina la partida) o <em>Sin paredes</em> (atraviesas el borde y sales
+          por el lado opuesto).
+        </li>
+      </ul>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="cj-puntuacion">
+      <h2 id="cj-puntuacion">Puntuación y fruta dorada</h2>
+      <p>
+        Cada manzana normal suma <strong>{FOOD_POINTS} punto</strong> y alarga el cuerpo de Chispa en
+        una casilla. Cada <strong>{BONUS_EVERY_FOODS} manzanas</strong> aparece una estrella dorada
+        temporal durante <strong>{Math.round(BONUS_DURATION_MS / 1000)} segundos</strong> que
+        otorga <strong>{BONUS_POINTS} puntos</strong> adicionales si la recoges a tiempo.
+      </p>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="cj-tutorial">
+      <h2 id="cj-tutorial">Práctica rápida para principiantes</h2>
+      <p>
+        Si es tu primera partida, empieza en modo <strong>Clásico</strong> o{' '}
+        <strong>Sin paredes</strong> con velocidad <strong>Tranquilo</strong>. Acostúmbrate a girar
+        una casilla antes del borde y evita cruzar el centro del tablero en línea recta cuando tu
+        serpiente supere los 15 segmentos.
+      </p>
+      <div class="game-island-actions">
+        <a class="primary-cta" href="/jugar/?modo=clasico&dificultad=calm&jugar=1">
+          Practicar en velocidad Tranquilo
+        </a>
+        <a class="secondary-cta" href="/trucos/">Ver trucos y estrategias</a>
+      </div>
+    </section>
+  </article>
+</BaseLayout>

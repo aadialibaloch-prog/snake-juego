@@ -216,7 +216,8 @@ export function createGameState(options: GameOptions = {}): GameState {
   const mode = options.mode ?? getModeMeta(gameMode).wallMode;
   const foodCount: FoodCount = options.foodCount ?? 1;
   const difficulty = options.difficulty ?? 'normal';
-  const rng = mulberry32(options.seed ?? DEFAULT_SEED);
+  const seed = options.seed ?? DEFAULT_SEED;
+  const rng = mulberry32(seed);
 
   const snake = buildInitialSnake(cols, rows);
   const occupancy = buildOccupancy(cols, rows, snake);
@@ -262,6 +263,7 @@ export function createGameState(options: GameOptions = {}): GameState {
     foodsEaten: 0,
     tickMs: computeTickMs(difficulty, 0),
     status: 'READY',
+    activeSeed: seed,
     rng,
   };
 
@@ -349,6 +351,7 @@ export function restartGame(state: GameState, options: GameOptions = {}): GameEv
   state.score = 0;
   state.foodsEaten = 0;
   state.tickMs = fresh.tickMs;
+  state.activeSeed = fresh.activeSeed;
   state.rng = fresh.rng;
   state.status = 'PLAYING';
 

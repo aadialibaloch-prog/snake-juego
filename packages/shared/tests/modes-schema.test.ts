@@ -39,9 +39,10 @@ describe('@snake-juego/shared modes schema and configuration', () => {
     expect(issues.some((i) => i.field === 'slug')).toBe(true);
   });
 
-  it('exposes placeholder brand and domain from one config file', () => {
-    expect(SITE_CONFIG.brandName).toBe('[MARCA]');
-    expect(SITE_CONFIG.domainDisplay).toBe('[DOMINIO]');
-    expect(SITE_CONFIG.headerNav).toHaveLength(5);
+  it('exposes brand and domain from one config file', () => {
+    expect(SITE_CONFIG.brandName).toBe('Jugar Snake');
+    expect(SITE_CONFIG.domainDisplay).toBe('jugarsnake.com');
+    expect(SITE_CONFIG.siteUrl).toBe('https://jugarsnake.com');
+    expect(SITE_CONFIG.headerNav).toHaveLength(6);
   });
 });

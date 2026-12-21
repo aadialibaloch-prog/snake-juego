@@ -1,25 +1,18 @@
 ---
+import { SITE_CONFIG } from '@snake-juego/shared/config';
 import { getGameManifest } from '../lib/game-manifest';
 
 export interface Props {
   showAdRails?: boolean;
 }
 
-const { showAdRails = true } = Astro.props;
+const { showAdRails = false } = Astro.props;
 const manifest = getGameManifest();
+const renderEditorialAd = showAdRails && SITE_CONFIG.adsEnabled;
 ---
 
 <section class="play-stage" aria-label="Área de juego de Snake">
-  <div class:list={['play-layout', { 'play-layout--solo': !showAdRails }]}>
-    {
-      showAdRails && (
-        <aside class="ad-rail ad-rail-left" aria-label="Publicidad lateral izquierda">
-          <div class="ad-slot ad-300x600" id="ad-rail-left">
-            <span class="ad-label">Publicidad</span>
-          </div>
-        </aside>
-      )
-    }
+  <div class="play-layout play-layout--solo">
     <div id="app" data-auto-mount="true" data-consent="external" data-game-css={manifest.css}>
       <div class="game-card ssr-game-skeleton" aria-hidden="true">
         <div class="hud ssr-hud-skeleton">
@@ -35,27 +28,20 @@ const manifest = getGameManifest();
         </div>
       </div>
     </div>
-    {
-      showAdRails && (
-        <aside class="ad-rail ad-rail-right" aria-label="Publicidad lateral derecha">
-          <div class="ad-slot ad-300x600" id="ad-rail-right">
-            <span class="ad-label">Publicidad</span>
-          </div>
-        </aside>
-      )
-    }
   </div>
 
+  <nav class="play-utility-bar" aria-label="Accesos rápidos del tablero">
+    <button type="button" class="secondary-cta" id="btn-fullscreen-stage">
+      Pantalla completa
+    </button>
+    <a class="secondary-cta" href="/reto-diario/">Reto diario</a>
+    <a class="secondary-cta" href="/snake-2-jugadores/">2 Jugadores</a>
+    <a class="secondary-cta" href="/mis-estadisticas/">Mis estadísticas</a>
+  </nav>
+
   {
-    showAdRails && (
-      <div class="ad-slot ad-728x90 ad-desktop-only" id="ad-bottom-desktop">
-        <span class="ad-label">Publicidad</span>
-      </div>
-    )
-  }
-  {
-    showAdRails && (
-      <div class="ad-slot ad-320x100 ad-mobile-only" id="ad-mobile-top">
+    renderEditorialAd && (
+      <div class="ad-slot ad-editorial-below" id="ad-editorial-below">
         <span class="ad-label">Publicidad</span>
       </div>
     )
@@ -63,3 +49,4 @@ const manifest = getGameManifest();
 </section>
 
 <script type="module" src={manifest.js}></script>
+<script src="/stage-tools.js" defer></script>

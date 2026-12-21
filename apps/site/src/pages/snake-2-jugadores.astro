@@ -1,0 +1,302 @@
+---
+import { SITE_CONFIG } from '@snake-juego/shared/config';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const jsonLd = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Snake para 2 jugadores',
+        item: `${SITE_CONFIG.siteUrl}/snake-2-jugadores/`,
+      },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Snake para 2 Jugadores en el Mismo Teclado | Jugar Snake"
+  description="Juega a Snake para 2 jugadores gratis en el mismo ordenador: Jugador 1 con WASD y Jugador 2 con las flechas, al mejor de tres rondas."
+  canonicalPath="/snake-2-jugadores/"
+  jsonLd={jsonLd}
+>
+  <article class="mode-article">
+    <header class="mode-header-card">
+      <nav class="breadcrumbs" aria-label="Migas de pan">
+        <ol>
+          <li><a href="/">Inicio</a></li>
+          <li aria-current="page">2 Jugadores</li>
+        </ol>
+      </nav>
+
+      <h1>Snake para 2 jugadores en la misma pantalla</h1>
+      <p class="mode-lead">
+        Compite en modo local compartido sin internet: <strong>Jugador 1 (Chispa Violeta)</strong>
+        usa <strong>W A S D</strong> y <strong>Jugador 2 (Brisa Turquesa)</strong> usa las{' '}
+        <strong>Flechas de dirección</strong>. Las marcas de 2 jugadores no alteran tus récords
+        individuales.
+      </p>
+
+      <div class="two-p-controls-bar">
+        <label class="two-p-select-label">
+          Formato:
+          <select id="two-p-bestof">
+            <option value="3" selected>Al mejor de 3 rondas</option>
+            <option value="1">A 1 ronda rápida</option>
+          </select>
+        </label>
+        <button type="button" class="primary-cta" id="two-p-start">Iniciar partida</button>
+        <button type="button" class="secondary-cta" id="two-p-pause" disabled>Pausar</button>
+      </div>
+    </header>
+
+    <section class="two-p-stage" aria-label="Tablero para dos jugadores">
+      <div class="two-p-hud">
+        <div class="two-p-badge two-p-badge--p1">
+          <span>J1 Violeta (WASD)</span>
+          <strong id="p1-score">0 pts · 0 rondas</strong>
+        </div>
+        <div class="two-p-round" id="two-p-round-label">Ronda 1</div>
+        <div class="two-p-badge two-p-badge--p2">
+          <span>J2 Turquesa (Flechas)</span>
+          <strong id="p2-score">0 pts · 0 rondas</strong>
+        </div>
+      </div>
+
+      <canvas
+        id="two-p-canvas"
+        width="570"
+        height="450"
+        role="img"
+        aria-label="Tablero de Snake para dos jugadores"
+      ></canvas>
+
+      <div class="two-p-status" id="two-p-status" role="status" aria-live="polite">
+        Pulsa «Iniciar partida» o cualquier tecla de movimiento para empezar.
+      </div>
+
+      <div class="two-p-mobile-note">
+        <p>
+          <strong>¿Juegas desde móvil o tableta?</strong> El modo para dos jugadores está optimizado
+          para teclado compartido en ordenador o tableta con teclado físico; si lo prefieres en
+          táctil, puedes usar los controles separados de abajo en pantalla horizontal.
+        </p>
+        <div class="two-p-touch-grid" role="group" aria-label="Controles táctiles de 2 jugadores">
+          <div class="touch-pad-group">
+            <span>J1</span>
+            <button type="button" class="secondary-cta" data-p="1" data-d="up">▲</button>
+            <div class="touch-pad-row">
+              <button type="button" class="secondary-cta" data-p="1" data-d="left">◀</button>
+              <button type="button" class="secondary-cta" data-p="1" data-d="down">▼</button>
+              <button type="button" class="secondary-cta" data-p="1" data-d="right">▶</button>
+            </div>
+          </div>
+          <div class="touch-pad-group">
+            <span>J2</span>
+            <button type="button" class="secondary-cta" data-p="2" data-d="up">▲</button>
+            <div class="touch-pad-row">
+              <button type="button" class="secondary-cta" data-p="2" data-d="left">◀</button>
+              <button type="button" class="secondary-cta" data-p="2" data-d="down">▼</button>
+              <button type="button" class="secondary-cta" data-p="2" data-d="right">▶</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="two-p-rules">
+      <h2 id="two-p-rules">Reglas del duelo local</h2>
+      <ul>
+        <li>Ambos jugadores parten de lados opuestos en un tablero de 19×15 casillas.</li>
+        <li>La resolución de movimiento es simultánea en cada tick.</li>
+        <li>
+          Chocar contra la pared, contra tu propio cuerpo o contra el cuerpo rival da la ronda al
+          oponente.
+        </li>
+        <li>
+          Un choque frontal cabeza contra cabeza o una colisión simultánea en el mismo tick declara
+          empate de ronda.
+        </li>
+      </ul>
+    </section>
+  </article>
+
+  <script>
+    import {
+      createTwoPlayerState,
+      queueP1Input,
+      queueP2Input,
+      resetTwoPlayerRound,
+      stepTwoPlayerTick,
+    } from '../../../../packages/game/src/game/two-player';
+    import { type Direction } from '../../../../packages/game/src/game/types';
+
+    const canvas = document.getElementById('two-p-canvas') as HTMLCanvasElement | null;
+    const ctx = canvas?.getContext('2d') ?? null;
+    const startBtn = document.getElementById('two-p-start') as HTMLButtonElement | null;
+    const pauseBtn = document.getElementById('two-p-pause') as HTMLButtonElement | null;
+    const bestOfSel = document.getElementById('two-p-bestof') as HTMLSelectElement | null;
+    const p1El = document.getElementById('p1-score');
+    const p2El = document.getElementById('p2-score');
+    const roundEl = document.getElementById('two-p-round-label');
+    const statusEl = document.getElementById('two-p-status');
+
+    let state = createTwoPlayerState({ bestOf: 3 });
+    let timerId: number | null = null;
+
+    function syncHud() {
+      if (p1El) p1El.textContent = `${state.p1.score} pts · ${state.p1.wins} rondas`;
+      if (p2El) p2El.textContent = `${state.p2.score} pts · ${state.p2.wins} rondas`;
+      if (roundEl) roundEl.textContent = `Ronda ${state.round} (al mejor de ${state.bestOf})`;
+      if (pauseBtn) {
+        pauseBtn.disabled = state.status !== 'PLAYING' && state.status !== 'PAUSED';
+        pauseBtn.textContent = state.status === 'PAUSED' ? 'Reanudar' : 'Pausar';
+      }
+      if (startBtn) {
+        if (state.status === 'ROUND_OVER') startBtn.textContent = 'Siguiente ronda';
+        else if (state.status === 'MATCH_OVER') startBtn.textContent = 'Nueva partida';
+        else if (state.status === 'PLAYING') startBtn.textContent = 'Reiniciar';
+        else startBtn.textContent = 'Iniciar partida';
+      }
+    }
+
+    function draw() {
+      if (!ctx || !canvas) return;
+      const cellW = canvas.width / state.cols;
+      const cellH = canvas.height / state.rows;
+      for (let y = 0; y < state.rows; y++) {
+        for (let x = 0; x < state.cols; x++) {
+          ctx.fillStyle = (x + y) % 2 === 0 ? '#B8ECD4' : '#A6E0C8';
+          ctx.fillRect(x * cellW, y * cellH, cellW, cellH);
+        }
+      }
+      if (state.food) {
+        ctx.fillStyle = '#E0343B';
+        ctx.beginPath();
+        ctx.arc(
+          (state.food.x + 0.5) * cellW,
+          (state.food.y + 0.5) * cellH,
+          cellW * 0.36,
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+      }
+      const drawSnake = (body: typeof state.p1.body, bodyCol: string, headCol: string) => {
+        for (let i = body.length - 1; i >= 0; i--) {
+          const seg = body[i]!;
+          ctx.fillStyle = i === 0 ? headCol : bodyCol;
+          ctx.beginPath();
+          ctx.roundRect(seg.x * cellW + 2, seg.y * cellH + 2, cellW - 4, cellH - 4, 8);
+          ctx.fill();
+        }
+      };
+      drawSnake(state.p1.body, '#7B5CFF', '#5E41E6');
+      drawSnake(state.p2.body, '#17967F', '#0E5F57');
+    }
+
+    function stopLoop() {
+      if (timerId !== null) {
+        window.clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function startLoop() {
+      stopLoop();
+      timerId = window.setInterval(() => {
+        if (state.status !== 'PLAYING') return;
+        const outcome = stepTwoPlayerTick(state);
+        draw();
+        syncHud();
+        if (outcome !== 'none' && statusEl) {
+          if (state.status === 'MATCH_OVER') {
+            const champ =
+              state.p1.wins > state.p2.wins
+                ? '¡Victoria final para Jugador 1 (Violeta)!'
+                : '¡Victoria final para Jugador 2 (Turquesa)!';
+            statusEl.textContent = `${state.outcomeReason}. ${champ}`;
+          } else if (outcome === 'draw') {
+            statusEl.textContent = `${state.outcomeReason}. Empate de ronda.`;
+          } else {
+            const winner = outcome === 'p1' ? 'Jugador 1 (Violeta)' : 'Jugador 2 (Turquesa)';
+            statusEl.textContent = `${state.outcomeReason}. Punto de ronda para ${winner}.`;
+          }
+          stopLoop();
+        }
+      }, state.tickMs);
+    }
+
+    function startOrAdvance() {
+      const bestOf = bestOfSel?.value === '1' ? 1 : 3;
+      if (state.status === 'READY' || state.status === 'MATCH_OVER') {
+        state = createTwoPlayerState({ bestOf });
+        state.status = 'PLAYING';
+      } else if (state.status === 'ROUND_OVER') {
+        resetTwoPlayerRound(state);
+      } else {
+        state = createTwoPlayerState({ bestOf });
+        state.status = 'PLAYING';
+      }
+      if (statusEl) statusEl.textContent = '¡Duelo en marcha!';
+      draw();
+      syncHud();
+      startLoop();
+    }
+
+    startBtn?.addEventListener('click', startOrAdvance);
+    pauseBtn?.addEventListener('click', () => {
+      if (state.status === 'PLAYING') {
+        state.status = 'PAUSED';
+        if (statusEl) statusEl.textContent = 'Partida en pausa.';
+      } else if (state.status === 'PAUSED') {
+        state.status = 'PLAYING';
+        if (statusEl) statusEl.textContent = '¡Duelo en marcha!';
+      }
+      syncHud();
+    });
+
+    const p1Keys: Record<string, Direction> = { w: 'up', s: 'down', a: 'left', d: 'right' };
+    const p2Keys: Record<string, Direction> = {
+      ArrowUp: 'up',
+      ArrowDown: 'down',
+      ArrowLeft: 'left',
+      ArrowRight: 'right',
+    };
+
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      const k1 = p1Keys[e.key.toLowerCase()];
+      const k2 = p2Keys[e.key];
+      if (k1) {
+        e.preventDefault();
+        if (state.status === 'READY') startOrAdvance();
+        queueP1Input(state, k1);
+      } else if (k2) {
+        e.preventDefault();
+        if (state.status === 'READY') startOrAdvance();
+        queueP2Input(state, k2);
+      } else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+        pauseBtn?.click();
+      }
+    });
+
+    for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-p][data-d]')) {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset['p'];
+        const d = btn.dataset['d'] as Direction;
+        if (state.status === 'READY') startOrAdvance();
+        if (p === '1') queueP1Input(state, d);
+        else queueP2Input(state, d);
+      });
+    }
+
+    draw();
+    syncHud();
+  </script>
+</BaseLayout>

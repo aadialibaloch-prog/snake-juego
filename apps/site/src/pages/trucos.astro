@@ -1,0 +1,103 @@
+---
+import { SITE_CONFIG } from '@snake-juego/shared';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const jsonLd = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Trucos y estrategias',
+        item: `${SITE_CONFIG.siteUrl}/trucos/`,
+      },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Trucos y Estrategias para Snake | Jugar Snake"
+  description="Mejora tu récord en Snake con técnicas reales: giros en dos tiempos, uso del espacio en zigzag, gestión de la fruta dorada y errores que debes evitar."
+  canonicalPath="/trucos/"
+  jsonLd={jsonLd}
+>
+  <article class="mode-article">
+    <header class="mode-header-card">
+      <nav class="breadcrumbs" aria-label="Migas de pan">
+        <ol>
+          <li><a href="/">Inicio</a></li>
+          <li aria-current="page">Trucos</li>
+        </ol>
+      </nav>
+      <h1>Trucos y estrategias para conseguir más puntos en Snake</h1>
+      <p class="mode-lead">
+        Técnicas prácticas aplicables al motor de {SITE_CONFIG.brandName} para alargar tus partidas
+        y evitar los bloqueos más frecuentes.
+      </p>
+    </header>
+
+    <section class="mode-section-card" aria-labelledby="tr-doble">
+      <h2 id="tr-doble">1. Domina el giro en dos tiempos (búfer de entrada)</h2>
+      <p>
+        Para realizar una vuelta en U de ancho mínimo y regresar pegado a tu propio cuerpo, pulsa el
+        primer giro perpendicular seguido casi de inmediato por el giro contrario. El búfer interno
+        encolará ambos movimientos en ticks consecutivos sin obligarte a calcular el milisegundo
+        exacto.
+      </p>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="tr-espacio">
+      <h2 id="tr-espacio">2. Maximiza el espacio con franjas en zigzag</h2>
+      <ul>
+        <li>
+          <strong>Deja una columna libre como vía de escape:</strong> en tableros de 15×15 (número
+          impar de casillas), recorre 14 columnas en zigzag y reserva un pasillo lateral para volver
+          al extremo opuesto sin encerrarte.
+        </li>
+        <li>
+          <strong>Persigue la punta de tu cola:</strong> cuando queden pocos huecos libres, dirige la
+          cabeza hacia la celda que acaba de liberar tu propia cola; mientras la sigas siempre
+          tendrás salida.
+        </li>
+        <li>
+          <strong>No dividas el mapa en dos islas:</strong> evita cruzar por el centro de pared a
+          pared salvo que la cola ya esté despejando el paso detrás de ti.
+        </li>
+      </ul>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="tr-dorada">
+      <h2 id="tr-dorada">3. Cuándo ir a por la fruta dorada (y cuándo ignorarla)</h2>
+      <p>
+        La estrella dorada vale 5 puntos y permanece 6 segundos en el mapa. Si ir a por ella te
+        obliga a crear un nudo en el centro del tablero o a doblar sobre un pasillo estrecho,
+        déjala pasar: sobrevivir diez manzanas más compensa con creces esos 5 puntos.
+      </p>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="tr-errores">
+      <h2 id="tr-errores">4. Errores comunes y estrategias por modo</h2>
+      <ul>
+        <li>
+          <strong>Sin paredes y Portales:</strong> recuerda observar el lado opuesto del tablero
+          antes de cruzar una frontera para no chocar de frente con tu propia cola.
+        </li>
+        <li>
+          <strong>Bombas y Ladrillos:</strong> mantén rutas abiertas alrededor de los obstáculos en
+          lugar de rodear una esquina sin visibilidad de salida.
+        </li>
+        <li>
+          <strong>Contrarreloj:</strong> prioriza trayectorias rectas hacia la siguiente manzana y
+          usa el giro doble solo cuando la fruta aparezca detrás de tu cuerpo.
+        </li>
+      </ul>
+      <div class="game-island-actions">
+        <a class="primary-cta" href="/modos-de-juego/">Explorar los 22 modos</a>
+        <a class="secondary-cta" href="/reto-diario/">Probar el Reto diario</a>
+      </div>
+    </section>
+  </article>
+</BaseLayout>

@@ -1,22 +1,23 @@
-# Snake Juego
+# Jugar Snake (`https://jugarsnake.com`)
 
-A featherweight, accessible, static browser-based Snake game for Spanish-speaking audiences (`es-ES`).
+Static TypeScript + HTML5 Canvas Snake game (`es-ES`) built as an npm workspaces monorepo (`packages/shared`, `packages/game`, `apps/site`) for static hosting on Hostinger `public_html/`.
 
-See [docs/SRS.md](docs/SRS.md) for the full Software Requirements Specification and Design Document.
+See [docs/HOSTINGER_DEPLOYMENT.md](docs/HOSTINGER_DEPLOYMENT.md) for deployment, SEO routes, AdSense activation, and owner launch checklist, and [docs/SRS.md](docs/SRS.md) for historical engine specs.
 
 ## Commands
 
-- `npm run dev` — start local Vite dev server
-- `npm run build` — build static production bundle into `dist/`
-- `npm run check:budget` — verify gzip payload budgets (HTML+CSS+JS ≤ 100 KB, JS ≤ 40 KB, CSS ≤ 8 KB)
-- `npm run test` / `npm run test:coverage` — run unit tests and verify ≥ 80% coverage on `src/game/`
-- `npm run lint` / `npm run format:check` / `npm run typecheck` — static checks
+- `npm run dev` — start Astro dev server (`apps/site`)
+- `npm run dev:game` — start standalone Vite game server (`packages/game`)
+- `npm run build` — build `@snake-juego/game`, sync assets, build `@snake-juego/site`, and generate `dist/sw.js`
+- `npm run typecheck` — TypeScript checks across all workspaces
+- `npm run lint` — ESLint check across the repo
+- `npm run format:check` — Prettier formatting check
+- `npm run test` / `npm run test:coverage` — run unit tests and V8 coverage (`>= 80%` threshold on `src/game/`)
+- `npm run check:modes` — validate all 22 modes in `packages/shared/src/modes.json`
+- `npm run check:budget` — verify gzip payload limits (`CoreJS <= 40 KB`, `CSS <= 8 KB`, `Initial Total <= 100 KB`, content transfer budgets)
+- `npm run check:site -- --strict` — HTML validation, canonical/hreflang/meta, JSON-LD, sitemap & internal links check
+- `npm run check:accuracy` — editorial word counts, grounded parameter checks, and headless engine replay verification
 
-## Deployment & Launch Checklist
+## Public Environment Variables
 
-Set `VITE_SITE_URL=https://your-domain.example` at build time so canonical, `hreflang`, and Open Graph URLs resolve to your production domain.
-
-1. Configure domain, HTTPS, HSTS, and static headers (`public/_headers` is included for Cloudflare Pages / Netlify).
-2. Verify legal pages (`/privacidad/`, `/cookies/`, `/aviso-legal/`, `/contacto/`) are live and linked in the footer.
-3. Connect your CMP and ad network adapter in `src/platform/consent.ts` and `src/platform/ads.ts`, and publish `ads.txt`.
-4. Submit `/sitemap.xml` in Search Console and verify Lighthouse CI / Core Web Vitals on a real entry-level Android device.
+Copy `.env.example` to `.env` if customizing public build settings (`PUBLIC_SITE_URL`, `PUBLIC_BRAND_NAME`, `PUBLIC_DOMAIN_NAME`, optional `PUBLIC_ADSENSE_CLIENT`, `PUBLIC_GA_MEASUREMENT_ID`, `PUBLIC_CMP_ID`, `PUBLIC_CONTACT_EMAIL`). Never place private credentials in client-side `PUBLIC_*` or `VITE_*` variables.

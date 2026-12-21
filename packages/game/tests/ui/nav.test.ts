@@ -4,17 +4,14 @@ import headerAstro from '../../../../apps/site/src/components/Header.astro?raw';
 import indexHtml from '../../index.html?raw';
 
 describe('responsive site header navigation', () => {
-  it('defines a single non-gaming navigation header with exact 5 editorial links in game and site header', () => {
-    expect(HEADER_NAV_ITEMS).toHaveLength(5);
+  it('defines a responsive navigation header in both Astro site and standalone game shell', () => {
+    expect(HEADER_NAV_ITEMS).toHaveLength(6);
 
-    // Verify Astro site Header component sources shared editorial navigation without gaming controls
+    // Verify Astro site Header component sources shared navigation
     expect(headerAstro).toContain('id="nav-toggle"');
     expect(headerAstro).toContain('id="nav-drawer"');
     expect(headerAstro).toContain('id="site-nav"');
     expect(headerAstro).toContain('SITE_CONFIG.headerNav.map');
-    for (const gamingOption of ['Nueva partida', 'Clasificación', 'Ajustes', 'Modos']) {
-      expect(headerAstro).not.toContain(gamingOption);
-    }
 
     // Verify standalone game shell preserves the 5-item non-gaming navbar
     expect(indexHtml.match(/id="nav-toggle"/g)).toHaveLength(1);

@@ -1,0 +1,69 @@
+---
+import { SITE_CONFIG } from '@snake-juego/shared/config';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const jsonLd = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Aviso legal',
+        item: `${SITE_CONFIG.siteUrl}/aviso-legal/`,
+      },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Aviso Legal | Jugar Snake"
+  description="Información legal, titularidad y condiciones de uso de Jugar Snake (jugarsnake.com)."
+  canonicalPath="/aviso-legal/"
+  jsonLd={jsonLd}
+>
+  <article class="mode-article">
+    <header class="mode-header-card">
+      <nav class="breadcrumbs" aria-label="Migas de pan">
+        <ol>
+          <li><a href="/">Inicio</a></li>
+          <li aria-current="page">Aviso legal</li>
+        </ol>
+      </nav>
+      <h1>Aviso legal</h1>
+      <p class="mode-lead">
+        Información general de {SITE_CONFIG.brandName} ({SITE_CONFIG.domainDisplay}) preparada para
+        su revisión por el titular antes de la activación comercial.
+      </p>
+    </header>
+
+    <section class="mode-section-card" aria-labelledby="al-titular">
+      <h2 id="al-titular">Datos identificativos del titular</h2>
+      <ul>
+        <li><strong>Titular:</strong> {SITE_CONFIG.operator.legalName}</li>
+        <li><strong>NIF / CIF:</strong> {SITE_CONFIG.operator.taxId}</li>
+        <li><strong>Domicilio:</strong> {SITE_CONFIG.operator.address}</li>
+        <li>
+          <strong>Contacto:</strong>{' '}
+          {SITE_CONFIG.operator.contactEmail || '[PENDIENTE: EMAIL DE CONTACTO VERIFICADO]'}
+        </li>
+        <li><strong>Datos registrales:</strong> {SITE_CONFIG.operator.registry}</li>
+      </ul>
+      <p>
+        Los datos marcados como pendientes deben ser completados con la información real del titular
+        antes de activar publicidad o servicios comerciales en producción.
+      </p>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="al-propiedad">
+      <h2 id="al-propiedad">Propiedad intelectual e independencia</h2>
+      <p>
+        El código fuente, los textos en español y las ilustraciones originales de Chispa pertenecen
+        a este proyecto. {SITE_CONFIG.brandName} es un sitio independiente y no guarda relación con
+        Google LLC ni con marcas registradas de terceros.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

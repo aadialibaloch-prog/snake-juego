@@ -1,7 +1,5 @@
 (() => {
   const CONSENT_KEY = 'sj.consent';
-  const listeners = new Map();
-  let nextListenerId = 1;
 
   function readState() {
     try {
@@ -12,27 +10,6 @@
     }
   }
 
-  function buildTcData(state, listenerId) {
-    const granted = state === 'granted';
-    return {
-      tcString: granted ? 'CP-GRANTED-SHELL-v2' : '',
-      tcfPolicyVersion: 4,
-      cmpId: 0,
-      cmpVersion: 2,
-      gdprApplies: true,
-      eventStatus: state === 'unknown' ? 'cmpuishown' : 'useractioncomplete',
-      cmpStatus: 'loaded',
-      listenerId,
-      isServiceSpecific: true,
-      purpose: {
-        consents: granted ? { 1: true, 2: true, 3: true, 4: true } : {},
-      },
-      vendor: {
-        consents: {},
-      },
-    };
-  }
-
   function writeState(granted) {
     const next = granted ? 'granted' : 'denied';
     try {
@@ -41,43 +18,6 @@
       // Ignore private-mode storage errors
     }
     window.dispatchEvent(new CustomEvent('snake:consent-change', { detail: { granted } }));
-    for (const [id, fn] of listeners.entries()) {
-      try {
-        fn(buildTcData(next, id), true);
-      } catch {
-        // Isolate external CMP callback failure
-      }
-    }
-  }
-
-  if (typeof window.__tcfapi !== 'function') {
-    window.__tcfapi = (command, version, callback, parameter) => {
-      if (typeof callback !== 'function') return;
-      if (command === 'ping') {
-        callback(
-          {
-            gdprApplies: true,
-            cmpLoaded: true,
-            cmpStatus: 'loaded',
-            displayStatus: readState() === 'unknown' ? 'visible' : 'hidden',
-            apiVersion: '2.2',
-            cmpVersion: 2,
-            cmpId: 0,
-            tcfPolicyVersion: 4,
-          },
-          true,
-        );
-      } else if (command === 'getTCData') {
-        callback(buildTcData(readState(), undefined), true);
-      } else if (command === 'addEventListener') {
-        const id = nextListenerId++;
-        listeners.set(id, callback);
-        callback(buildTcData(readState(), id), true);
-      } else if (command === 'removeEventListener') {
-        const removed = listeners.delete(Number(parameter));
-        callback(removed, true);
-      }
-    };
   }
 
   let activeBanner = null;
@@ -89,7 +29,7 @@
     dock.setAttribute('aria-label', 'Preferencias de privacidad y cookies');
     dock.innerHTML = `
       <p class="consent-dock-text">
-        Usamos almacenamiento local esencial y, solo si aceptas, cookies de publicidad y medición.
+        Usamos almacenamiento local esencial y, solo si aceptas, cookies de medición o publicidad.
         <a href="/cookies/">Política de cookies</a>.
       </p>
       <div class="consent-dock-actions">
@@ -99,21 +39,53 @@
     `;
     const accept = dock.querySelector('[data-consent="accept"]');
     const reject = dock.querySelector('[data-consent="reject"]');
-    const finish = (granted) => {
-      writeState(granted);
+    accept?.addEventListener('click', () => {
+      writeState(true);
       dock.remove();
       activeBanner = null;
-    };
-    if (accept) accept.addEventListener('click', () => finish(true));
-    if (reject) reject.addEventListener('click', () => finish(false));
-    document.body.appendChild(dock);
+    });
+    reject?.addEventListener('click', () => {
+      writeState(false);
+      dock.remove();
+      activeBanner = null;
+    });
     activeBanner = dock;
+    const footer = document.querySelector('.site-footer');
+    if (footer && footer.parentNode) {
+      footer.parentNode.insertBefore(dock, footer);
+    } else {
+      document.body.appendChild(dock);
+    }
   }
 
-  window.addEventListener('snake:open-consent', showBanner);
-  if (readState() === 'unknown') {
-    window.setTimeout(() => {
-      if (readState() === 'unknown') showBanner();
-    }, 500);
+  window.sjConsent = {
+    getState: readState,
+    setConsent: writeState,
+    openPreferences: showBanner,
+  };
+
+  function bindFooterTrigger() {
+    const btn = document.getElementById('manage-cookies-btn');
+    if (btn) {
+      btn.addEventListener('click', showBanner);
+    }
+  }
+
+  const scheduleBanner = () => {
+    window.setTimeout(showBanner, 80);
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener(
+      'DOMContentLoaded',
+      () => {
+        bindFooterTrigger();
+        if (readState() === 'unknown') scheduleBanner();
+      },
+      { once: true },
+    );
+  } else {
+    bindFooterTrigger();
+    if (readState() === 'unknown') scheduleBanner();
   }
 })();

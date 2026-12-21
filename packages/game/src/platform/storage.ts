@@ -152,7 +152,13 @@ export function createStorageManager(backend?: StorageLike | null) {
             parsed.theme === 'laguna' ||
             parsed.theme === 'pradera' ||
             parsed.theme === 'noche' ||
-            parsed.theme === 'desierto'
+            parsed.theme === 'desierto' ||
+            parsed.theme === 'nieve' ||
+            parsed.theme === 'playa' ||
+            parsed.theme === 'otono' ||
+            parsed.theme === 'volcan' ||
+            parsed.theme === 'retro' ||
+            parsed.theme === 'alto_contraste'
               ? parsed.theme
               : defaults.theme,
           sound: typeof parsed.sound === 'boolean' ? parsed.sound : defaults.sound,
@@ -227,7 +233,23 @@ export function createStorageManager(backend?: StorageLike | null) {
       mapSize: MapSize = 'normal',
     ): number {
       const best = this.loadBestScores();
-      return best.scores[bestScoreKey(mode, difficulty, gameMode, mapSize)] ?? 0;
+      const primary = best.scores[bestScoreKey(mode, difficulty, gameMode, mapSize)];
+      if (typeof primary === 'number') {
+        return primary;
+      }
+      // Backward-compatible fallback for legacy keys stored before full mode/mapSize key normalization
+      if (gameMode === 'clasico' || gameMode === 'sin_paredes') {
+        const legacyFull = best.scores[`${gameMode}:${difficulty}:${mapSize}`];
+        if (typeof legacyFull === 'number') return legacyFull;
+        if (mapSize === 'normal') {
+          const legacyShort = best.scores[`${mode}:${difficulty}`];
+          if (typeof legacyShort === 'number') return legacyShort;
+        }
+      } else {
+        const legacyNoSize = best.scores[`${gameMode}:${difficulty}`];
+        if (typeof legacyNoSize === 'number') return legacyNoSize;
+      }
+      return 0;
     },
 
     updateBestScore(

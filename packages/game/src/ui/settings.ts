@@ -59,6 +59,8 @@ export function createSettingsSheet(
         <option value="pradera">${s.themes.pradera}</option>
         <option value="noche">${s.themes.noche}</option>
         <option value="desierto">${s.themes.desierto}</option>
+        <option value="retro">Retro monocromo</option>
+        <option value="alto_contraste">Alto contraste (accesible)</option>
       </select>
     </label>
     <div class="setting-row">

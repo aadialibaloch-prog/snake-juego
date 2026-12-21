@@ -1,0 +1,79 @@
+---
+import { MODES_DATA, SITE_CONFIG } from '@snake-juego/shared';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const jsonLd = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Modos de juego',
+        item: `${SITE_CONFIG.siteUrl}/modos-de-juego/`,
+      },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Los 22 Modos de Juego de Snake | Jugar Snake"
+  description="Guía de los 22 modos de Jugar Snake: reglas exactas, mecánicas especiales, dificultad y consejos para Clásico, Sin paredes, Portales, Bombas y más."
+  canonicalPath="/modos-de-juego/"
+  jsonLd={jsonLd}
+>
+  <article class="mode-article">
+    <header class="mode-header-card">
+      <nav class="breadcrumbs" aria-label="Migas de pan">
+        <ol>
+          <li><a href="/">Inicio</a></li>
+          <li aria-current="page">Modos de juego</li>
+        </ol>
+      </nav>
+      <h1>Guía completa de los {MODES_DATA.length} modos de Snake</h1>
+      <p class="mode-lead">
+        Todas las variantes integradas en {SITE_CONFIG.brandName}, generadas directamente desde el
+        contrato verificado del motor para que las reglas descritas coincidan al detalle con el
+        tablero real.
+      </p>
+    </header>
+
+    <div class="modes-catalog-grid">
+      {
+        MODES_DATA.map((mode) => (
+          <section class="mode-section-card" id={`modo-${mode.slug}`} aria-labelledby={`h-${mode.slug}`}>
+            <div class="mode-catalog-head">
+              <h2 id={`h-${mode.slug}`}>{mode.name}</h2>
+              <span class="meta-pill">Dificultad {mode.difficulty}/5</span>
+            </div>
+            <p class="mode-lead">{mode.tagline}</p>
+            <p class="sound-meta">
+              <strong>Escenario:</strong> {mode.environmentName} · <strong>Duración típica:</strong>{' '}
+              {mode.sessionMinutes} · <strong>Bordes:</strong>{' '}
+              {mode.wallMode === 'walls' ? 'Paredes sólidas' : 'Bordes envolventes'}
+            </p>
+            <ul>
+              {mode.ruleBullets.map((rule) => (
+                <li>{rule}</li>
+              ))}
+            </ul>
+            <div class="game-island-actions">
+              <a class="primary-cta" href={`/jugar/?modo=${mode.slug}&jugar=1`}>
+                Jugar a {mode.name}
+              </a>
+              {(mode.slug === 'clasico' ||
+                mode.slug === 'sin-paredes' ||
+                mode.slug === 'fantasma') && (
+                <a class="secondary-cta" href={`/modos/${mode.slug}/`}>
+                  Ver guía ampliada
+                </a>
+              )}
+            </div>
+          </section>
+        ))
+      }
+    </div>
+  </article>
+</BaseLayout>

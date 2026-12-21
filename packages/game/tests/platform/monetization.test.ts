@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AD_IDLE_DELAY_MS, AD_REFRESH_MIN_MS, createAdManager } from '../../src/platform/ads';
+import { AD_IDLE_DELAY_MS, createAdManager } from '../../src/platform/ads';
 import { createAnalyticsManager } from '../../src/platform/analytics';
 import { createConsentManager } from '../../src/platform/consent';
 import { type StorageLike } from '../../src/platform/storage';
@@ -27,37 +27,35 @@ describe('consent, ads, and analytics', () => {
     expect(listener).toHaveBeenCalledWith('granted');
   });
 
-  it('gates ads behind consent + interaction/idle and blocks refresh during play', () => {
+  it('keeps ads disabled by default and never loads without explicit configuration', () => {
     vi.useFakeTimers();
     const loadSlot = vi.fn().mockResolvedValue(undefined);
-    const refreshSlot = vi.fn().mockResolvedValue(undefined);
     const destroySlot = vi.fn();
 
-    const ads = createAdManager({ loadSlot, refreshSlot, destroySlot });
-    ads.registerSlot('ad-rail-top', [[300, 250]], true);
+    const disabledAds = createAdManager({ loadSlot, destroySlot });
+    disabledAds.registerSlot('ad-editorial-below', [[728, 90]], false);
+    disabledAds.load();
+    disabledAds.setConsentGranted(true);
+    disabledAds.markInteractive();
+    vi.advanceTimersByTime(AD_IDLE_DELAY_MS);
+    expect(disabledAds.isEnabled()).toBe(false);
+    expect(disabledAds.isLoaded()).toBe(false);
+    expect(loadSlot).not.toHaveBeenCalled();
+
+    const ads = createAdManager({ loadSlot, destroySlot }, true);
+    ads.registerSlot('ad-editorial-below', [[728, 90]], false);
     ads.load();
     expect(ads.isLoaded()).toBe(false);
 
-    // 2s idle alone without consent does not load
     vi.advanceTimersByTime(AD_IDLE_DELAY_MS);
     expect(ads.isLoaded()).toBe(false);
 
-    // Granting consent now loads immediately because idle already elapsed
     ads.setConsentGranted(true);
     expect(ads.isLoaded()).toBe(true);
     expect(loadSlot).toHaveBeenCalledTimes(1);
 
-    const baseNow = Date.now();
-    // Blocked during active play even after 30s
-    expect(ads.refreshIfAllowed('PLAYING', baseNow + AD_REFRESH_MIN_MS + 1000)).toBe(false);
-    // Blocked on GAME_OVER before 30s cooldown
-    expect(ads.refreshIfAllowed('GAME_OVER', baseNow + 5000)).toBe(false);
-    // Allowed on GAME_OVER after 30s cooldown
-    expect(ads.refreshIfAllowed('GAME_OVER', baseNow + AD_REFRESH_MIN_MS + 1000)).toBe(true);
-    expect(refreshSlot).toHaveBeenCalledTimes(1);
-
     ads.destroy();
-    expect(destroySlot).toHaveBeenCalledWith('ad-rail-top');
+    expect(destroySlot).toHaveBeenCalledWith('ad-editorial-below');
     vi.useRealTimers();
   });
 

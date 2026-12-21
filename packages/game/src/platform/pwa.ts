@@ -33,7 +33,7 @@ export function incrementSessionCount(backend?: StorageLike | null): number {
 }
 
 export function shouldAllowInstallPrompt(sessionCount: number): boolean {
-  // RET-09: offer install on 3rd+ session, never on 1st session
+  // Offer install on 3rd+ session, never on 1st session
   return sessionCount >= 3;
 }
 
@@ -52,8 +52,28 @@ export function initPwa(options: PwaOptions = {}): void {
 
   if ('serviceWorker' in navigator) {
     const swPath = options.swPath ?? '/sw.js';
-    window.addEventListener('load', () => {
-      void navigator.serviceWorker.register(swPath).catch(() => undefined);
-    });
+    const register = () => {
+      void navigator.serviceWorker
+        .register(swPath)
+        .then((reg) => {
+          reg.addEventListener('updatefound', () => {
+            const installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', () => {
+              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                window.dispatchEvent(
+                  new CustomEvent('snake:sw-update-ready', { detail: { registration: reg } }),
+                );
+              }
+            });
+          });
+        })
+        .catch(() => undefined);
+    };
+    if (document.readyState === 'complete') {
+      register();
+    } else {
+      window.addEventListener('load', register, { once: true });
+    }
   }
 }

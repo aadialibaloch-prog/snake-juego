@@ -1,0 +1,217 @@
+---
+import { SITE_CONFIG } from '@snake-juego/shared/config';
+import { getGameManifest } from '../lib/game-manifest';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const manifest = getGameManifest();
+const jsonLd = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Reto diario',
+        item: `${SITE_CONFIG.siteUrl}/reto-diario/`,
+      },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Reto Diario de Snake | Jugar Snake"
+  description="Juega al Reto diario de Snake con semilla fija para España (Europe/Madrid). Supera el objetivo del día y guarda tu marca local sin registrarte."
+  canonicalPath="/reto-diario/"
+  jsonLd={jsonLd}
+>
+  <article class="mode-article">
+    <header class="mode-header-card">
+      <nav class="breadcrumbs" aria-label="Migas de pan">
+        <ol>
+          <li><a href="/">Inicio</a></li>
+          <li aria-current="page">Reto diario</li>
+        </ol>
+      </nav>
+
+      <h1>Reto diario de Snake</h1>
+      <p class="mode-lead">
+        Cada día a las 00:00 (hora peninsular de España, <code>Europe/Madrid</code>) se activa una
+        configuración oficial con semilla determinista compartida. Las puntuaciones se guardan de
+        forma local en tu dispositivo (no son clasificaciones globales verificadas).
+      </p>
+
+      <div class="mode-chips" id="daily-meta-chips">
+        <span class="meta-pill" id="daily-date-chip">Fecha: cargando…</span>
+        <span class="meta-pill" id="daily-countdown-chip">Siguiente reto: --:--:--</span>
+        <span class="meta-pill" id="daily-status-chip">Estado: Pendiente</span>
+      </div>
+
+      <div class="daily-summary-box" id="daily-summary-box">
+        <h2 id="daily-title">Cargando reto del día…</h2>
+        <p id="daily-objective"></p>
+        <p class="daily-stats-line" id="daily-stats-line">
+          Mejor marca local de hoy: <strong>0</strong> · Intentos: <strong>0</strong>
+        </p>
+        <div class="game-island-actions">
+          <button type="button" class="primary-cta" id="btn-launch-daily">
+            Jugar Reto diario ahora
+          </button>
+          <button type="button" class="secondary-cta" id="btn-share-daily" hidden>
+            Compartir resultado de hoy
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <section class="play-stage" aria-label="Tablero del Reto diario">
+      <div class="play-layout play-layout--solo">
+        <div id="daily-game-mount" data-css={manifest.css} data-js={manifest.js}></div>
+      </div>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="daily-history-heading">
+      <h2 id="daily-history-heading">Historial reciente del Reto diario</h2>
+      <p>
+        Tu historial se almacena localmente en este navegador. Si ya estás jugando una partida
+        empezada cerca de medianoche, la semilla activa no cambia hasta que termines o recargues.
+      </p>
+      <div id="daily-history-list" class="history-table-wrap">
+        <p>Aún no has completado intentos en el Reto diario.</p>
+      </div>
+    </section>
+  </article>
+
+  <script>
+    import {
+      createDailyChallengeStore,
+      getDailyChallengeConfig,
+      getMadridDateKey,
+      getTimeUntilNextMadridMidnight,
+    } from '../../../../packages/game/src/game/daily-challenge';
+
+    const store = createDailyChallengeStore();
+    const activeDateKey = getMadridDateKey();
+    const config = getDailyChallengeConfig(activeDateKey);
+
+    const dateChip = document.getElementById('daily-date-chip');
+    const countdownChip = document.getElementById('daily-countdown-chip');
+    const statusChip = document.getElementById('daily-status-chip');
+    const titleEl = document.getElementById('daily-title');
+    const objEl = document.getElementById('daily-objective');
+    const statsEl = document.getElementById('daily-stats-line');
+    const launchBtn = document.getElementById('btn-launch-daily') as HTMLButtonElement | null;
+    const shareBtn = document.getElementById('btn-share-daily') as HTMLButtonElement | null;
+    const mountHost = document.getElementById('daily-game-mount');
+    const historyWrap = document.getElementById('daily-history-list');
+
+    if (dateChip) dateChip.textContent = `Fecha España: ${config.dateKey}`;
+    if (titleEl) titleEl.textContent = config.title;
+    if (objEl) objEl.textContent = `${config.objective} (Semilla #${config.seed})`;
+
+    function renderRecord() {
+      const rec = store.getRecord(config.dateKey);
+      const best = rec?.bestScore ?? 0;
+      const attempts = rec?.attempts ?? 0;
+      const done = Boolean(rec?.completed);
+      if (statusChip) {
+        statusChip.textContent = done ? 'Estado: ¡Completado!' : 'Estado: En progreso';
+      }
+      if (statsEl) {
+        statsEl.innerHTML = `Mejor marca local de hoy: <strong>${best}</strong> / ${config.targetScore} · Intentos: <strong>${attempts}</strong>`;
+      }
+      if (shareBtn && attempts > 0) {
+        shareBtn.hidden = false;
+      }
+
+      const hist = store.getHistory().slice(0, 14);
+      if (historyWrap) {
+        if (hist.length === 0) {
+          historyWrap.innerHTML = '<p>Aún no has registrado intentos en el Reto diario.</p>';
+        } else {
+          const table = document.createElement('table');
+          table.className = 'stats-table';
+          table.innerHTML =
+            '<thead><tr><th>Fecha</th><th>Modo</th><th>Mejor marca</th><th>Objetivo</th><th>Intentos</th><th>Estado</th></tr></thead><tbody></tbody>';
+          const tbody = table.querySelector('tbody')!;
+          for (const item of hist) {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${item.dateKey}</td><td>${item.gameMode}</td><td>${item.bestScore}</td><td>${item.targetScore}</td><td>${item.attempts}</td><td>${item.completed ? 'Superado' : 'Pendiente'}</td>`;
+            tbody.appendChild(tr);
+          }
+          historyWrap.innerHTML = '';
+          historyWrap.appendChild(table);
+        }
+      }
+    }
+
+    function updateCountdown() {
+      const rem = getTimeUntilNextMadridMidnight();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      if (countdownChip) {
+        countdownChip.textContent = `Siguiente reto: ${pad(rem.hours)}:${pad(rem.minutes)}:${pad(rem.seconds)}`;
+      }
+    }
+
+    renderRecord();
+    updateCountdown();
+    window.setInterval(updateCountdown, 1000);
+
+    let mounted = false;
+    launchBtn?.addEventListener('click', async () => {
+      if (!mountHost || mounted) return;
+      mounted = true;
+      launchBtn.disabled = true;
+      launchBtn.textContent = 'Cargando tablero…';
+      const cssUrl = mountHost.dataset['css'] || '';
+      const jsUrl = mountHost.dataset['js'] || '';
+      if (cssUrl && !document.querySelector(`link[rel="stylesheet"][href="${cssUrl}"]`)) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = cssUrl;
+        document.head.appendChild(link);
+      }
+      const mod = await import(/* @vite-ignore */ jsUrl);
+      const mountFn =
+        typeof mod.mountSnakeGame === 'function'
+          ? mod.mountSnakeGame
+          : (globalThis as { __snakeJuegoMount?: Function }).__snakeJuegoMount;
+      if (typeof mountFn === 'function') {
+        mountHost.innerHTML = '';
+        const target = document.createElement('div');
+        target.dataset['gameMount'] = 'true';
+        target.dataset['consent'] = 'external';
+        mountHost.appendChild(target);
+        mountFn(target, {
+          initialMode: config.gameMode,
+          initialDifficulty: config.difficulty,
+          seed: config.seed,
+          autoStart: true,
+          manageConsent: false,
+        });
+        launchBtn.textContent = 'Reto activo abajo';
+      }
+    });
+
+    window.addEventListener('snake:game-over', (ev: Event) => {
+      if (!mounted) return;
+      const detail = (ev as CustomEvent<{ score?: number }>).detail;
+      if (typeof detail?.score === 'number') {
+        store.recordAttempt(config, detail.score);
+        renderRecord();
+      }
+    });
+
+    shareBtn?.addEventListener('click', async () => {
+      const rec = store.getRecord(config.dateKey);
+      const text = `Reto diario de Jugar Snake (${config.dateKey}): ${rec?.bestScore ?? 0} puntos en ${config.title} (marca local). https://jugarsnake.com/reto-diario/`;
+      if (navigator.share) {
+        await navigator.share({ title: 'Reto diario · Jugar Snake', text }).catch(() => undefined);
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(text).catch(() => undefined);
+        shareBtn.textContent = '¡Resultado copiado!';
+      }
+    });
+  </script>
+</BaseLayout>

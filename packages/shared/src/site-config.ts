@@ -18,8 +18,8 @@ function readRuntimeEnv(key: string): string | undefined {
   }
 }
 
-export const BRAND_PLACEHOLDER = '[MARCA]';
-export const DOMAIN_PLACEHOLDER = '[DOMINIO]';
+export const BRAND_PLACEHOLDER = 'Jugar Snake';
+export const DOMAIN_PLACEHOLDER = 'jugarsnake.com';
 
 export interface NavItem {
   readonly label: string;
@@ -33,6 +33,10 @@ export interface SiteConfig {
   readonly locale: 'es-ES';
   readonly ogLocale: 'es_ES';
   readonly themeColor: string;
+  readonly adsenseClient: string;
+  readonly gaMeasurementId: string;
+  readonly cmpId: string;
+  readonly adsEnabled: boolean;
   readonly operator: {
     readonly legalName: string;
     readonly taxId: string;
@@ -46,25 +50,28 @@ export interface SiteConfig {
 
 export const HEADER_NAV_ITEMS: readonly NavItem[] = [
   { label: 'Jugar a Snake', href: '/' },
-  { label: 'Todo sobre Snake', href: '/todo-sobre-snake/' },
-  { label: 'Manual de Snake Juego', href: '/guias/como-jugar/' },
-  { label: 'Privacidad', href: '/privacidad/' },
-  { label: 'Contacto', href: '/contacto/' },
+  { label: 'Modos de juego', href: '/modos-de-juego/' },
+  { label: 'Reto diario', href: '/reto-diario/' },
+  { label: '2 Jugadores', href: '/snake-2-jugadores/' },
+  { label: 'Cómo jugar', href: '/como-jugar/' },
+  { label: 'Trucos', href: '/trucos/' },
 ];
 
 export const FOOTER_NAV_ITEMS: readonly NavItem[] = [
-  { label: 'Modos (22)', href: '/modos/' },
-  { label: 'Guías', href: '/guias/' },
-  { label: 'Personalizar a Chispa', href: '/personalizar/' },
-  { label: 'Reto del día', href: '/reto-del-dia/' },
+  { label: 'Modos de juego (22)', href: '/modos-de-juego/' },
+  { label: 'Reto diario', href: '/reto-diario/' },
+  { label: 'Snake 2 jugadores', href: '/snake-2-jugadores/' },
+  { label: 'Mis estadísticas', href: '/mis-estadisticas/' },
+  { label: 'Cómo jugar', href: '/como-jugar/' },
+  { label: 'Trucos', href: '/trucos/' },
   { label: 'Sobre nosotros', href: '/sobre-nosotros/' },
-  { label: 'Cómo verificamos', href: '/como-verificamos/' },
-  { label: 'Novedades', href: '/novedades/' },
+  { label: 'Contacto', href: '/contacto/' },
   { label: 'Aviso legal', href: '/aviso-legal/' },
   { label: 'Privacidad', href: '/privacidad/' },
   { label: 'Cookies', href: '/cookies/' },
-  { label: 'Mapa del sitio', href: '/mapa-del-sitio/' },
 ];
+
+const adsenseClient = readRuntimeEnv('PUBLIC_ADSENSE_CLIENT') ?? '';
 
 export const SITE_CONFIG: SiteConfig = {
   brandName:
@@ -73,16 +80,20 @@ export const SITE_CONFIG: SiteConfig = {
   siteUrl:
     readRuntimeEnv('PUBLIC_SITE_URL') ??
     readRuntimeEnv('VITE_SITE_URL') ??
-    'https://dominio-pendiente.example',
+    'https://jugarsnake.com',
   locale: 'es-ES',
   ogLocale: 'es_ES',
   themeColor: '#0E5F57',
+  adsenseClient,
+  gaMeasurementId: readRuntimeEnv('PUBLIC_GA_MEASUREMENT_ID') ?? '',
+  cmpId: readRuntimeEnv('PUBLIC_CMP_ID') ?? '',
+  adsEnabled: Boolean(adsenseClient),
   operator: {
-    legalName: '[OPERADOR / EMPRESA]',
-    taxId: '[NIF / CIF]',
-    address: '[DIRECCIÓN POSTAL EN ESPAÑA]',
-    contactEmail: `contacto@${readRuntimeEnv('PUBLIC_DOMAIN_NAME') ?? DOMAIN_PLACEHOLDER}`,
-    registry: '[DATOS REGISTRALES SI APLICA]',
+    legalName: '[PENDIENTE: TITULAR LEGAL]',
+    taxId: '[PENDIENTE: NIF / CIF]',
+    address: '[PENDIENTE: DIRECCIÓN POSTAL EN ESPAÑA]',
+    contactEmail: readRuntimeEnv('PUBLIC_CONTACT_EMAIL') ?? '',
+    registry: '[PENDIENTE: DATOS REGISTRALES SI APLICA]',
   },
   headerNav: HEADER_NAV_ITEMS,
   footerLinks: FOOTER_NAV_ITEMS,

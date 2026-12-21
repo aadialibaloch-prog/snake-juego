@@ -167,14 +167,9 @@ try {
   await desktopPage.waitForSelector('#board');
   await desktopPage.waitForSelector('.consent-dock');
 
-  const tcfState = await desktopPage.evaluate(
-    () =>
-      new Promise((res) => {
-        globalThis.window.__tcfapi('getTCData', 2, (data, ok) => res({ data, ok }));
-      }),
-  );
-  if (!tcfState.ok || Object.keys(tcfState.data.purpose.consents).length !== 0) {
-    throw new Error(`Expected TCF default denied, got ${JSON.stringify(tcfState)}`);
+  const consentState = await desktopPage.evaluate(() => globalThis.window.sjConsent?.getState());
+  if (consentState !== 'unknown') {
+    throw new Error(`Expected initial consent state 'unknown', got ${consentState}`);
   }
 
   await desktopPage.screenshot({ path: join(outDir, `${tagPrefix}-desktop.png`) });

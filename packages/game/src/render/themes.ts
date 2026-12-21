@@ -1,5 +1,14 @@
 export type ThemeId =
-  'laguna' | 'pradera' | 'noche' | 'desierto' | 'nieve' | 'playa' | 'otono' | 'volcan';
+  | 'laguna'
+  | 'pradera'
+  | 'noche'
+  | 'desierto'
+  | 'nieve'
+  | 'playa'
+  | 'otono'
+  | 'volcan'
+  | 'retro'
+  | 'alto_contraste';
 
 export interface SnakeColorSpec {
   readonly body: string;
@@ -95,6 +104,44 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     boardDark: '#46333A',
     ...BASE_PALETTE,
     bonusRing: '#FFF3B0',
+  },
+  retro: {
+    id: 'retro',
+    boardLight: '#C5D89D',
+    boardDark: '#B8CC8E',
+    ...BASE_PALETTE,
+    boardFrame: '#1E2D16',
+    snakeBody: '#2A3F1D',
+    snakeHighlight: '#3E592C',
+    snakeShade: '#1B2B12',
+    snakeHead: '#2A3F1D',
+    appleTop: '#1E2D16',
+    appleBottom: '#14200E',
+    appleOutline: 'rgba(20, 32, 14, 0.7)',
+    appleLeaf: '#4D6B38',
+    bonusFill: '#1E2D16',
+    bonusShade: '#3E592C',
+    bonusRing: '#1E2D16',
+    particleColors: ['#1E2D16', '#3E592C', '#5C7B45'] as const,
+  },
+  alto_contraste: {
+    id: 'alto_contraste',
+    boardLight: '#0B0F19',
+    boardDark: '#131B2E',
+    ...BASE_PALETTE,
+    boardFrame: '#000000',
+    snakeBody: '#00E5FF',
+    snakeHighlight: '#80F3FF',
+    snakeShade: '#009BB0',
+    snakeHead: '#00E5FF',
+    appleTop: '#FFB000',
+    appleBottom: '#E07A00',
+    appleOutline: '#FFFFFF',
+    appleLeaf: '#FFFFFF',
+    bonusFill: '#FFFFFF',
+    bonusShade: '#FFD23F',
+    bonusRing: '#FFFFFF',
+    particleColors: ['#00E5FF', '#FFB000', '#FFFFFF'] as const,
   },
 };
 

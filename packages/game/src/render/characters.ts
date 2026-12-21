@@ -73,6 +73,18 @@ const CHARACTER_SVG: Record<ThemeId, string> = {
     <polygon points="19,16 24,22 29,16" fill="#FF7A3D" />
     <circle cx="24" cy="10" r="2.5" fill="#FFC93C" />
   </svg>`,
+
+  retro: `<svg class="ambient-char" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+    <rect x="12" y="16" width="24" height="16" fill="#1E2D16" />
+    <rect x="18" y="20" width="4" height="4" fill="#C5D89D" />
+    <rect x="26" y="20" width="4" height="4" fill="#C5D89D" />
+  </svg>`,
+
+  alto_contraste: `<svg class="ambient-char" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+    <circle cx="24" cy="24" r="14" fill="#00E5FF" stroke="#FFFFFF" stroke-width="2" />
+    <circle cx="19" cy="22" r="2.5" fill="#0B0F19" />
+    <circle cx="29" cy="22" r="2.5" fill="#0B0F19" />
+  </svg>`,
 };
 
 export function getAmbientCharacterSvg(theme: ThemeId): string {
