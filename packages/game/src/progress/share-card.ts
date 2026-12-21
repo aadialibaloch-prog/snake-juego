@@ -1,4 +1,4 @@
-import { BRAND_NAME } from '../platform/config';
+import { BRAND_NAME, SITE_URL } from '../platform/config';
 import { resolvePalette } from '../render/themes';
 import { getLocalDateKey, type StoredProgress } from './store';
 
@@ -111,7 +111,8 @@ export async function shareScoreCard(
   }
 
   if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(`${text} ${window.location.href}`);
+    const shareTarget = SITE_URL || window.location.origin;
+    await navigator.clipboard.writeText(`${text} ${shareTarget}/`);
   }
   return 'copied';
 }

@@ -19,9 +19,13 @@ import { SITE_CONFIG } from '@snake-juego/shared/config';
       <span>
         {SITE_CONFIG.brandName} · {SITE_CONFIG.domainDisplay} · Proyecto independiente (no afiliado a Google)
       </span>
-      <button id="manage-cookies-btn" type="button" class="consent-link-btn">
-        Gestionar cookies
-      </button>
+      {
+        (SITE_CONFIG.adsEnabled || Boolean(SITE_CONFIG.gaMeasurementId)) && (
+          <button id="manage-cookies-btn" type="button" class="consent-link-btn">
+            Gestionar cookies
+          </button>
+        )
+      }
     </div>
   </div>
 </footer>

@@ -14,19 +14,13 @@ export function GET() {
   const urlEntries = builtModes
     .map((m) => {
       const pageUrl = `${SITE_CONFIG.siteUrl}/modos/${m.slug}/`;
+      const heroCaption = m.costumeName.startsWith('Chispa')
+        ? `${m.costumeName} en el modo ${m.name}`
+        : `Chispa con ${m.costumeName} en el modo ${m.name}`;
       const imgs = [
-        {
-          file: `${m.slug}-hero.avif`,
-          caption: `Chispa ${m.costumeName} en el modo ${m.name}`,
-        },
-        {
-          file: `${m.slug}-juego.avif`,
-          caption: `Captura del modo ${m.name} en ejecución`,
-        },
-        {
-          file: `${m.slug}-choque.avif`,
-          caption: `Secuencia tras colisión en modo ${m.name}`,
-        },
+        { file: `${m.slug}-hero.avif`, caption: heroCaption },
+        { file: `${m.slug}-juego.avif`, caption: `Captura del modo ${m.name} en ejecución` },
+        { file: `${m.slug}-choque.avif`, caption: `Secuencia tras colisión en modo ${m.name}` },
         { file: `${m.slug}-paso-1.svg`, caption: `Paso 1 de ${m.name}` },
         { file: `${m.slug}-paso-2.svg`, caption: `Paso 2 de ${m.name}` },
         { file: `${m.slug}-paso-3.svg`, caption: `Paso 3 de ${m.name}` },
@@ -44,7 +38,6 @@ export function GET() {
 
       return `  <url>
     <loc>${pageUrl}</loc>
-    <lastmod>${m.verifiedAt}</lastmod>
 ${imgs}
   </url>`;
     })

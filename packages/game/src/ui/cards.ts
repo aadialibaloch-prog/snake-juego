@@ -64,13 +64,13 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
         <button type="button" class="btn-secondary" data-card="start-modes" aria-label="Modos">
           ${iconSvg('gamepad')} <span>Modos</span>
         </button>
-        <button type="button" class="btn-secondary" data-card="start-customize" aria-label="${s.customize}">
+        <button type="button" class="btn-secondary" data-card="start-customize" aria-label="${s.customize}" title="${s.customize}">
           ${iconSvg('palette')}
         </button>
-        <button type="button" class="btn-secondary" data-card="start-surprise" aria-label="${s.surprise}">
+        <button type="button" class="btn-secondary" data-card="start-surprise" aria-label="${s.surprise}" title="${s.surprise}">
           ${iconSvg('dice')}
         </button>
-        <button type="button" class="btn-secondary" data-card="start-settings" aria-label="${s.settings}">
+        <button type="button" class="btn-secondary" data-card="start-settings" aria-label="${s.settings}" title="${s.settings}">
           ${iconSvg('gear')}
         </button>
       </div>

@@ -1,5 +1,5 @@
 ---
-import { SITE_CONFIG } from '@snake-juego/shared/config';
+import { MODES_DATA } from '@snake-juego/shared/validate';
 import { getGameManifest } from '../lib/game-manifest';
 
 export interface Props {
@@ -8,10 +8,17 @@ export interface Props {
 
 const { showAdRails = false } = Astro.props;
 const manifest = getGameManifest();
-const renderEditorialAd = showAdRails && SITE_CONFIG.adsEnabled;
+const modeNamesJson = JSON.stringify(
+  Object.fromEntries(MODES_DATA.map((m) => [m.id, m.name])),
+);
 ---
 
-<section class="play-stage" aria-label="Área de juego de Snake">
+<section
+  class="play-stage"
+  aria-label="Área de juego de Snake"
+  data-mode-names={modeNamesJson}
+  data-game-js={manifest.js}
+>
   <div class="play-layout play-layout--solo">
     <div id="app" data-auto-mount="true" data-consent="external" data-game-css={manifest.css}>
       <div class="game-card ssr-game-skeleton" aria-hidden="true">
@@ -34,19 +41,30 @@ const renderEditorialAd = showAdRails && SITE_CONFIG.adsEnabled;
     <button type="button" class="secondary-cta" id="btn-fullscreen-stage">
       Pantalla completa
     </button>
+    <button type="button" class="secondary-cta" id="btn-watch-replay" hidden>
+      Ver última partida
+    </button>
+    <button type="button" class="secondary-cta" id="btn-start-tutorial">
+      Tutorial interactivo
+    </button>
     <a class="secondary-cta" href="/reto-diario/">Reto diario</a>
     <a class="secondary-cta" href="/snake-2-jugadores/">2 Jugadores</a>
     <a class="secondary-cta" href="/mis-estadisticas/">Mis estadísticas</a>
   </nav>
-
-  {
-    renderEditorialAd && (
-      <div class="ad-slot ad-editorial-below" id="ad-editorial-below">
-        <span class="ad-label">Publicidad</span>
-      </div>
-    )
-  }
 </section>
 
 <script type="module" src={manifest.js}></script>
 <script src="/stage-tools.js" defer></script>
+<script>
+  const stageEl = document.querySelector('.play-stage') as HTMLElement | null;
+  document.getElementById('btn-watch-replay')?.addEventListener('click', async () => {
+    if (!stageEl) return;
+    const { openLastGameReplay } = await import('../../../../packages/game/src/ui/replay-tutorial');
+    openLastGameReplay(stageEl);
+  });
+  document.getElementById('btn-start-tutorial')?.addEventListener('click', async () => {
+    if (!stageEl) return;
+    const { openInteractiveTutorial } = await import('../../../../packages/game/src/ui/replay-tutorial');
+    openInteractiveTutorial(stageEl);
+  });
+</script>

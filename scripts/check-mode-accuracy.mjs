@@ -147,7 +147,8 @@ for (const slug of builtSlugs) {
 }
 
 // Run Vitest live engine replay suite verifying claims directly against @snake-juego/game
-execSync('npm.cmd run test -w @snake-juego/game -- tests/game/accuracy-claims.test.ts', {
+const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+execSync(`${npmBin} run test -w @snake-juego/game -- tests/game/accuracy-claims.test.ts`, {
   stdio: 'inherit',
 });
 console.log('PASS: Live headless engine replay claims & S3 pilot accuracy verified.');

@@ -75,7 +75,7 @@ describe('seed selection, challenges, 2P, storage migration & 22-mode matrix', (
         v: 1,
         scores: {
           'walls:normal': 34,
-          'clasico:fast:large': 52,
+          'walls:fast:large': 52,
         },
       }),
     });

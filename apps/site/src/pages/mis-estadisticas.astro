@@ -20,8 +20,9 @@ const jsonLd = [
 
 <BaseLayout
   title="Mis Estadísticas de Snake | Jugar Snake"
-  description="Consulta tus récords locales de Snake, manzanas totales, rachas, tiempo activo de juego, logros y exportación de progreso sin cuenta."
+  description="Consulta tus récords locales de Snake, manzanas totales, rachas, tiempo activo de juego, logros y exportación completa de progreso sin cuenta."
   canonicalPath="/mis-estadisticas/"
+  noindex={true}
   jsonLd={jsonLd}
 >
   <article class="mode-article">
@@ -34,8 +35,8 @@ const jsonLd = [
       </nav>
       <h1>Mis estadísticas locales</h1>
       <p class="mode-lead">
-        Resumen privado de tu progreso guardado únicamente en este navegador. Ningún dato se envía a
-        servidores externos.
+        Resumen privado guardado únicamente en este dispositivo. No se envían datos a servidores ni
+        se requieren cuentas de usuario.
       </p>
     </header>
 
@@ -46,26 +47,32 @@ const jsonLd = [
       </div>
     </section>
 
+    <section class="mode-section-card" aria-labelledby="stats-records">
+      <h2 id="stats-records">Récords por modo y dificultad</h2>
+      <div id="stats-records-wrap" class="history-table-wrap"></div>
+    </section>
+
     <section class="mode-section-card" aria-labelledby="stats-recent">
       <h2 id="stats-recent">Historial de partidas recientes</h2>
-      <div id="stats-recent-wrap"></div>
+      <div id="stats-recent-wrap" class="history-table-wrap"></div>
     </section>
 
     <section class="mode-section-card" aria-labelledby="stats-backup">
-      <h2 id="stats-backup">Copia de seguridad y reinicio</h2>
+      <h2 id="stats-backup">Copia de seguridad completa y reinicio</h2>
       <p>
-        Puedes exportar o importar tu progreso mediante código, o reiniciar tus estadísticas locales
-        si deseas empezar de cero.
+        El código de copia de seguridad incluye todo tu progreso: XP, partidas recientes, récords por
+        modo y dificultad, historial del Reto diario, cosméticos desbloqueados y ajustes de juego
+        (excluye preferencias de cookies del dispositivo).
       </p>
       <div class="game-island-actions">
         <button type="button" class="secondary-cta" id="btn-export-stats">
-          Copiar código de progreso
+          Copiar código completo
         </button>
         <button type="button" class="secondary-cta" id="btn-import-stats">
           Importar código
         </button>
         <button type="button" class="secondary-cta danger-cta" id="btn-reset-stats">
-          Reiniciar progreso local
+          Reiniciar todo el progreso local
         </button>
       </div>
       <p id="stats-backup-msg" role="status" aria-live="polite"></p>
@@ -75,12 +82,18 @@ const jsonLd = [
   <script>
     import { MODES_DATA } from '@snake-juego/shared/validate';
     import { createDailyChallengeStore } from '../../../../packages/game/src/game/daily-challenge';
-    import { createProgressStore } from '../../../../packages/game/src/progress/store';
+    import {
+      exportFullBackup,
+      importFullBackup,
+      inspectBackupCode,
+    } from '../../../../packages/game/src/progress/backup';
+    import { ACHIEVEMENTS, createProgressStore } from '../../../../packages/game/src/progress/store';
 
     const progressStore = createProgressStore();
     const dailyStore = createDailyChallengeStore();
 
     const kpiGrid = document.getElementById('stats-kpi-grid');
+    const recordsWrap = document.getElementById('stats-records-wrap');
     const recentWrap = document.getElementById('stats-recent-wrap');
     const backupMsg = document.getElementById('stats-backup-msg');
 
@@ -90,31 +103,56 @@ const jsonLd = [
       return `${m} min ${s} s`;
     }
 
+    function formatSegments(len: number) {
+      return len === 1 ? '1 segmento' : `${len} segmentos`;
+    }
+
+    function diffLabel(d: string) {
+      return d === 'calm' ? 'Tranquilo' : d === 'fast' ? 'Rápido' : 'Normal';
+    }
+
     function render() {
       const p = progressStore.getState();
       const dailyHist = dailyStore.getHistory();
       const modeName = (id: string) => MODES_DATA.find((m) => m.id === id)?.name ?? id;
 
-      let favMode = 'Clásico';
-      let favScore = -1;
-      for (const [k, v] of Object.entries(p.bestByMode)) {
-        if (v > favScore) {
-          favScore = v;
-          favMode = modeName(k);
+      // Calculate most-played mode strictly from recorded frequency (not scores)
+      const counts: Record<string, number> = { ...p.modeCounts };
+      if (Object.keys(counts).length === 0) {
+        for (const g of p.recentGames) {
+          counts[g.gameMode] = (counts[g.gameMode] ?? 0) + 1;
+        }
+      }
+      let mostPlayedMode = 'Sin partidas';
+      let maxCount = 0;
+      for (const [k, c] of Object.entries(counts)) {
+        if (c > maxCount) {
+          maxCount = c;
+          mostPlayedMode = `${modeName(k)} (${c})`;
+        }
+      }
+
+      let highestScoringMode = 'Sin marcas';
+      let maxModeScore = 0;
+      for (const [k, sc] of Object.entries(p.bestByMode)) {
+        if (sc > maxModeScore) {
+          maxModeScore = sc;
+          highestScoringMode = `${modeName(k)} (${sc} pts)`;
         }
       }
 
       const cards = [
         ['Partidas jugadas', String(p.gamesPlayed)],
         ['Manzanas recogidas', String(p.totalApples)],
-        ['Récord personal', String(p.bestEverScore)],
-        ['Serpiente más larga', `${p.longestSnake} seg.`],
-        ['Supervivencia máx.', formatTime(p.longestSurvivalSec)],
+        ['Récord personal absoluto', `${p.bestEverScore} pts`],
+        ['Serpiente más larga', formatSegments(p.longestSnake)],
+        ['Supervivencia más larga', formatTime(p.longestSurvivalSec)],
         ['Tiempo activo total', formatTime(p.totalSeconds)],
-        ['Modo destacado', favMode],
+        ['Modo más jugado', mostPlayedMode],
+        ['Modo con mayor puntuación', highestScoringMode],
         ['Racha actual / máx.', `${p.streak} / ${p.maxStreak} días`],
-        ['Logros desbloqueados', `${p.unlockedAchievements.length} / 24`],
-        ['Retos diarios', String(dailyHist.length)],
+        ['Logros desbloqueados', `${p.unlockedAchievements.length} / ${ACHIEVEMENTS.length}`],
+        ['Días con Reto diario', String(dailyHist.length)],
       ];
 
       if (kpiGrid) {
@@ -127,18 +165,50 @@ const jsonLd = [
         }
       }
 
+      if (recordsWrap) {
+        const modeEntries = Object.entries(p.bestByMode).sort((a, b) => b[1] - a[1]);
+        const diffEntries = Object.entries(p.bestByDifficulty);
+        if (modeEntries.length === 0 && diffEntries.length === 0) {
+          recordsWrap.innerHTML =
+            '<p>Aún no hay récords por modo. Juega una partida para registrar tu primera marca.</p>';
+        } else {
+          const parts: string[] = [];
+          if (modeEntries.length > 0) {
+            const rows = modeEntries
+              .map(
+                ([mId, sc]) =>
+                  `<tr><td>${modeName(mId)}</td><td>${counts[mId] ?? 0}</td><td>${sc} pts</td></tr>`,
+              )
+              .join('');
+            parts.push(
+              `<table class="stats-table"><thead><tr><th>Modo</th><th>Partidas</th><th>Mejor puntuación</th></tr></thead><tbody>${rows}</tbody></table>`,
+            );
+          }
+          if (diffEntries.length > 0) {
+            const dRows = diffEntries
+              .map(([dId, sc]) => `<tr><td>${diffLabel(dId)}</td><td>${sc} pts</td></tr>`)
+              .join('');
+            parts.push(
+              `<table class="stats-table" style="margin-top:12px"><thead><tr><th>Dificultad</th><th>Mejor puntuación</th></tr></thead><tbody>${dRows}</tbody></table>`,
+            );
+          }
+          recordsWrap.innerHTML = parts.join('');
+        }
+      }
+
       if (recentWrap) {
         if (p.recentGames.length === 0) {
-          recentWrap.innerHTML = '<p>Todavía no hay partidas registradas en esta sesión.</p>';
+          recentWrap.innerHTML =
+            '<p>Todavía no hay partidas recientes registradas en este navegador.</p>';
         } else {
           const table = document.createElement('table');
           table.className = 'stats-table';
           table.innerHTML =
-            '<thead><tr><th>Modo</th><th>Dificultad</th><th>Puntos</th><th>Manzanas</th><th>Duración</th></tr></thead><tbody></tbody>';
+            '<thead><tr><th>Modo</th><th>Dificultad</th><th>Puntos</th><th>Manzanas</th><th>Longitud</th><th>Duración</th></tr></thead><tbody></tbody>';
           const tbody = table.querySelector('tbody')!;
           for (const g of p.recentGames) {
             const tr = document.createElement('tr');
-            tr.innerHTML = `<td>${modeName(g.gameMode)}</td><td>${g.difficulty}</td><td>${g.score}</td><td>${g.apples}</td><td>${g.durationSec} s</td>`;
+            tr.innerHTML = `<td>${modeName(g.gameMode)}</td><td>${diffLabel(g.difficulty)}</td><td>${g.score}</td><td>${g.apples}</td><td>${formatSegments(g.snakeLength)}</td><td>${g.durationSec} s</td>`;
             tbody.appendChild(tr);
           }
           recentWrap.innerHTML = '';
@@ -150,23 +220,35 @@ const jsonLd = [
     render();
 
     document.getElementById('btn-export-stats')?.addEventListener('click', async () => {
-      const code = progressStore.exportCode();
+      const code = exportFullBackup();
       try {
         await navigator.clipboard.writeText(code);
-        if (backupMsg) backupMsg.textContent = 'Código copiado al portapapeles.';
+        if (backupMsg) backupMsg.textContent = 'Código de copia completa copiado al portapapeles.';
       } catch {
-        window.prompt('Copia tu código de progreso:', code);
+        window.prompt('Copia tu código de progreso completo:', code);
       }
     });
 
     document.getElementById('btn-import-stats')?.addEventListener('click', () => {
-      const code = window.prompt('Pega tu código de progreso:');
+      const code = window.prompt('Pega tu código de copia de seguridad:');
       if (!code) return;
-      const ok = progressStore.importCode(code);
+      const preview = inspectBackupCode(code);
+      if (!preview) {
+        if (backupMsg) {
+          backupMsg.textContent = 'Código no válido o corrupto. No se modificaron tus datos actuales.';
+        }
+        return;
+      }
+      const confirmMsg = `Vista previa del código (v${preview.version}): ${preview.gamesPlayed} partidas, récord ${preview.bestEverScore} pts, ${preview.totalApples} manzanas, ${preview.recentGames} partidas recientes y ${preview.dailyDays} retos diarios. ¿Deseas reemplazar tus datos actuales?`;
+      if (!window.confirm(confirmMsg)) {
+        if (backupMsg) backupMsg.textContent = 'Importación cancelada.';
+        return;
+      }
+      const ok = importFullBackup(code);
       if (backupMsg) {
         backupMsg.textContent = ok
-          ? 'Progreso importado correctamente.'
-          : 'Código no válido. No se modificaron tus datos actuales.';
+          ? 'Copia de seguridad importada correctamente.'
+          : 'Error al escribir en almacenamiento. Se restauraron los datos previos.';
       }
       render();
     });
@@ -174,11 +256,19 @@ const jsonLd = [
     document.getElementById('btn-reset-stats')?.addEventListener('click', () => {
       if (
         window.confirm(
-          '¿Seguro que quieres reiniciar tus estadísticas locales? Esta acción no se puede deshacer.',
+          '¿Seguro que quieres borrar todo tu progreso local (estadísticas, récords por modo, reto diario, cosméticos y última repetición)? Esta acción no se puede deshacer.',
         )
       ) {
         progressStore.resetProgress();
-        if (backupMsg) backupMsg.textContent = 'Estadísticas locales reiniciadas.';
+        try {
+          localStorage.removeItem('sj.best');
+          localStorage.removeItem('sj.daily');
+          localStorage.removeItem('sj.cosmetics');
+          localStorage.removeItem('sj.last_replay');
+        } catch {
+          // Ignore storage errors
+        }
+        if (backupMsg) backupMsg.textContent = 'Progreso, récords y datos locales reiniciados.';
         render();
       }
     });

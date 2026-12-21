@@ -5,6 +5,7 @@ import { computeLevelFromXp, type SelectedCosmetics } from './cosmetics/catalog'
 import { createCosmeticsStore } from './cosmetics/store';
 import { createFixedLoop } from './game/loop';
 import { GAME_MODES, getModeMeta } from './game/modes';
+import { computeConfigSignature, type GameRunConfig, normalizeRunConfig } from './game/run-config';
 import { selectGameSeed } from './game/seed';
 import {
   createGameState,
@@ -18,22 +19,23 @@ import {
 import {
   type Difficulty,
   type Direction,
+  type FoodCount,
   type GameEvent,
   type GameModeId,
+  type MapSize,
   MAP_DIMENSIONS,
+  type WallMode,
 } from './game/types';
 import { createAdManager } from './platform/ads';
 import { createAnalyticsManager } from './platform/analytics';
 import { createConsentManager } from './platform/consent';
 import { formatNumber, getStrings } from './platform/i18n';
-import { initPwa } from './platform/pwa';
 import { createStorageManager, type StoredSettings } from './platform/storage';
 import { type createProgressStore, type MISSION_POOL } from './progress/store';
 import { isCrashReason } from './render/concussion';
 import { createRenderer } from './render/renderer';
 import { createLiveAnnouncer } from './ui/a11y';
 import { createCards } from './ui/cards';
-import { createDpad } from './ui/dpad';
 import { createHud } from './ui/hud';
 import { ICON_SPRITE_HTML } from './ui/icons';
 import { attachInputListeners } from './ui/input';
@@ -41,9 +43,13 @@ import { attachInputListeners } from './ui/input';
 export interface MountGameOptions {
   readonly initialMode?: GameModeId;
   readonly initialDifficulty?: Difficulty;
+  readonly mapSize?: MapSize;
+  readonly foodCount?: FoodCount;
+  readonly mode?: WallMode;
   readonly autoStart?: boolean;
   readonly manageConsent?: boolean;
   readonly seed?: number;
+  readonly runConfig?: Partial<GameRunConfig>;
 }
 
 export function resolveDeepLinkOptions(search: string): MountGameOptions {
@@ -69,23 +75,61 @@ function findModeBySlugOrId(raw: string): GameModeId | undefined {
   return GAME_MODES.find((m) => m.slug === raw || m.id === raw)?.id;
 }
 
-export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {}): void {
+const mountedCleanups = new WeakMap<HTMLElement, () => void>();
+
+export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {}): () => void {
+  const prevCleanup = mountedCleanups.get(app);
+  if (prevCleanup) {
+    prevCleanup();
+  }
+  const ac = new AbortController();
+  let disposed = false;
+
   const s = getStrings();
   const storage = createStorageManager();
   const systemReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let settings = storage.loadSettings(systemReduced);
 
-  if (mountOpts.initialMode) {
-    const modeMeta = getModeMeta(mountOpts.initialMode);
+  const hasExplicitChallenge =
+    mountOpts.runConfig?.kind === 'daily' ||
+    mountOpts.runConfig?.kind === 'friend' ||
+    mountOpts.runConfig?.kind === 'replay';
+
+  let activeRun: GameRunConfig | null = hasExplicitChallenge
+    ? normalizeRunConfig({
+        ...mountOpts.runConfig,
+        ...(mountOpts.initialMode ? { initialMode: mountOpts.initialMode } : {}),
+        ...(mountOpts.initialDifficulty ? { initialDifficulty: mountOpts.initialDifficulty } : {}),
+        ...(mountOpts.mapSize ? { mapSize: mountOpts.mapSize } : {}),
+        ...(mountOpts.foodCount ? { foodCount: mountOpts.foodCount } : {}),
+        ...(mountOpts.mode ? { mode: mountOpts.mode } : {}),
+        ...(typeof mountOpts.seed === 'number' ? { seed: mountOpts.seed } : {}),
+      })
+    : null;
+
+  const effectiveModeId: GameModeId =
+    activeRun?.gameMode ?? mountOpts.initialMode ?? settings.gameMode;
+  const effectiveMeta = getModeMeta(effectiveModeId);
+  const effectiveDifficulty: Difficulty =
+    activeRun?.difficulty ?? mountOpts.initialDifficulty ?? settings.difficulty;
+  const effectiveMapSize: MapSize = activeRun?.mapSize ?? mountOpts.mapSize ?? settings.mapSize;
+  const effectiveFoodCount: FoodCount =
+    activeRun?.foodCount ?? mountOpts.foodCount ?? settings.foodCount;
+  const effectiveWallMode: WallMode =
+    activeRun?.mode ??
+    mountOpts.mode ??
+    (mountOpts.initialMode ? effectiveMeta.wallMode : settings.wallMode);
+  const effectiveTheme =
+    mountOpts.initialMode || activeRun ? effectiveMeta.defaultEnv : settings.theme;
+
+  if (!activeRun && (mountOpts.initialMode || mountOpts.initialDifficulty)) {
     settings = {
       ...settings,
-      gameMode: modeMeta.id,
-      wallMode: modeMeta.wallMode,
-      theme: modeMeta.defaultEnv,
+      gameMode: effectiveModeId,
+      wallMode: effectiveWallMode,
+      difficulty: effectiveDifficulty,
+      theme: effectiveTheme,
     };
-  }
-  if (mountOpts.initialDifficulty) {
-    settings = { ...settings, difficulty: mountOpts.initialDifficulty };
   }
 
   if (!document.getElementById('sj-icon-sprite')) {
@@ -98,7 +142,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     }
   }
 
-  document.documentElement.dataset['theme'] = settings.theme;
+  document.documentElement.dataset['theme'] = effectiveTheme;
 
   const card = document.createElement('section');
   card.className = 'game-card';
@@ -115,15 +159,15 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
   boardWrap.appendChild(canvas);
 
   const announcer = createLiveAnnouncer(card);
-  const dims = MAP_DIMENSIONS[settings.mapSize];
-  const initialSeed = mountOpts.seed ?? selectGameSeed({ kind: 'normal' });
+  const dims = MAP_DIMENSIONS[effectiveMapSize];
+  const initialSeed = activeRun?.seed ?? mountOpts.seed ?? selectGameSeed({ kind: 'normal' });
   let state = createGameState({
     cols: dims.cols,
     rows: dims.rows,
-    mode: settings.wallMode,
-    gameMode: settings.gameMode,
-    foodCount: settings.foodCount,
-    difficulty: settings.difficulty,
+    mode: effectiveWallMode,
+    gameMode: effectiveModeId,
+    foodCount: effectiveFoodCount,
+    difficulty: effectiveDifficulty,
     seed: initialSeed,
   });
 
@@ -150,15 +194,15 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     return progressPromise;
   }
   let selectedCosmetics: SelectedCosmetics = cosmeticsStore.getSelected();
-  if (mountOpts.initialMode) {
+  if (mountOpts.initialMode || activeRun) {
     selectedCosmetics = {
       ...selectedCosmetics,
-      environment: getModeMeta(mountOpts.initialMode).defaultEnv,
+      environment: effectiveMeta.defaultEnv,
     };
   }
 
   const renderer = createRenderer(canvas, {
-    themeId: settings.theme,
+    themeId: effectiveTheme,
     reducedMotion: settings.reducedMotion,
     cosmetics: selectedCosmetics,
   });
@@ -201,7 +245,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
   const consent = createConsentManager();
   const ads = createAdManager();
   window.setTimeout(() => {
-    initPwa();
+    void import('./platform/pwa').then((m) => m.initPwa());
     ads.load();
     void loadProgress().then(() => {
       if (state.status === 'READY') {
@@ -241,12 +285,15 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
   let activePlayMs = 0;
   let lastActiveFrameMs: number | null = null;
   let gameBonusEaten = 0;
+  let attemptSeq = 0;
   const recordedInputs: Array<{ tick: number; dir: Direction }> = [];
   let bestScore = storage.getBestScore(
     state.mode,
     state.difficulty,
     state.gameMode,
-    settings.mapSize,
+    effectiveMapSize,
+    state.foodCount,
+    activeRun?.kind ?? 'normal',
   );
 
   function buildRetentionSummary() {
@@ -300,16 +347,33 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
   });
 
   hud.setSound(!settings.muted && (settings.sound || settings.musicEnabled), settings.volume);
-  hud.setMode(getModeMeta(settings.gameMode).name);
+  hud.setMode(effectiveMeta.name);
   hud.updateScore(0, bestScore);
   hud.setPaused(false, false);
   renderer.setBestScore(bestScore);
 
-  const dpad = createDpad((dir) => handleDirection(dir));
-  dpad.hidden = !settings.dpad;
+  let dpadEl: HTMLElement | null = null;
+  function syncDpad(): void {
+    if (settings.dpad) {
+      if (!dpadEl) {
+        void import('./ui/dpad').then((m) => {
+          if (!dpadEl) {
+            dpadEl = m.createDpad((dir) => handleDirection(dir));
+            app.appendChild(dpadEl);
+          }
+          dpadEl.hidden = !settings.dpad;
+        });
+      } else {
+        dpadEl.hidden = false;
+      }
+    } else if (dpadEl) {
+      dpadEl.hidden = true;
+    }
+  }
 
   card.append(hud.element, boardWrap);
-  app.replaceChildren(card, dpad);
+  app.replaceChildren(card);
+  syncDpad();
 
   app.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement | null)?.closest('button');
@@ -447,7 +511,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
         const themeChanged = next.theme !== settings.theme;
         applyAudioSettings(next);
         document.documentElement.dataset['theme'] = settings.theme;
-        dpad.hidden = !settings.dpad;
+        syncDpad();
         if (themeChanged) {
           selectedCosmetics = { ...selectedCosmetics, environment: settings.theme };
           cosmeticsStore.setSelected(selectedCosmetics);
@@ -462,6 +526,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
         cards.setTheme(settings.theme, !settings.reducedMotion && !renderer.isLowPower());
 
         if (modeChanged) {
+          activeRun = null;
           state.difficulty = settings.difficulty;
           state.mode = settings.wallMode;
           bestScore = storage.getBestScore(
@@ -469,6 +534,8 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
             state.difficulty,
             state.gameMode,
             settings.mapSize,
+            state.foodCount,
+            'normal',
           );
           hud.updateScore(state.score, bestScore);
         }
@@ -568,6 +635,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     const mod = await import('./ui/modes');
     return mod.createModesPanel(boardWrap, {
       onApply(next): void {
+        activeRun = null;
         const meta = getModeMeta(next.gameMode);
         settings = {
           ...settings,
@@ -586,6 +654,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
           gameMode: settings.gameMode,
           foodCount: settings.foodCount,
           difficulty: settings.difficulty,
+          seed: selectGameSeed({ kind: 'normal' }),
         });
         selectedCosmetics = { ...selectedCosmetics, environment: meta.defaultEnv };
         cosmeticsStore.setSelected(selectedCosmetics);
@@ -601,6 +670,8 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
           state.difficulty,
           state.gameMode,
           settings.mapSize,
+          state.foodCount,
+          'normal',
         );
         renderer.setBestScore(bestScore);
         hud.setMode(meta.name);
@@ -759,6 +830,10 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     }
   }
   const frame = (now: number): void => {
+    if (disposed) {
+      rafId = 0;
+      return;
+    }
     if (state.status === 'PLAYING') {
       if (!document.hidden) {
         if (lastActiveFrameMs !== null) {
@@ -910,17 +985,22 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
         audio.play('poison', { xNorm, nowMs });
         hud.updateScore(ev.score, bestScore);
       } else if (ev.type === 'game_over' || ev.type === 'won') {
+        const currentRunKind = activeRun?.kind ?? 'normal';
+        const currentMapSize = activeRun?.mapSize ?? settings.mapSize;
         if (
           storage.updateBestScore(
             state.mode,
             state.difficulty,
             state.score,
             state.gameMode,
-            settings.mapSize,
+            currentMapSize,
+            state.foodCount,
+            currentRunKind,
           )
         ) {
           isNewRecord = true;
         }
+        attemptSeq += 1;
         lastActiveFrameMs = null;
         const durationSec = Math.round(activePlayMs / 1000);
         const endScore = state.score;
@@ -961,8 +1041,13 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
               gameMode: state.gameMode,
               mode: state.mode,
               difficulty: state.difficulty,
-              mapSize: settings.mapSize,
-              foodCount: settings.foodCount,
+              mapSize: currentMapSize,
+              foodCount: state.foodCount,
+              runKind: currentRunKind,
+              runVersion: activeRun?.version ?? 2,
+              dateKey: activeRun?.dateKey,
+              configSignature: activeRun ? computeConfigSignature(activeRun) : undefined,
+              attemptId: `${state.activeSeed}-${attemptSeq}`,
               inputs: recordedInputs.slice(0, 4000),
             },
           }),
@@ -1124,19 +1209,27 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     audio.unlock();
     isNewRecord = false;
     analytics.track({ name: 'restart' });
+    const runKind = activeRun?.kind ?? 'normal';
+    const restartMode = activeRun?.mode ?? settings.wallMode;
+    const restartGameMode = activeRun?.gameMode ?? settings.gameMode;
+    const restartFood = activeRun?.foodCount ?? settings.foodCount;
+    const restartDiff = activeRun?.difficulty ?? settings.difficulty;
+    const restartSize = activeRun?.mapSize ?? settings.mapSize;
     bestScore = storage.getBestScore(
-      settings.wallMode,
-      settings.difficulty,
-      settings.gameMode,
-      settings.mapSize,
+      restartMode,
+      restartDiff,
+      restartGameMode,
+      restartSize,
+      restartFood,
+      runKind,
     );
     renderer.setBestScore(bestScore);
     const events = restartGame(state, {
-      mode: settings.wallMode,
-      gameMode: settings.gameMode,
-      foodCount: settings.foodCount,
-      difficulty: settings.difficulty,
-      seed: mountOpts.seed ?? selectGameSeed({ kind: 'normal' }),
+      mode: restartMode,
+      gameMode: restartGameMode,
+      foodCount: restartFood,
+      difficulty: restartDiff,
+      seed: activeRun?.seed ?? selectGameSeed({ kind: 'normal' }),
     });
     hud.updateScore(0, bestScore);
     hud.setPaused(false, true);
@@ -1157,7 +1250,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     }
   }
 
-  attachInputListeners(boardWrap, {
+  const detachInput = attachInputListeners(boardWrap, {
     isBlocked: () =>
       (settingsSheet?.isOpen() ?? false) ||
       (audioPanel?.isOpen() ?? false) ||
@@ -1182,40 +1275,73 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     },
   });
 
-  window.addEventListener('resize', () => {
-    fitBoard();
-    renderer.render(state, 0, performance.now());
-  });
+  window.addEventListener(
+    'resize',
+    () => {
+      fitBoard();
+      renderer.render(state, 0, performance.now());
+    },
+    { signal: ac.signal },
+  );
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) {
+        if (state.status === 'PLAYING') {
+          handlePause();
+        } else {
+          musicPlayer?.pause(0.05);
+        }
+      } else if (!document.hidden && state.status !== 'PAUSED') {
+        ensureRaf();
+      }
+    },
+    { signal: ac.signal },
+  );
+
+  window.addEventListener(
+    'blur',
+    () => {
       if (state.status === 'PLAYING') {
         handlePause();
-      } else {
-        musicPlayer?.pause(0.05);
       }
-    } else if (!document.hidden && state.status !== 'PAUSED') {
-      ensureRaf();
-    }
-  });
+    },
+    { signal: ac.signal },
+  );
 
-  window.addEventListener('blur', () => {
-    if (state.status === 'PLAYING') {
-      handlePause();
-    }
-  });
-
-  window.addEventListener('pagehide', () => {
-    musicPlayer?.stopImmediate();
-  });
+  window.addEventListener(
+    'pagehide',
+    () => {
+      musicPlayer?.stopImmediate();
+    },
+    { signal: ac.signal },
+  );
 
   requestAnimationFrame(() => {
+    if (disposed) return;
     fitBoard();
     ensureRaf();
     if (mountOpts.autoStart && state.status === 'READY') {
       handleStart();
     }
   });
+
+  const cleanup = (): void => {
+    if (disposed) return;
+    disposed = true;
+    ac.abort();
+    detachInput();
+    clearEndSequenceTimers();
+    if (rafId !== 0) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    musicPlayer?.stopImmediate();
+    mountedCleanups.delete(app);
+  };
+  mountedCleanups.set(app, cleanup);
+  return cleanup;
 }
 
 if (typeof document !== 'undefined') {

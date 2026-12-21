@@ -90,6 +90,7 @@ export interface StoredProgress {
   dailyScores: Record<string, number>;
   bestByMode: Record<string, number>;
   bestByDifficulty: Record<string, number>;
+  modeCounts: Record<string, number>;
   recentGames: RecentGameEntry[];
 }
 
@@ -154,6 +155,7 @@ export function defaultProgress(todayKey = getLocalDateKey()): StoredProgress {
     dailyScores: {},
     bestByMode: {},
     bestByDifficulty: {},
+    modeCounts: {},
     recentGames: [],
   };
 }
@@ -193,6 +195,12 @@ function sanitizeProgress(raw: Partial<StoredProgress>, todayKey: string): Store
       if (typeof v === 'number' && Number.isFinite(v) && v >= 0) cleanByDiff[k] = Math.floor(v);
     }
   }
+  const cleanModeCounts: Record<string, number> = {};
+  if (raw.modeCounts && typeof raw.modeCounts === 'object') {
+    for (const [k, v] of Object.entries(raw.modeCounts)) {
+      if (typeof v === 'number' && Number.isFinite(v) && v >= 0) cleanModeCounts[k] = Math.floor(v);
+    }
+  }
   const cleanRecent: RecentGameEntry[] = Array.isArray(raw.recentGames)
     ? raw.recentGames
         .filter(
@@ -229,6 +237,7 @@ function sanitizeProgress(raw: Partial<StoredProgress>, todayKey: string): Store
     dailyScores: cleanDaily,
     bestByMode: cleanByMode,
     bestByDifficulty: cleanByDiff,
+    modeCounts: cleanModeCounts,
     recentGames: cleanRecent,
   };
 }
@@ -326,6 +335,7 @@ export function createProgressStore(backend?: StorageLike | null) {
 
       const modeKey = summary.gameMode ?? (summary.mode === 'wrap' ? 'sin_paredes' : 'clasico');
       state.bestByMode[modeKey] = Math.max(state.bestByMode[modeKey] ?? 0, summary.score);
+      state.modeCounts[modeKey] = (state.modeCounts[modeKey] ?? 0) + 1;
       state.bestByDifficulty[summary.difficulty] = Math.max(
         state.bestByDifficulty[summary.difficulty] ?? 0,
         summary.score,
@@ -427,6 +437,7 @@ export function createProgressStore(backend?: StorageLike | null) {
         a: s.totalApples,
         b: s.totalBonus,
         t: s.totalSeconds,
+        ls: s.longestSurvivalSec,
         l: s.longestSnake,
         s: s.bestEverScore,
         r: s.streak,
@@ -434,6 +445,21 @@ export function createProgressStore(backend?: StorageLike | null) {
         f: s.freezes,
         d: s.lastPlayDate,
         u: s.unlockedAchievements,
+        bm: s.bestByMode,
+        bd: s.bestByDifficulty,
+        mc: s.modeCounts,
+        rg: s.recentGames
+          .slice(0, 10)
+          .map((g) => [
+            g.gameMode,
+            g.mode === 'wrap' ? 1 : 0,
+            g.difficulty[0],
+            g.score,
+            g.apples,
+            g.durationSec,
+            g.snakeLength,
+            g.ts,
+          ]),
       };
       return btoa(JSON.stringify(compact));
     },
@@ -444,26 +470,67 @@ export function createProgressStore(backend?: StorageLike | null) {
         if (raw['v'] !== 1) {
           return false;
         }
-        const next = defaultProgress();
-        next.xp = Number(raw['x']) || 0;
-        next.gamesPlayed = Number(raw['g']) || 0;
-        next.totalApples = Number(raw['a']) || 0;
-        next.totalBonus = Number(raw['b']) || 0;
-        next.totalSeconds = Number(raw['t']) || 0;
-        next.longestSnake = Math.max(3, Number(raw['l']) || 3);
-        next.bestEverScore = Number(raw['s']) || 0;
-        next.streak = Number(raw['r']) || 0;
-        next.maxStreak = Number(raw['mr']) || 0;
-        next.freezes = Number(raw['f']) || 0;
-        next.lastPlayDate = typeof raw['d'] === 'string' ? raw['d'] : '';
-        next.unlockedAchievements = Array.isArray(raw['u'])
-          ? raw['u'].filter((i): i is string => typeof i === 'string')
-          : [];
+        const current = load();
+        const diffMap: Record<string, Difficulty> = { c: 'calm', n: 'normal', f: 'fast' };
+        const parsedRecent: RecentGameEntry[] = Array.isArray(raw['rg'])
+          ? raw['rg']
+              .filter((row): row is unknown[] => Array.isArray(row) && row.length >= 7)
+              .map((row) => ({
+                gameMode: typeof row[0] === 'string' ? row[0] : 'clasico',
+                mode: (row[1] === 1 ? 'wrap' : 'walls') as WallMode,
+                difficulty: diffMap[String(row[2] ?? 'n')] ?? 'normal',
+                score: nonNegInt(row[3]),
+                apples: nonNegInt(row[4]),
+                durationSec: nonNegInt(row[5]),
+                snakeLength: Math.max(3, nonNegInt(row[6], 3)),
+                ts: typeof row[7] === 'string' ? row[7] : new Date().toISOString(),
+              }))
+          : current.recentGames;
+
+        const next = sanitizeProgress(
+          {
+            v: 1,
+            xp: nonNegInt(raw['x']),
+            gamesPlayed: nonNegInt(raw['g']),
+            totalApples: nonNegInt(raw['a']),
+            totalBonus: nonNegInt(raw['b']),
+            totalSeconds: nonNegInt(raw['t']),
+            longestSurvivalSec:
+              raw['ls'] !== undefined ? nonNegInt(raw['ls']) : current.longestSurvivalSec,
+            longestSnake: Math.max(3, nonNegInt(raw['l'], 3)),
+            bestEverScore: nonNegInt(raw['s']),
+            streak: nonNegInt(raw['r']),
+            maxStreak: nonNegInt(raw['mr']),
+            freezes: nonNegInt(raw['f']),
+            lastPlayDate: typeof raw['d'] === 'string' ? raw['d'] : '',
+            unlockedAchievements: Array.isArray(raw['u'])
+              ? raw['u'].filter((i): i is string => typeof i === 'string')
+              : [],
+            bestByMode:
+              raw['bm'] && typeof raw['bm'] === 'object'
+                ? (raw['bm'] as Record<string, number>)
+                : current.bestByMode,
+            bestByDifficulty:
+              raw['bd'] && typeof raw['bd'] === 'object'
+                ? (raw['bd'] as Record<string, number>)
+                : current.bestByDifficulty,
+            modeCounts:
+              raw['mc'] && typeof raw['mc'] === 'object'
+                ? (raw['mc'] as Record<string, number>)
+                : current.modeCounts,
+            recentGames: parsedRecent,
+          },
+          getLocalDateKey(),
+        );
         save(next);
         return true;
       } catch {
         return false;
       }
+    },
+
+    restoreState(state: StoredProgress): void {
+      save(sanitizeProgress(state, getLocalDateKey()));
     },
 
     resetProgress(todayKey = getLocalDateKey()): StoredProgress {

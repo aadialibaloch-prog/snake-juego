@@ -72,6 +72,8 @@ export const FOOTER_NAV_ITEMS: readonly NavItem[] = [
 ];
 
 const adsenseClient = readRuntimeEnv('PUBLIC_ADSENSE_CLIENT') ?? '';
+const cmpId = readRuntimeEnv('PUBLIC_CMP_ID') ?? '';
+const enableAdsFlag = readRuntimeEnv('PUBLIC_ENABLE_ADS') === 'true';
 
 export const SITE_CONFIG: SiteConfig = {
   brandName:
@@ -86,12 +88,12 @@ export const SITE_CONFIG: SiteConfig = {
   themeColor: '#0E5F57',
   adsenseClient,
   gaMeasurementId: readRuntimeEnv('PUBLIC_GA_MEASUREMENT_ID') ?? '',
-  cmpId: readRuntimeEnv('PUBLIC_CMP_ID') ?? '',
-  adsEnabled: Boolean(adsenseClient),
+  cmpId,
+  adsEnabled: Boolean(adsenseClient && enableAdsFlag && cmpId),
   operator: {
     legalName: '[PENDIENTE: TITULAR LEGAL]',
-    taxId: '[PENDIENTE: NIF / CIF]',
-    address: '[PENDIENTE: DIRECCIÓN POSTAL EN ESPAÑA]',
+    taxId: '[PENDIENTE: NIF / IDENTIFICADOR FISCAL]',
+    address: '[PENDIENTE: DOMICILIO DEL TITULAR]',
     contactEmail: readRuntimeEnv('PUBLIC_CONTACT_EMAIL') ?? '',
     registry: '[PENDIENTE: DATOS REGISTRALES SI APLICA]',
   },

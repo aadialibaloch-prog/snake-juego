@@ -75,17 +75,19 @@
     window.setTimeout(showBanner, 80);
   };
 
+  const shouldPrompt = () => document.body?.dataset?.cmpEnabled === 'true';
+
   if (document.readyState === 'loading') {
     document.addEventListener(
       'DOMContentLoaded',
       () => {
         bindFooterTrigger();
-        if (readState() === 'unknown') scheduleBanner();
+        if (shouldPrompt() && readState() === 'unknown') scheduleBanner();
       },
       { once: true },
     );
   } else {
     bindFooterTrigger();
-    if (readState() === 'unknown') scheduleBanner();
+    if (shouldPrompt() && readState() === 'unknown') scheduleBanner();
   }
 })();

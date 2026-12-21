@@ -1,5 +1,6 @@
 import { type StorageLike } from '../platform/storage';
 import { getModeMeta } from './modes';
+import { type GameRunConfig } from './run-config';
 import { selectGameSeed } from './seed';
 import {
   type Difficulty,
@@ -65,28 +66,75 @@ export function getMadridDateKey(date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+function addCalendarDays(dateKey: string, deltaDays: number): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(Date.UTC(y!, m! - 1, d! + deltaDays));
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
+function getMadridParts(date: Date): {
+  dateKey: string;
+  hour: number;
+  minute: number;
+  second: number;
+} {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Madrid',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '0';
+  const dateKey = `${get('year')}-${get('month')}-${get('day')}`;
+  return {
+    dateKey,
+    hour: Number(get('hour')) % 24,
+    minute: Number(get('minute')),
+    second: Number(get('second')),
+  };
+}
+
+/**
+ * Computes exact remaining time until the next 00:00:00 in Europe/Madrid,
+ * accurately handling 23-hour spring-forward and 25-hour fall-back DST transitions.
+ */
 export function getTimeUntilNextMadridMidnight(date = new Date()): {
   hours: number;
   minutes: number;
   seconds: number;
   ms: number;
 } {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Madrid',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  }).formatToParts(date);
-  const hh = Number(parts.find((p) => p.type === 'hour')?.value ?? '0') % 24;
-  const mm = Number(parts.find((p) => p.type === 'minute')?.value ?? '0');
-  const ss = Number(parts.find((p) => p.type === 'second')?.value ?? '0');
-  const elapsedSec = hh * 3600 + mm * 60 + ss;
-  const remainingSec = Math.max(1, 86_400 - elapsedSec);
-  const hours = Math.floor(remainingSec / 3600);
-  const minutes = Math.floor((remainingSec % 3600) / 60);
-  const seconds = remainingSec % 60;
-  return { hours, minutes, seconds, ms: remainingSec * 1000 };
+  const cur = getMadridParts(date);
+  const targetDateKey = addCalendarDays(cur.dateKey, 1);
+  const [ty, tm, td] = targetDateKey.split('-').map(Number);
+  // Start with UTC midnight of next calendar date, then refine by checking Madrid local time
+  let candidateMs = Date.UTC(ty!, tm! - 1, td!, 0, 0, 0);
+  for (let i = 0; i < 3; i++) {
+    const p = getMadridParts(new Date(candidateMs));
+    const dayDiff =
+      (Date.UTC(
+        Number(p.dateKey.slice(0, 4)),
+        Number(p.dateKey.slice(5, 7)) - 1,
+        Number(p.dateKey.slice(8, 10)),
+      ) -
+        Date.UTC(ty!, tm! - 1, td!)) /
+      86_400_000;
+    const offsetSec = dayDiff * 86_400 + p.hour * 3600 + p.minute * 60 + p.second;
+    candidateMs -= offsetSec * 1000;
+  }
+  const remainingMs = Math.max(1000, candidateMs - date.getTime());
+  const totalSec = Math.ceil(remainingMs / 1000);
+  const hours = Math.floor(totalSec / 3600);
+  const minutes = Math.floor((totalSec % 3600) / 60);
+  const seconds = totalSec % 60;
+  return { hours, minutes, seconds, ms: totalSec * 1000 };
 }
 
 export function getDailyChallengeConfig(madridDateKey = getMadridDateKey()): DailyChallengeConfig {
@@ -114,13 +162,31 @@ export function getDailyChallengeConfig(madridDateKey = getMadridDateKey()): Dai
   };
 }
 
+export function toDailyRunConfig(daily: DailyChallengeConfig): GameRunConfig {
+  return {
+    kind: 'daily',
+    version: daily.version,
+    seed: daily.seed,
+    gameMode: daily.gameMode,
+    difficulty: daily.difficulty,
+    mapSize: daily.mapSize,
+    foodCount: daily.foodCount,
+    mode: daily.mode,
+    targetScore: daily.targetScore,
+    dateKey: daily.dateKey,
+    challengeSource: `daily:${daily.dateKey}:v${daily.version}`,
+  };
+}
+
 export interface DailyChallengeRecord {
   dateKey: string;
+  version?: number;
   bestScore: number;
   attempts: number;
   completed: boolean;
   targetScore: number;
   gameMode: GameModeId;
+  configIdentity?: string;
 }
 
 export interface StoredDailyState {
@@ -141,6 +207,7 @@ export function createDailyChallengeStore(backend?: StorageLike | null) {
   }
 
   let mem: StoredDailyState = { v: 1, history: {} };
+  const recordedAttemptTokens = new Set<string>();
 
   function load(): StoredDailyState {
     if (!resolved) return mem;
@@ -162,11 +229,15 @@ export function createDailyChallengeStore(backend?: StorageLike | null) {
         ) {
           clean[k] = {
             dateKey: k,
+            version: typeof rec.version === 'number' ? rec.version : DAILY_CHALLENGE_VERSION,
             bestScore: Math.max(0, Math.floor(rec.bestScore)),
             attempts: Math.max(0, Math.floor(Number(rec.attempts) || 0)),
             completed: Boolean(rec.completed),
             targetScore: Math.max(1, Math.floor(Number(rec.targetScore) || 10)),
             gameMode: typeof rec.gameMode === 'string' ? rec.gameMode : 'clasico',
+            ...(typeof rec.configIdentity === 'string'
+              ? { configIdentity: rec.configIdentity }
+              : {}),
           };
         }
       }
@@ -204,19 +275,39 @@ export function createDailyChallengeStore(backend?: StorageLike | null) {
       return Object.values(st.history).sort((a, b) => b.dateKey.localeCompare(a.dateKey));
     },
 
-    recordAttempt(config: DailyChallengeConfig, score: number): DailyChallengeRecord {
+    exportState(): StoredDailyState {
+      return load();
+    },
+
+    importState(raw: StoredDailyState): void {
+      save(raw);
+    },
+
+    recordAttempt(
+      config: DailyChallengeConfig,
+      score: number,
+      attemptToken?: string,
+    ): DailyChallengeRecord {
       const st = load();
       const prev = st.history[config.dateKey];
+      if (attemptToken) {
+        if (recordedAttemptTokens.has(attemptToken) && prev) {
+          return prev;
+        }
+        recordedAttemptTokens.add(attemptToken);
+      }
       const cleanScore = Math.max(0, Math.floor(score));
       const bestScore = Math.max(prev?.bestScore ?? 0, cleanScore);
       const completed = Boolean(prev?.completed) || bestScore >= config.targetScore;
       const next: DailyChallengeRecord = {
         dateKey: config.dateKey,
+        version: config.version,
         bestScore,
         attempts: (prev?.attempts ?? 0) + 1,
         completed,
         targetScore: config.targetScore,
         gameMode: config.gameMode,
+        configIdentity: `${config.gameMode}:${config.difficulty}:${config.mapSize}:f${config.foodCount}:${config.mode}`,
       };
       st.history[config.dateKey] = next;
       save(st);

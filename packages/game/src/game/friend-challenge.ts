@@ -1,4 +1,4 @@
-import { GAME_MODES } from './modes';
+import { GAME_MODES, getModeMeta } from './modes';
 import {
   type Difficulty,
   type FoodCount,
@@ -9,6 +9,8 @@ import {
 
 export const FRIEND_CHALLENGE_VERSION = 1;
 const MAX_FRAGMENT_LENGTH = 256;
+const STRICT_BASE36 = /^[0-9a-z]+$/i;
+const STRICT_DIGIT = /^[1-9]\d*$/;
 
 const VALID_MODES = new Set<string>(GAME_MODES.map((m) => m.id));
 const VALID_DIFFICULTIES = new Set<Difficulty>(['calm', 'normal', 'fast']);
@@ -71,7 +73,14 @@ export function decodeFriendChallenge(hashOrFragment: string): FriendChallengePa
     return null;
   }
   const [vStr, seedStr, gameMode, difficulty, mapSize, foodStr, wallMode, scoreStr] = parts;
-  if (Number(vStr) !== FRIEND_CHALLENGE_VERSION) {
+  if (!STRICT_DIGIT.test(vStr!) || Number(vStr) !== FRIEND_CHALLENGE_VERSION) {
+    return null;
+  }
+  if (
+    !STRICT_BASE36.test(seedStr!) ||
+    !STRICT_BASE36.test(scoreStr!) ||
+    !STRICT_DIGIT.test(foodStr!)
+  ) {
     return null;
   }
   const seed = Number.parseInt(seedStr!, 36);
@@ -104,6 +113,25 @@ export function decodeFriendChallenge(hashOrFragment: string): FriendChallengePa
     mode: wallMode as WallMode,
     targetScore,
   };
+}
+
+export function describeFriendChallenge(payload: FriendChallengePayload): string {
+  const modeMeta = getModeMeta(payload.gameMode);
+  const diffLabel =
+    payload.difficulty === 'calm'
+      ? 'Tranquilo'
+      : payload.difficulty === 'fast'
+        ? 'Rápido'
+        : 'Normal';
+  const sizeLabel =
+    payload.mapSize === 'small'
+      ? 'Pequeño (10×9)'
+      : payload.mapSize === 'large'
+        ? 'Grande (21×19)'
+        : 'Normal (15×15)';
+  const foodLabel = payload.foodCount === 1 ? '1 manzana' : `${payload.foodCount} manzanas`;
+  const wallLabel = payload.mode === 'wrap' ? 'Sin paredes' : 'Con paredes';
+  return `${modeMeta.name} · ${diffLabel} · ${sizeLabel} · ${foodLabel} · ${wallLabel} · Objetivo: ${payload.targetScore} puntos`;
 }
 
 export function buildWhatsAppShareUrl(

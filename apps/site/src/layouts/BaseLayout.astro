@@ -82,7 +82,7 @@ const baseGraph: readonly Record<string, unknown>[] = [
       set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': baseGraph })}
     />
   </head>
-  <body>
+  <body data-cmp-enabled={SITE_CONFIG.adsEnabled || Boolean(SITE_CONFIG.gaMeasurementId) ? 'true' : 'false'}>
     <a href="#contenido" class="sr-only skip-link">Saltar al contenido</a>
     <Header currentPath={canonicalPath} />
     <main id="contenido" class:list={['site-main', { 'site-main--wide': wideMain }]} tabindex="-1">

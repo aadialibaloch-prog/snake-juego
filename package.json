@@ -24,7 +24,8 @@
     "check:accuracy": "node scripts/check-mode-accuracy.mjs",
     "check:budget": "node scripts/check-budget.mjs",
     "check:site": "node scripts/check-html-links.mjs",
-    "check:lighthouse": "node scripts/run-lighthouse.mjs"
+    "check:lighthouse": "node scripts/run-lighthouse.mjs",
+    "check:launch-readiness": "node scripts/check-launch-readiness.mjs"
   },
   "devDependencies": {
     "@astrojs/mdx": "^4.3.0",

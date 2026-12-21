@@ -30,34 +30,24 @@
     });
   }
 
-  // Friend challenge fragment (#reto=...) & post-game replay/share bar
-  const VALID_MODES = new Set([
-    'clasico',
-    'sin_paredes',
-    'ladrillos',
-    'portales',
-    'dos_bocas',
-    'banquete',
-    'fruta_maldita',
-    'cueva',
-    'almacen',
-    'mariposas',
-    'fantasma',
-    'llaves',
-    'estatuas',
-    'contrarreloj',
-    'zen',
-    'caos',
-    'bombas',
-    'imanes',
-    'magica',
-    'hielo',
-    'dos_mundos',
-    'sol_y_luna',
-  ]);
-  const VALID_DIFF = new Set(['calm', 'normal', 'fast']);
-  const VALID_SIZE = new Set(['small', 'normal', 'large']);
+  // Authoritative mode names injected from shared/modes.json at build time
+  let MODE_NAMES = {};
+  try {
+    const rawNames = stage?.getAttribute('data-mode-names');
+    if (rawNames) MODE_NAMES = JSON.parse(rawNames);
+  } catch {
+    MODE_NAMES = { clasico: 'Clásico', sin_paredes: 'Sin paredes' };
+  }
+
+  const DIFF_LABELS = { calm: 'Tranquilo', normal: 'Normal', fast: 'Rápido' };
+  const SIZE_LABELS = {
+    small: 'Pequeño (10×9)',
+    normal: 'Normal (15×15)',
+    large: 'Grande (21×19)',
+  };
   const VALID_WALL = new Set(['walls', 'wrap']);
+  const STRICT_BASE36 = /^[0-9a-z]+$/i;
+  const STRICT_DIGIT = /^[1-9]\d*$/;
 
   function parseFriendFragment(hash) {
     if (!hash || hash.length > 256) return null;
@@ -72,7 +62,14 @@
       return null;
     }
     const parts = decoded.split('.');
-    if (parts.length !== 8 || Number(parts[0]) !== 1) return null;
+    if (parts.length !== 8 || !STRICT_DIGIT.test(parts[0]) || Number(parts[0]) !== 1) return null;
+    if (
+      !STRICT_BASE36.test(parts[1]) ||
+      !STRICT_BASE36.test(parts[7]) ||
+      !STRICT_DIGIT.test(parts[5])
+    ) {
+      return null;
+    }
     const seed = Number.parseInt(parts[1], 36);
     const targetScore = Number.parseInt(parts[7], 36);
     const foodCount = Number(parts[5]);
@@ -83,9 +80,9 @@
       !Number.isInteger(targetScore) ||
       targetScore < 0 ||
       targetScore > 9999 ||
-      !VALID_MODES.has(parts[2]) ||
-      !VALID_DIFF.has(parts[3]) ||
-      !VALID_SIZE.has(parts[4]) ||
+      !Object.hasOwn(MODE_NAMES, parts[2]) ||
+      !Object.hasOwn(DIFF_LABELS, parts[3]) ||
+      !Object.hasOwn(SIZE_LABELS, parts[4]) ||
       ![1, 3, 5].includes(foodCount) ||
       !VALID_WALL.has(parts[6])
     ) {
@@ -119,15 +116,39 @@
     return encodeURIComponent(compact);
   }
 
-  const incoming = parseFriendFragment(window.location.hash);
-  if (incoming && stage) {
+  async function resolveMountFn() {
+    if (typeof window.__snakeJuegoMount === 'function') return window.__snakeJuegoMount;
+    const jsUrl = stage?.getAttribute('data-game-js');
+    if (jsUrl) {
+      await import(jsUrl);
+    }
+    return typeof window.__snakeJuegoMount === 'function' ? window.__snakeJuegoMount : null;
+  }
+
+  let activeBanner = null;
+  function renderIncomingChallenge() {
+    if (!stage) return;
+    if (activeBanner) {
+      activeBanner.remove();
+      activeBanner = null;
+    }
+    const incoming = parseFriendFragment(window.location.hash);
+    if (!incoming) return;
+
     const banner = document.createElement('div');
     banner.className = 'challenge-banner';
     banner.setAttribute('role', 'region');
     banner.setAttribute('aria-label', 'Reto de un amigo recibido');
 
+    const modeName = MODE_NAMES[incoming.gameMode] || incoming.gameMode;
+    const diffLabel = DIFF_LABELS[incoming.difficulty] || incoming.difficulty;
+    const sizeLabel = SIZE_LABELS[incoming.mapSize] || incoming.mapSize;
+    const foodLabel = incoming.foodCount === 1 ? '1 manzana' : `${incoming.foodCount} manzanas`;
+    const wallLabel = incoming.mode === 'wrap' ? 'Sin paredes' : 'Con paredes';
+
     const info = document.createElement('p');
-    info.textContent = `Reto recibido (marca local compartida: ${incoming.targetScore} puntos · modo ${incoming.gameMode} · semilla #${incoming.seed}).`;
+    info.textContent = `Reto recibido (marca local compartida: ${incoming.targetScore} puntos) — ${modeName} · ${diffLabel} · ${sizeLabel} · ${foodLabel} · ${wallLabel}.`;
+
     const actions = document.createElement('div');
     actions.className = 'challenge-banner-actions';
 
@@ -135,16 +156,26 @@
     playBtn.type = 'button';
     playBtn.className = 'primary-cta';
     playBtn.textContent = 'Jugar este reto';
-    playBtn.addEventListener('click', () => {
+    playBtn.addEventListener('click', async () => {
+      const mountFn = await resolveMountFn();
       const app = document.getElementById('app');
-      if (app && typeof window.__snakeJuegoMount === 'function') {
+      if (app && typeof mountFn === 'function') {
         app.innerHTML = '';
-        window.__snakeJuegoMount(app, {
-          initialMode: incoming.gameMode,
-          initialDifficulty: incoming.difficulty,
-          seed: incoming.seed,
+        mountFn(app, {
           autoStart: true,
           manageConsent: false,
+          runConfig: {
+            kind: 'friend',
+            version: 1,
+            seed: incoming.seed,
+            gameMode: incoming.gameMode,
+            difficulty: incoming.difficulty,
+            mapSize: incoming.mapSize,
+            foodCount: incoming.foodCount,
+            mode: incoming.mode,
+            targetScore: incoming.targetScore,
+            challengeSource: 'friend',
+          },
         });
       }
     });
@@ -159,33 +190,59 @@
     banner.appendChild(info);
     banner.appendChild(actions);
     stage.prepend(banner);
+    activeBanner = banner;
   }
+
+  renderIncomingChallenge();
+  window.addEventListener('hashchange', renderIncomingChallenge);
+
+  // Sync Replay button visibility if a valid replay exists
+  const replayBtn = document.getElementById('btn-watch-replay');
+  function syncReplayBtn() {
+    if (!replayBtn) return;
+    try {
+      const raw = localStorage.getItem('sj.last_replay');
+      if (!raw) {
+        replayBtn.hidden = true;
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      replayBtn.hidden = !(parsed && parsed.v === 1 && typeof parsed.seed === 'number');
+    } catch {
+      replayBtn.hidden = true;
+    }
+  }
+  syncReplayBtn();
 
   let shareBar = null;
   window.addEventListener('snake:game-over', (ev) => {
     const d = ev.detail;
     if (!d || !stage) return;
 
-    // Save bounded last game replay
-    try {
-      const replay = {
-        v: 1,
-        seed: d.seed,
-        gameMode: d.gameMode,
-        mode: d.mode,
-        difficulty: d.difficulty,
-        mapSize: d.mapSize,
-        foodCount: d.foodCount,
-        score: d.score,
-        inputs: Array.isArray(d.inputs) ? d.inputs.slice(0, 4000) : [],
-        recordedAt: new Date().toISOString(),
-      };
-      localStorage.setItem('sj.last_replay', JSON.stringify(replay));
-    } catch {
-      // Ignore storage errors
+    // Only save normal/daily/friend runs as replay (never overwrite with a replay of itself or tutorial)
+    if (d.runKind !== 'replay' && d.runKind !== 'tutorial') {
+      try {
+        const replay = {
+          v: 1,
+          seed: d.seed,
+          gameMode: d.gameMode,
+          mode: d.mode,
+          difficulty: d.difficulty,
+          mapSize: d.mapSize,
+          foodCount: d.foodCount,
+          score: d.score,
+          inputs: Array.isArray(d.inputs) ? d.inputs.slice(0, 4000) : [],
+          recordedAt: new Date().toISOString(),
+        };
+        localStorage.setItem('sj.last_replay', JSON.stringify(replay));
+        syncReplayBtn();
+      } catch {
+        // Ignore storage errors
+      }
     }
 
     if (shareBar) shareBar.remove();
+    const modeLabel = MODE_NAMES[d.gameMode] || d.gameMode;
     const challengeUrl = `${window.location.origin}/#reto=${encodeFriendToken(d)}`;
     shareBar = document.createElement('div');
     shareBar.className = 'post-game-share-bar';
@@ -193,7 +250,7 @@
     shareBar.setAttribute('aria-label', 'Compartir reto con un amigo');
 
     const label = document.createElement('span');
-    label.textContent = `Reta a un amigo a superar tus ${d.score} puntos (marca local compartida):`;
+    label.textContent = `Reta a un amigo (${modeLabel}, ${d.score} pts, marca local compartida):`;
 
     const copyBtn = document.createElement('button');
     copyBtn.type = 'button';
@@ -212,7 +269,7 @@
     waLink.className = 'secondary-cta';
     waLink.target = '_blank';
     waLink.rel = 'noopener noreferrer';
-    waLink.href = `https://wa.me/?text=${encodeURIComponent(`He conseguido ${d.score} puntos en Jugar Snake. ¿Puedes superar mi reto con la misma semilla? ${challengeUrl}`)}`;
+    waLink.href = `https://wa.me/?text=${encodeURIComponent(`He conseguido ${d.score} puntos en modo ${modeLabel} en Jugar Snake. ¿Puedes superar mi reto con la misma semilla? ${challengeUrl}`)}`;
     waLink.textContent = 'Enviar por WhatsApp';
 
     shareBar.appendChild(label);
@@ -228,7 +285,7 @@
         void navigator
           .share({
             title: 'Reto de Jugar Snake',
-            text: `He conseguido ${d.score} puntos en Jugar Snake. ¿Superas mi semilla?`,
+            text: `He conseguido ${d.score} puntos en modo ${modeLabel} en Jugar Snake.`,
             url: challengeUrl,
           })
           .catch(() => undefined);

@@ -19,7 +19,8 @@ npm run check:site -- --strict
 Antes de subir archivos, comprueba que `apps/site/dist/` contiene:
 - `.htaccess` (copiado desde `apps/site/public/.htaccess`)
 - `index.html`, `404.html`, `robots.txt`, `sitemap.xml`, `image-sitemap.xml`
-- `sw.js` (generado automáticamente con el listado real de archivos con hash)
+- `sitemap.xml`, `image-sitemap.xml` (generación única y autoritativa)
+- `sw.js` (generado automáticamente con hash por contenido real de archivos)
 - `manifest.webmanifest`, `icons/` (`favicon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`)
 - Carpeta `game/assets/` y carpeta `_astro/`
 - Carpetas de rutas: `jugar/`, `modos-de-juego/`, `modos/`, `reto-diario/`, `snake-2-jugadores/`, `mis-estadisticas/`, `como-jugar/`, `trucos/`, `sobre-nosotros/`, `contacto/`, `aviso-legal/`, `privacidad/`, `cookies/`, `offline/`

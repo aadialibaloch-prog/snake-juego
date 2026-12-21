@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const siteDist = resolve(process.cwd(), 'apps/site/dist');
@@ -23,57 +23,84 @@ function walkFiles(dir, prefix = '', out = []) {
   return out;
 }
 
+function resolveDiskPath(urlPath) {
+  if (urlPath === '/' || urlPath === '/?source=pwa') return join(siteDist, 'index.html');
+  const clean = urlPath.split('?')[0];
+  return clean.endsWith('/')
+    ? join(siteDist, clean.slice(1), 'index.html')
+    : join(siteDist, clean.slice(1));
+}
+
 const gameAssets = walkFiles(join(siteDist, 'game', 'assets'), '/game/assets').map((f) => f.rel);
 const astroAssets = walkFiles(join(siteDist, '_astro'), '/_astro').map((f) => f.rel);
 
-const coreRoutes = [
+const essentialRoutes = [
   '/',
   '/?source=pwa',
   '/jugar/',
-  '/reto-diario/',
-  '/snake-2-jugadores/',
-  '/modos-de-juego/',
-  '/como-jugar/',
-  '/trucos/',
-  '/mis-estadisticas/',
   '/offline/',
   '/manifest.webmanifest',
   '/icons/favicon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
-  '/icons/icon-192.svg',
-  '/icons/icon-512.svg',
   '/nav.js',
   '/consent.js',
   '/island.js',
   '/stage-tools.js',
 ];
 
-const precacheSet = new Set([...coreRoutes, ...gameAssets, ...astroAssets]);
-const precacheUrls = Array.from(precacheSet).filter((u) => {
-  if (u === '/' || u === '/?source=pwa') return true;
-  const clean = u.split('?')[0];
-  const disk = clean.endsWith('/')
-    ? join(siteDist, clean.slice(1), 'index.html')
-    : join(siteDist, clean.slice(1));
-  return existsSync(disk);
-});
+const optionalRoutes = [
+  '/reto-diario/',
+  '/snake-2-jugadores/',
+  '/modos-de-juego/',
+  '/modos/clasico/',
+  '/modos/sin-paredes/',
+  '/modos/fantasma/',
+  '/como-jugar/',
+  '/trucos/',
+  '/mis-estadisticas/',
+  '/icons/icon-192.svg',
+  '/icons/icon-512.svg',
+];
 
-const hash = createHash('sha256').update(JSON.stringify(precacheUrls)).digest('hex').slice(0, 10);
+const filterExisting = (list) =>
+  Array.from(new Set(list)).filter((u) => existsSync(resolveDiskPath(u)));
+
+const essentialUrls = filterExisting([...essentialRoutes, ...gameAssets, ...astroAssets]);
+const optionalUrls = filterExisting(optionalRoutes);
+
+// Hash actual file contents (not just filenames) so unhashed shell/script edits bump CACHE_VERSION
+const contentHasher = createHash('sha256');
+for (const url of [...essentialUrls, ...optionalUrls]) {
+  contentHasher.update(url);
+  contentHasher.update(readFileSync(resolveDiskPath(url)));
+}
+const hash = contentHasher.digest('hex').slice(0, 12);
 
 const swSource = `const CACHE_PREFIX = 'jugarsnake-v';
 const CACHE_VERSION = CACHE_PREFIX + '${hash}';
-const PRECACHE_URLS = ${JSON.stringify(precacheUrls, null, 2)};
+const ESSENTIAL_URLS = ${JSON.stringify(essentialUrls, null, 2)};
+const OPTIONAL_URLS = ${JSON.stringify(optionalUrls, null, 2)};
+const GAME_SHELL_ROUTES = new Set(['/', '/jugar/']);
+const ALLOWED_GAME_PARAMS = new Set(['modo', 'mode', 'dificultad', 'jugar', 'auto', 'source']);
+
+function isSupportedGameShellNavigation(url) {
+  if (!GAME_SHELL_ROUTES.has(url.pathname)) return false;
+  for (const key of url.searchParams.keys()) {
+    if (!ALLOWED_GAME_PARAMS.has(key)) return false;
+  }
+  return true;
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) =>
-      Promise.allSettled(
-        PRECACHE_URLS.map((url) =>
-          cache.add(new Request(url, { cache: 'reload' })).catch(() => undefined),
-        ),
-      ),
-    ),
+    caches.open(CACHE_VERSION).then(async (cache) => {
+      // Fail installation cleanly if essential gameplay or shell assets fail to cache
+      await cache.addAll(ESSENTIAL_URLS.map((u) => new Request(u, { cache: 'reload' })));
+      await Promise.allSettled(
+        OPTIONAL_URLS.map((u) => cache.add(new Request(u, { cache: 'reload' })).catch(() => undefined)),
+      );
+    }),
   );
 });
 
@@ -105,8 +132,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Exclude analytics/ads/third-party paths & non-cacheable sw.js
-  if (url.pathname === '/sw.js' || url.pathname === '/sitemap.xml') return;
+  // Exclude non-cacheable sw.js and sitemaps
+  if (url.pathname === '/sw.js' || url.pathname === '/sitemap.xml' || url.pathname === '/sitemap-index.xml') {
+    return;
+  }
 
   // Hashed Vite/Astro static assets: cache-first
   if (url.pathname.startsWith('/_astro/') || url.pathname.startsWith('/game/assets/')) {
@@ -125,7 +154,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML navigations & app shell: network-first with cache + /offline/ fallback
+  // HTML navigations & app shell: network-first with safe deep-link cache + /offline/ fallback
   event.respondWith(
     fetch(request)
       .then((response) => {
@@ -136,8 +165,12 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(async () => {
-        const cached = await caches.match(request, { ignoreSearch: url.search === '?source=pwa' });
-        if (cached) return cached;
+        const directCached = await caches.match(request);
+        if (directCached) return directCached;
+        if (request.mode === 'navigate' && isSupportedGameShellNavigation(url)) {
+          const shellCached = await caches.match(url.pathname);
+          if (shellCached) return shellCached;
+        }
         if (request.mode === 'navigate') {
           const offlinePage = await caches.match('/offline/');
           if (offlinePage) return offlinePage;
@@ -149,4 +182,6 @@ self.addEventListener('fetch', (event) => {
 `;
 
 writeFileSync(swOutPath, swSource, 'utf8');
-console.log(`Generated ${swOutPath} (jugarsnake-v${hash}, ${precacheUrls.length} precached URLs).`);
+console.log(
+  `Generated ${swOutPath} (jugarsnake-v${hash}, ${essentialUrls.length} essential + ${optionalUrls.length} optional URLs).`,
+);

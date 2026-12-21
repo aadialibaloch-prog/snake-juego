@@ -197,6 +197,22 @@ for (const imgLoc of imageSitemap.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)) 
   }
 }
 
+const sitemapPath = join(siteDist, 'sitemap.xml');
+if (!existsSync(sitemapPath)) {
+  throw new Error('Missing apps/site/dist/sitemap.xml.');
+}
+const sitemapXml = readFileSync(sitemapPath, 'utf8');
+const EXCLUDED_FROM_SITEMAP = new Set(['/jugar/', '/mis-estadisticas/', '/offline/', '/404.html']);
+for (const locMatch of sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+  const urlPath = new URL(locMatch[1]).pathname;
+  if (EXCLUDED_FROM_SITEMAP.has(urlPath)) {
+    throw new Error(`sitemap.xml must not include utility/noindex route "${urlPath}".`);
+  }
+  if (!resolveRouteFile(urlPath)) {
+    throw new Error(`sitemap.xml references missing route "${urlPath}".`);
+  }
+}
+
 console.log(
   `PASS: HTML validation, metadata, JSON-LD, assets & links checked on ${htmlFiles.length} built page(s) (${plannedCount} roadmap links reserved).`,
 );

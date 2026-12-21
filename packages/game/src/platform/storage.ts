@@ -1,3 +1,5 @@
+import { getModeMeta } from '../game/modes';
+import { effectiveFoodCount, type GameRunCategory } from '../game/run-config';
 import {
   type Difficulty,
   type FoodCount,
@@ -71,11 +73,24 @@ export function bestScoreKey(
   difficulty: Difficulty,
   gameMode: GameModeId = 'clasico',
   mapSize: MapSize = 'normal',
+  foodCount: FoodCount = 1,
+  challengeCategory: GameRunCategory = 'normal',
 ): string {
-  if (gameMode === 'clasico' || gameMode === 'sin_paredes') {
+  const effFood = effectiveFoodCount(gameMode, foodCount);
+  const defaultWall = getModeMeta(gameMode).wallMode;
+  if (
+    challengeCategory === 'normal' &&
+    foodCount === 1 &&
+    mode === defaultWall &&
+    (gameMode === 'clasico' || gameMode === 'sin_paredes')
+  ) {
     return mapSize === 'normal' ? `${mode}:${difficulty}` : `${mode}:${difficulty}:${mapSize}`;
   }
-  return `${gameMode}:${difficulty}:${mapSize}`;
+  if (challengeCategory === 'normal' && foodCount === 1 && mode === defaultWall) {
+    return `${gameMode}:${difficulty}:${mapSize}`;
+  }
+  const catSuffix = challengeCategory === 'normal' ? '' : `:${challengeCategory}`;
+  return `${gameMode}:${difficulty}:${mapSize}:f${effFood}:${mode}${catSuffix}`;
 }
 
 export function createStorageManager(backend?: StorageLike | null) {
@@ -231,25 +246,24 @@ export function createStorageManager(backend?: StorageLike | null) {
       difficulty: Difficulty,
       gameMode: GameModeId = 'clasico',
       mapSize: MapSize = 'normal',
+      foodCount: FoodCount = 1,
+      challengeCategory: GameRunCategory = 'normal',
     ): number {
       const best = this.loadBestScores();
-      const primary = best.scores[bestScoreKey(mode, difficulty, gameMode, mapSize)];
-      if (typeof primary === 'number') {
-        return primary;
-      }
-      // Backward-compatible fallback for legacy keys stored before full mode/mapSize key normalization
-      if (gameMode === 'clasico' || gameMode === 'sin_paredes') {
-        const legacyFull = best.scores[`${gameMode}:${difficulty}:${mapSize}`];
-        if (typeof legacyFull === 'number') return legacyFull;
-        if (mapSize === 'normal') {
-          const legacyShort = best.scores[`${mode}:${difficulty}`];
-          if (typeof legacyShort === 'number') return legacyShort;
+      const key = bestScoreKey(mode, difficulty, gameMode, mapSize, foodCount, challengeCategory);
+      const exact = best.scores[key];
+      return typeof exact === 'number' ? exact : 0;
+    },
+
+    getLegacyBestScores(): Record<string, number> {
+      const best = this.loadBestScores();
+      const legacy: Record<string, number> = {};
+      for (const [k, v] of Object.entries(best.scores)) {
+        if (!k.includes(':f')) {
+          legacy[k] = v;
         }
-      } else {
-        const legacyNoSize = best.scores[`${gameMode}:${difficulty}`];
-        if (typeof legacyNoSize === 'number') return legacyNoSize;
       }
-      return 0;
+      return legacy;
     },
 
     updateBestScore(
@@ -258,9 +272,11 @@ export function createStorageManager(backend?: StorageLike | null) {
       score: number,
       gameMode: GameModeId = 'clasico',
       mapSize: MapSize = 'normal',
+      foodCount: FoodCount = 1,
+      challengeCategory: GameRunCategory = 'normal',
     ): boolean {
       const best = this.loadBestScores();
-      const key = bestScoreKey(mode, difficulty, gameMode, mapSize);
+      const key = bestScoreKey(mode, difficulty, gameMode, mapSize, foodCount, challengeCategory);
       const prev = best.scores[key] ?? 0;
       if (score <= prev) {
         return false;
@@ -269,6 +285,17 @@ export function createStorageManager(backend?: StorageLike | null) {
       memBest = { v: 1, scores: { ...best.scores } };
       safeSet(BEST_KEY, JSON.stringify(memBest));
       return true;
+    },
+
+    importBestScores(scores: Record<string, number>): void {
+      const clean: Record<string, number> = {};
+      for (const [k, v] of Object.entries(scores)) {
+        if (typeof v === 'number' && Number.isFinite(v) && v >= 0) {
+          clean[k] = Math.floor(v);
+        }
+      }
+      memBest = { v: 1, scores: clean };
+      safeSet(BEST_KEY, JSON.stringify(memBest));
     },
   };
 }

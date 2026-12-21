@@ -1,7 +1,6 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mdx from '@astrojs/mdx';
-import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
 import { SITE_CONFIG } from '../../packages/shared/src/site-config.ts';
 
@@ -12,13 +11,7 @@ export default defineConfig({
   site: SITE_CONFIG.siteUrl,
   output: 'static',
   trailingSlash: 'always',
-  integrations: [
-    mdx(),
-    sitemap({
-      filter: (page) =>
-        !page.endsWith('/mi-progreso/') && !page.endsWith('/offline/') && !page.endsWith('/404/'),
-    }),
-  ],
+  integrations: [mdx()],
   build: {
     inlineStylesheets: 'never',
   },

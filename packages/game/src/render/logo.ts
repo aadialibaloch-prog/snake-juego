@@ -53,7 +53,7 @@ export function getChispaGameLogoSvg(): string {
     </g>
   </svg>
   <span class="game-logo-wordmark">
-    <span class="logo-word-main">Snake</span><span class="logo-word-accent">Juego</span>
+    <span class="logo-word-main">Jugar</span><span class="logo-word-accent">Snake</span>
   </span>
 </div>`;
 }

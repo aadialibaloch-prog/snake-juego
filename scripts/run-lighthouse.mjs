@@ -42,8 +42,7 @@ function findBrowser() {
 
 const siteDist = resolve(process.cwd(), 'apps/site/dist');
 const outDir = resolve(
-  process.env.ARTIFACT_OUT_DIR ||
-    'C:/Users/Aadi/.gemini/antigravity/brain/baa69b92-5009-461c-a622-6b4949097ba7/scratch',
+  process.env.ARTIFACT_OUT_DIR || join(process.cwd(), '.lighthouse-artifacts'),
 );
 mkdirSync(outDir, { recursive: true });
 const tagPrefix = process.env.SCREENSHOT_TAG || 's2';
@@ -84,7 +83,7 @@ function startStaticServer() {
   });
 }
 
-const NOINDEX_LABELS = new Set(['/offline/', '/mi-progreso/']);
+const NOINDEX_LABELS = new Set(['/offline/', '/jugar/', '/mis-estadisticas/', '/404.html']);
 
 async function runAudit(urlPath, label, debugPort) {
   const runnerResult = await lighthouse(urlPath, {
@@ -165,7 +164,6 @@ try {
 
   await desktopPage.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
   await desktopPage.waitForSelector('#board');
-  await desktopPage.waitForSelector('.consent-dock');
 
   const consentState = await desktopPage.evaluate(() => globalThis.window.sjConsent?.getState());
   if (consentState !== 'unknown') {
@@ -173,8 +171,6 @@ try {
   }
 
   await desktopPage.screenshot({ path: join(outDir, `${tagPrefix}-desktop.png`) });
-  // Accept consent so consent state persists cleanly when inspecting deep link & Lighthouse
-  await desktopPage.click('[data-consent="reject"]');
 
   // Test deep-link mode /jugar/?modo=dos-mundos
   if (existsSync(join(siteDist, 'jugar/index.html'))) {
@@ -241,11 +237,14 @@ try {
 
   writeFileSync(join(outDir, `${tagPrefix}-lighthouse.json`), JSON.stringify(results, null, 2));
 
-  const sitemapIndex = join(siteDist, 'sitemap-index.xml');
-  if (!existsSync(sitemapIndex)) {
-    throw new Error('sitemap-index.xml not generated.');
+  const sitemapFile = join(siteDist, 'sitemap.xml');
+  if (!existsSync(sitemapFile)) {
+    throw new Error('sitemap.xml not generated.');
   }
-  console.log('Sitemap generated:', readFileSync(sitemapIndex, 'utf8').trim());
+  console.log(
+    'Sitemap generated:',
+    readFileSync(sitemapFile, 'utf8').split('\n').slice(0, 3).join(' '),
+  );
 } finally {
   await browser.close();
   server.close();

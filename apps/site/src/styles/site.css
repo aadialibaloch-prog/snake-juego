@@ -1202,6 +1202,8 @@ body {
 .modes-catalog-grid .mode-section-card {
   content-visibility: auto;
   contain-intrinsic-size: auto 240px;
+  contain: layout style paint;
+  box-shadow: none;
 }
 
 .mode-catalog-head {
@@ -1215,4 +1217,143 @@ body {
 .danger-cta {
   color: #b91c1c;
   border-color: #fca5a5;
+}
+
+/* Replay & Interactive Tutorial Dialog */
+.replay-tutorial-modal {
+  position: fixed;
+  inset: 16px;
+  margin: auto;
+  z-index: 80;
+  width: min(calc(100vw - 32px), 480px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface-card);
+  color: var(--text);
+  box-shadow: 0 20px 50px rgba(12, 36, 35, 0.35);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.rt-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.rt-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.rt-status {
+  margin: 0;
+  text-align: center;
+  font-size: 0.92rem;
+}
+
+.rt-canvas {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 3px solid #0c2423;
+}
+
+.rt-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Compact Mobile Landscape Layout so board, Jugar & Modos fit in initial viewport */
+@media (max-height: 500px) and (orientation: landscape) {
+  .site-header {
+    min-height: 40px;
+  }
+  .header-inner {
+    min-height: 40px;
+    padding: 0 12px;
+  }
+  .site-main {
+    padding: 4px 10px 18px;
+  }
+  .home-heading {
+    font-size: 1.05rem;
+    margin: 2px 0 6px;
+  }
+  .site-main .game-card {
+    width: min(100%, 440px);
+    padding: 8px;
+    border-radius: 16px;
+  }
+  .site-main .hud {
+    height: 40px;
+    padding-bottom: 4px;
+  }
+  .site-main .board-wrap {
+    max-height: calc(100dvh - 120px);
+  }
+  .site-main #board {
+    max-height: calc(100dvh - 120px);
+    width: auto !important;
+    max-width: 100%;
+    margin: 0 auto;
+    display: block;
+  }
+  .site-main .game-logo-emblem {
+    width: 64px;
+    height: 44px;
+  }
+  .site-main .card-content {
+    gap: 6px;
+    padding: 8px;
+  }
+  .site-main .first-hint,
+  .site-main .mission-chip {
+    display: none;
+  }
+  .play-utility-bar {
+    margin-top: 8px;
+    gap: 6px;
+  }
+}
+
+@media (max-height: 380px) and (orientation: landscape) {
+  .home-heading,
+  .site-main .game-logo-emblem,
+  .site-main .start-stats {
+    display: none;
+  }
+  .site-main .game-card {
+    padding: 6px;
+  }
+  .site-main .hud {
+    height: 34px;
+    padding-bottom: 2px;
+  }
+  .site-main .board-wrap,
+  .site-main #board {
+    max-height: calc(100dvh - 96px);
+  }
+  .site-main .overlay-card {
+    padding: 6px;
+  }
+  .site-main .card-content {
+    gap: 4px;
+    padding: 4px;
+  }
+  .site-main .game-logo-wordmark {
+    font-size: 1.1rem;
+  }
+  .site-main .btn-primary {
+    min-height: 38px;
+    padding: 6px 16px;
+  }
 }

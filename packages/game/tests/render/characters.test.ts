@@ -26,8 +26,8 @@ describe('ambient characters', () => {
     const logo = getChispaGameLogoSvg();
     expect(logo).toContain('<svg');
     expect(logo).toContain('game-logo-lockup');
+    expect(logo).toContain('Jugar');
     expect(logo).toContain('Snake');
-    expect(logo).toContain('Juego');
     expect(logo).toContain('#7B5CFF');
   });
 });
