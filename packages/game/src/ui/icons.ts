@@ -16,6 +16,7 @@ export type IconName =
   | 'palette'
   | 'dice'
   | 'gamepad'
+  | 'dpad'
   | 'arrow-up'
   | 'arrow-down'
   | 'arrow-left'
@@ -80,6 +81,9 @@ export const ICON_SPRITE_HTML = `<svg xmlns="http://www.w3.org/2000/svg" class="
     <rect x="3" y="7" width="18" height="11" rx="5"/>
     <path d="M8 10.5v4M6 12.5h4"/>
     <circle cx="15.5" cy="11.5" r="1"/><circle cx="17.5" cy="13.5" r="1"/>
+  </symbol>
+  <symbol id="i-dpad" viewBox="0 0 24 24">
+    <path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5V4z"/>
   </symbol>
   <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>

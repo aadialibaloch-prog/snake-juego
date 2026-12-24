@@ -79,6 +79,7 @@ export function createCosmeticsStore(backend?: StorageLike | null) {
         'accessory',
         'eyes',
         'fruit',
+        'bonusFruit',
         'environment',
         'effect',
         'sound',

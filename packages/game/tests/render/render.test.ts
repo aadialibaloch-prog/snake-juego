@@ -28,6 +28,20 @@ describe('render helpers', () => {
     expect(computeCellSize(844, 15, 390, 15)).toBe(18);
   });
 
+  it('fits narrow 280x653 foldable cover screens and reserves space for D-pad', () => {
+    const foldCell = computeCellSize(280, 15, 653, 15);
+    expect(foldCell * 15).toBeLessThanOrEqual(280);
+
+    const noReservePortrait = computeCellSize(390, 15, 600, 15);
+    const withPortraitDpad = computeCellSize(390, 15, 600, 15, { heightPx: 150 });
+    expect(withPortraitDpad).toBeLessThan(noReservePortrait);
+    expect(withPortraitDpad * 15 + 150).toBeLessThanOrEqual(600);
+
+    const withSideDpad = computeCellSize(844, 15, 390, 15, { widthPx: 186 });
+    expect(withSideDpad * 15 + 186 + 60).toBeLessThanOrEqual(760);
+    expect(withSideDpad * 15).toBeLessThanOrEqual(390 - 42 - 44 - 28);
+  });
+
   it('caps DPR at 2 and forces 1 in low-power mode', () => {
     expect(computeDpr(3, false)).toBe(2);
     expect(computeDpr(1.5, false)).toBe(1.5);

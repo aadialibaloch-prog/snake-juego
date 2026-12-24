@@ -11,10 +11,12 @@ import { mulberry32 } from '../../src/game/rng';
 import { type StorageLike } from '../../src/platform/storage';
 
 describe('cosmetics catalog and store', () => {
-  it('contains 63 original items with 25 free and L2-L36 level unlocks', () => {
-    expect(COSMETIC_CATALOG).toHaveLength(63);
+  it('contains 68 original items with 28 free and L2-L36 level unlocks', () => {
+    expect(COSMETIC_CATALOG).toHaveLength(68);
     const freeItems = COSMETIC_CATALOG.filter((i) => i.unlock.type === 'free');
-    expect(freeItems).toHaveLength(25);
+    expect(freeItems).toHaveLength(28);
+    const bonusItems = COSMETIC_CATALOG.filter((i) => i.category === 'bonusFruit');
+    expect(bonusItems).toHaveLength(5);
 
     const levels = COSMETIC_CATALOG.filter((i) => i.unlock.type === 'level').map((i) =>
       i.unlock.type === 'level' ? i.unlock.level : 0,

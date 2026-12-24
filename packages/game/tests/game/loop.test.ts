@@ -49,4 +49,24 @@ describe('loop', () => {
     loop.onFrame(6000);
     expect(onTick).toHaveBeenCalledTimes(2);
   });
+
+  it('primes accumulator so the first tick fires immediately on the next frame', () => {
+    const onTick = vi.fn();
+    const onRender = vi.fn();
+    const loop = createFixedLoop(
+      onTick,
+      onRender,
+      () => 140,
+      () => true,
+    );
+
+    loop.prime();
+    loop.onFrame(1000);
+    expect(onTick).toHaveBeenCalledTimes(1);
+    expect(onRender).toHaveBeenLastCalledWith(0);
+
+    loop.onFrame(1016);
+    expect(onTick).toHaveBeenCalledTimes(1);
+    expect(onRender).toHaveBeenLastCalledWith(16 / 140);
+  });
 });

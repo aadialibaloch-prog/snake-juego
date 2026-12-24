@@ -26,8 +26,8 @@ describe('UI SVG preview generators', () => {
     expect(new Set(boards).size).toBe(GAME_MODES.length);
   });
 
-  it('renders a distinct custom vector thumbnail for all 63 catalog cosmetics', () => {
-    expect(COSMETIC_CATALOG.length).toBe(63);
+  it('renders a distinct custom vector thumbnail for all 68 catalog cosmetics', () => {
+    expect(COSMETIC_CATALOG.length).toBe(68);
     const thumbs = COSMETIC_CATALOG.map((item) => renderCosmeticThumbSvg(item));
     for (const svg of thumbs) {
       expect(svg).toContain('<svg');

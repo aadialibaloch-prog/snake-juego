@@ -112,10 +112,10 @@ describe('background music player & volume icons', () => {
     player.startFadeIn(0.5);
     expect(scheduled.length).toBe(countAfterStart);
 
-    // Advance enough ticks to wrap cleanly across all 64 steps
+    // Advance enough ticks to wrap cleanly across all loop steps
     for (let i = 0; i < MUSIC_LOOP_STEPS; i++) {
       advanceTime(MUSIC_STEP_SEC);
-      vi.advanceTimersByTime(250);
+      vi.advanceTimersByTime(Math.ceil(MUSIC_STEP_SEC * 1000));
     }
     expect(player.getStep()).toBeGreaterThanOrEqual(0);
     expect(player.getStep()).toBeLessThan(MUSIC_LOOP_STEPS);
@@ -157,5 +157,64 @@ describe('background music player & volume icons', () => {
     expect(resolveVolumeIcon(66, true)).toBe('sound-mid');
     expect(resolveVolumeIcon(67, true)).toBe('sound-high');
     expect(resolveVolumeIcon(100, true)).toBe('sound-high');
+  });
+
+  it('decodes and seamlessly loops background-arcade audio asset when Web Audio buffer playback is available', async () => {
+    vi.useRealTimers();
+    const { channel } = createMockMusicChannel();
+    const fakeBuf = { duration: 67.37 } as AudioBuffer;
+    const sources: Array<{
+      loop: boolean;
+      start: ReturnType<typeof vi.fn>;
+      stop: ReturnType<typeof vi.fn>;
+    }> = [];
+    const bufCtx = {
+      ...channel.ctx,
+      decodeAudioData: vi.fn().mockResolvedValue(fakeBuf),
+      createBufferSource: vi.fn(() => {
+        const src = {
+          buffer: null,
+          loop: false,
+          loopStart: 0,
+          loopEnd: 0,
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+          start: vi.fn(),
+          stop: vi.fn(),
+          onended: null,
+        };
+        sources.push(src);
+        return src;
+      }),
+    } as unknown as AudioContext;
+
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(32),
+    } as unknown as Response);
+
+    try {
+      const player = createMusicPlayer(() => ({ ctx: bufCtx, gain: channel.gain }));
+      player.startFadeIn(0.4);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(sources).toHaveLength(1);
+      expect(sources[0]!.loop).toBe(true);
+      expect(sources[0]!.start).toHaveBeenCalledTimes(1);
+
+      player.pause(0.1);
+      expect(player.getState()).toBe('paused');
+      expect(sources[0]!.stop).toHaveBeenCalledTimes(1);
+
+      player.resume(0.2);
+      expect(player.getState()).toBe('playing');
+      expect(sources).toHaveLength(2);
+      expect(sources[1]!.loop).toBe(true);
+
+      player.stopImmediate();
+      expect(player.getState()).toBe('stopped');
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 });

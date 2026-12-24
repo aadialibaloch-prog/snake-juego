@@ -214,6 +214,77 @@ function traceRoundedSegments(
   }
 }
 
+function buildBodyPath(
+  segments: readonly (readonly Point[])[],
+  cornerRadius: number,
+  slitherAmp: number,
+  nowMs: number,
+): Path2D | null {
+  if (typeof Path2D === 'undefined') {
+    return null;
+  }
+  const path = new Path2D();
+  for (const seg of segments) {
+    if (seg.length === 0) {
+      continue;
+    }
+    const p0 = seg[0]!;
+    path.moveTo(p0.x, p0.y);
+    if (seg.length === 1) {
+      path.lineTo(p0.x + 0.01, p0.y);
+      continue;
+    }
+    for (let i = 1; i < seg.length - 1; i++) {
+      const prev = seg[i - 1]!;
+      const curr = seg[i]!;
+      const next = seg[i + 1]!;
+      const slither = slitherAmp > 0 ? Math.sin(nowMs * 0.0125 + i * 0.9) * slitherAmp : 0;
+      const cx = curr.x + slither;
+      const cy = curr.y + slither * 0.5;
+      const dx1 = cx - prev.x;
+      const dy1 = cy - prev.y;
+      const dx2 = next.x - cx;
+      const dy2 = next.y - cy;
+      const len1 = Math.hypot(dx1, dy1);
+      const len2 = Math.hypot(dx2, dy2);
+      if (len1 > 0.01 && len2 > 0.01) {
+        const r = Math.min(cornerRadius, len1 * 0.45, len2 * 0.45);
+        path.lineTo(cx - (dx1 / len1) * r, cy - (dy1 / len1) * r);
+        path.quadraticCurveTo(cx, cy, cx + (dx2 / len2) * r, cy + (dy2 / len2) * r);
+      } else {
+        path.lineTo(cx, cy);
+      }
+    }
+    const last = seg[seg.length - 1]!;
+    path.lineTo(last.x, last.y);
+  }
+  return path;
+}
+
+function strokeBody(
+  ctx: CanvasRenderingContext2D,
+  bodyPath: Path2D | null,
+  segments: readonly (readonly Point[])[],
+  cornerRadius: number,
+  offsetX: number,
+  offsetY: number,
+  slitherAmp: number,
+  nowMs: number,
+): void {
+  if (bodyPath) {
+    if (offsetX !== 0 || offsetY !== 0) {
+      ctx.translate(offsetX, offsetY);
+      ctx.stroke(bodyPath);
+      ctx.translate(-offsetX, -offsetY);
+    } else {
+      ctx.stroke(bodyPath);
+    }
+    return;
+  }
+  traceRoundedSegments(ctx, segments, cornerRadius, offsetX, offsetY, slitherAmp, nowMs);
+  ctx.stroke();
+}
+
 export function drawSnake(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -245,7 +316,8 @@ export function drawSnake(
 
   const segments = splitWrapSegments(points, cellSize);
   const cornerRadius = cellSize * 0.45;
-  const slitherAmp = tier >= 2 && state.status === 'PLAYING' ? cellSize * 0.04 : 0;
+  const slitherAmp = tier >= 2 && state.status === 'PLAYING' ? cellSize * 0.025 : 0;
+  const bodyPath = buildBodyPath(segments, cornerRadius, slitherAmp, nowMs);
 
   // Preserve original snake colors and markings during concussion (brief flash is overlaid on head only)
   const deathElapsed = isDead ? Math.max(0, nowMs - anim.deathStartMs) : -1;
@@ -262,8 +334,11 @@ export function drawSnake(
   ctx.lineJoin = 'round';
 
   // Stroke 1: soft shadow (offset +0.10 cell down and right, width 0.80)
-  traceRoundedSegments(
+  ctx.strokeStyle = 'rgba(12, 36, 35, 0.18)';
+  ctx.lineWidth = cellSize * 0.8;
+  strokeBody(
     ctx,
+    bodyPath,
     segments,
     cornerRadius,
     cellSize * 0.1,
@@ -271,15 +346,11 @@ export function drawSnake(
     slitherAmp,
     nowMs,
   );
-  ctx.strokeStyle = 'rgba(12, 36, 35, 0.18)';
-  ctx.lineWidth = cellSize * 0.8;
-  ctx.stroke();
 
   // Stroke 2: base color (width 0.78)
-  traceRoundedSegments(ctx, segments, cornerRadius, 0, 0, slitherAmp, nowMs);
   ctx.strokeStyle = baseColor;
   ctx.lineWidth = cellSize * 0.78;
-  ctx.stroke();
+  strokeBody(ctx, bodyPath, segments, cornerRadius, 0, 0, slitherAmp, nowMs);
 
   // Pattern overlays (rayas, lunares, escamas, degradado, camuflaje) — preserved across concussion
   if (cosmetics.pattern !== 'liso') {
@@ -288,15 +359,13 @@ export function drawSnake(
       ctx.setLineDash([cellSize * 0.28, cellSize * 0.34]);
       ctx.strokeStyle = palette.snakeShade;
       ctx.lineWidth = cellSize * 0.68;
-      traceRoundedSegments(ctx, segments, cornerRadius, 0, 0, slitherAmp, nowMs);
-      ctx.stroke();
+      strokeBody(ctx, bodyPath, segments, cornerRadius, 0, 0, slitherAmp, nowMs);
       ctx.setLineDash([]);
     } else if (cosmetics.pattern === 'degradado') {
       ctx.globalAlpha = 0.45;
       ctx.strokeStyle = palette.snakeHighlight;
       ctx.lineWidth = cellSize * 0.62;
-      traceRoundedSegments(ctx, segments, cornerRadius, 0, 0, slitherAmp, nowMs);
-      ctx.stroke();
+      strokeBody(ctx, bodyPath, segments, cornerRadius, 0, 0, slitherAmp, nowMs);
     } else {
       for (let i = 1; i < points.length - 1; i++) {
         const pt = points[i]!;
@@ -331,8 +400,11 @@ export function drawSnake(
   // Stroke 3: highlight stripe — preserved across concussion
   ctx.save();
   ctx.globalAlpha = isGhost ? 0.35 : 0.6;
-  traceRoundedSegments(
+  ctx.strokeStyle = palette.snakeHighlight;
+  ctx.lineWidth = cellSize * 0.28;
+  strokeBody(
     ctx,
+    bodyPath,
     segments,
     cornerRadius,
     -cellSize * 0.1,
@@ -340,9 +412,6 @@ export function drawSnake(
     slitherAmp,
     nowMs,
   );
-  ctx.strokeStyle = palette.snakeHighlight;
-  ctx.lineWidth = cellSize * 0.28;
-  ctx.stroke();
 
   // Subtle iridescent highlight specks along body (from master sheet)
   if (tier >= 2) {
@@ -415,8 +484,8 @@ export function drawSnake(
   }
   ctx.restore();
 
-  // Smooth 120ms head rotation
-  const rotElapsed = Math.min(1, Math.max(0, (nowMs - anim.angleStartMs) / 120));
+  // Crisp 55ms head rotation for snappy turns
+  const rotElapsed = Math.min(1, Math.max(0, (nowMs - anim.angleStartMs) / 55));
   const easeRot = 1 - Math.pow(1 - rotElapsed, 3);
   const headAngle = anim.angleFrom + shortestAngleDelta(anim.angleFrom, anim.targetAngle) * easeRot;
   anim.headAngle = headAngle;
@@ -424,23 +493,21 @@ export function drawSnake(
   const headPt = points[0]!;
   const headGridX = headPt.x / cellSize - 0.5;
   const headGridY = headPt.y / cellSize - 0.5;
-  const edibles: (Cell | null)[] = [
-    state.food,
-    ...state.extraFoods,
-    ...state.spellOrbs,
-    ...state.iceGems,
-    state.bonus?.cell ?? null,
-  ];
   let nearestFood: Cell | null = state.food;
   let foodDist = 99;
-  for (const cand of edibles) {
-    if (!cand) continue;
+  const checkEdible = (cand: Cell | null | undefined): void => {
+    if (!cand) return;
     const d = Math.hypot(cand.x - headGridX, cand.y - headGridY);
     if (d < foodDist) {
       foodDist = d;
       nearestFood = cand;
     }
-  }
+  };
+  checkEdible(state.food);
+  for (let i = 0; i < state.extraFoods.length; i++) checkEdible(state.extraFoods[i]);
+  for (let i = 0; i < state.spellOrbs.length; i++) checkEdible(state.spellOrbs[i]);
+  for (let i = 0; i < state.iceGems.length; i++) checkEdible(state.iceGems[i]);
+  checkEdible(state.bonus?.cell);
   const isEating = tier >= 1 && nowMs < anim.eatUntilMs;
   const eatProgress = isEating ? Math.max(0, 1 - (nowMs - (anim.eatUntilMs - 250)) / 180) : 0;
   let approachingFood = false;

@@ -5,6 +5,7 @@ export type CosmeticCategory =
   | 'accessory'
   | 'eyes'
   | 'fruit'
+  | 'bonusFruit'
   | 'environment'
   | 'effect'
   | 'sound';
@@ -30,6 +31,7 @@ export interface SelectedCosmetics {
   accessory: string;
   eyes: string;
   fruit: string;
+  bonusFruit: string;
   environment: string;
   effect: string;
   sound: string;
@@ -42,6 +44,7 @@ export const DEFAULT_COSMETICS: SelectedCosmetics = {
   accessory: 'ninguno',
   eyes: 'redondos',
   fruit: 'manzana',
+  bonusFruit: 'estrella',
   environment: 'laguna',
   effect: 'chispas',
   sound: 'cristal',
@@ -168,6 +171,23 @@ export const COSMETIC_CATALOG: readonly CosmeticItem[] = [
   { id: 'uvas', category: 'fruit', name: 'Uvas', unlock: { type: 'level', level: 19 } },
   { id: 'pina', category: 'fruit', name: 'Piña', unlock: { type: 'level', level: 26 } },
   { id: 'donut', category: 'fruit', name: 'Donut', unlock: { type: 'level', level: 32 } },
+
+  // Fruta dorada (5)
+  { id: 'estrella', category: 'bonusFruit', name: 'Estrella dorada', unlock: { type: 'free' } },
+  { id: 'corona', category: 'bonusFruit', name: 'Corona dorada', unlock: { type: 'free' } },
+  { id: 'trofeo', category: 'bonusFruit', name: 'Trofeo dorado', unlock: { type: 'free' } },
+  {
+    id: 'sol',
+    category: 'bonusFruit',
+    name: 'Sol radiante',
+    unlock: { type: 'streak', days: 3 },
+  },
+  {
+    id: 'gema',
+    category: 'bonusFruit',
+    name: 'Gema solar',
+    unlock: { type: 'score', points: 25 },
+  },
 
   // Entornos (8)
   {

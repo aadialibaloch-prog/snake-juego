@@ -162,9 +162,15 @@ const jsonLd = [
     let state = createTwoPlayerState({ bestOf: 3 });
     let timerId: number | null = null;
 
+    function fmtScore(score: number, wins: number) {
+      const ptLabel = score === 1 ? 'pt' : 'pts';
+      const roundLabel = wins === 1 ? 'ronda' : 'rondas';
+      return `${score} ${ptLabel} · ${wins} ${roundLabel}`;
+    }
+
     function syncHud() {
-      if (p1El) p1El.textContent = `${state.p1.score} pts · ${state.p1.wins} rondas`;
-      if (p2El) p2El.textContent = `${state.p2.score} pts · ${state.p2.wins} rondas`;
+      if (p1El) p1El.textContent = fmtScore(state.p1.score, state.p1.wins);
+      if (p2El) p2El.textContent = fmtScore(state.p2.score, state.p2.wins);
       if (roundEl) roundEl.textContent = `Ronda ${state.round} (al mejor de ${state.bestOf})`;
       if (pauseBtn) {
         pauseBtn.disabled = state.status !== 'PLAYING' && state.status !== 'PAUSED';
@@ -200,7 +206,12 @@ const jsonLd = [
         );
         ctx.fill();
       }
-      const drawSnake = (body: typeof state.p1.body, bodyCol: string, headCol: string) => {
+      const drawSnake = (
+        body: typeof state.p1.body,
+        dir: Direction,
+        bodyCol: string,
+        headCol: string,
+      ) => {
         for (let i = body.length - 1; i >= 0; i--) {
           const seg = body[i]!;
           ctx.fillStyle = i === 0 ? headCol : bodyCol;
@@ -208,9 +219,37 @@ const jsonLd = [
           ctx.roundRect(seg.x * cellW + 2, seg.y * cellH + 2, cellW - 4, cellH - 4, 8);
           ctx.fill();
         }
+        const head = body[0];
+        if (head) {
+          const cx = (head.x + 0.5) * cellW;
+          const cy = (head.y + 0.5) * cellH;
+          const fwd = dir === 'right' ? 4 : dir === 'left' ? -4 : 0;
+          const fwy = dir === 'down' ? 4 : dir === 'up' ? -4 : 0;
+          const off = 4.5;
+          const eyes =
+            dir === 'left' || dir === 'right'
+              ? [
+                  [cx + fwd, cy - off],
+                  [cx + fwd, cy + off],
+                ]
+              : [
+                  [cx - off, cy + fwy],
+                  [cx + off, cy + fwy],
+                ];
+          for (const [ex, ey] of eyes) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(ex!, ey!, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#1B1340';
+            ctx.beginPath();
+            ctx.arc(ex! + fwd * 0.25, ey! + fwy * 0.25, 1.7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       };
-      drawSnake(state.p1.body, '#7B5CFF', '#5E41E6');
-      drawSnake(state.p2.body, '#17967F', '#0E5F57');
+      drawSnake(state.p1.body, state.p1.dir, '#7B5CFF', '#5E41E6');
+      drawSnake(state.p2.body, state.p2.dir, '#17967F', '#0E5F57');
     }
 
     function stopLoop() {
@@ -258,6 +297,8 @@ const jsonLd = [
     }
 
     function startOrAdvance() {
+      oppSel?.blur();
+      bestOfSel?.blur();
       const bestOf = bestOfSel?.value === '1' ? 1 : 3;
       if (state.status === 'READY' || state.status === 'MATCH_OVER') {
         state = createTwoPlayerState({ bestOf });
@@ -274,6 +315,8 @@ const jsonLd = [
       startLoop();
     }
 
+    oppSel?.addEventListener('change', () => oppSel.blur());
+    bestOfSel?.addEventListener('change', () => bestOfSel.blur());
     startBtn?.addEventListener('click', startOrAdvance);
     pauseBtn?.addEventListener('click', () => {
       if (state.status === 'PLAYING') {
@@ -309,6 +352,12 @@ const jsonLd = [
         queueP2Input(state, k2);
       } else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
         pauseBtn?.click();
+      } else if (
+        (e.key === ' ' || e.key === 'Enter') &&
+        (state.status === 'READY' || state.status === 'ROUND_OVER' || state.status === 'MATCH_OVER')
+      ) {
+        e.preventDefault();
+        startOrAdvance();
       }
     });
 

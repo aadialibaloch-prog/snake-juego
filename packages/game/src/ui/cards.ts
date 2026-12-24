@@ -104,7 +104,7 @@ export function createCards(boardWrap: HTMLElement, callbacks: CardCallbacks): C
       <figcaption class="crash-shot-caption" data-card="crash-shot-caption"></figcaption>
     </figure>
     <span class="record-badge" data-card="record" hidden>${s.newRecord}</span>
-    <h2 class="card-title" data-card="end-title"></h2>
+    <h2 class="card-title" data-card="end-title">Partida terminada</h2>
     <div class="card-scores">
       <div class="card-score-item">
         <span>${s.score}</span>

@@ -1043,8 +1043,17 @@ body {
 .play-stage--expanded,
 .play-stage--fullscreen {
   background: var(--surface-bg);
-  padding: 16px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   overflow: auto;
+}
+
+.play-stage--expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
 }
 
 .ad-editorial-below {
@@ -1272,8 +1281,30 @@ body {
   gap: 8px;
 }
 
+/* Compact Mobile Portrait Layout to maximize playable board area */
+@media (max-width: 639px) {
+  .site-header,
+  .header-inner {
+    min-height: 44px;
+  }
+  .header-inner {
+    padding: 0 10px;
+  }
+  .site-main {
+    padding: 4px 4px 16px;
+  }
+  .home-heading {
+    font-size: clamp(0.95rem, 3.8vw, 1.15rem);
+    line-height: 1.2;
+    margin: 2px 0 6px;
+  }
+}
+
 /* Compact Mobile Landscape Layout so board, Jugar & Modos fit in initial viewport */
 @media (max-height: 500px) and (orientation: landscape) {
+  body.sj-playing .home-heading {
+    display: none;
+  }
   .site-header {
     min-height: 40px;
   }
@@ -1292,6 +1323,10 @@ body {
     width: min(100%, 440px);
     padding: 8px;
     border-radius: 16px;
+  }
+  .site-main .game-card.has-dpad.dpad-side {
+    width: fit-content;
+    max-width: 100%;
   }
   .site-main .hud {
     height: 40px;

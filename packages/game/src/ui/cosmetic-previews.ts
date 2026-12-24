@@ -34,6 +34,23 @@ const FRUIT_THUMBS: Record<string, string> = {
     <rect x="19" y="26" width="3" height="1.6" rx="0.8" fill="#FDE047"/>`,
 };
 
+const BONUS_FRUIT_THUMBS: Record<string, string> = {
+  estrella: `<circle cx="20" cy="20" r="14" fill="none" stroke="#F59E0B" stroke-width="2" opacity="0.55"/>
+    <polygon points="20,8 23.2,15.5 31,16.3 25,21.5 26.8,29.5 20,25.2 13.2,29.5 15,21.5 9,16.3 16.8,15.5" fill="#FFC93C" stroke="#B45309" stroke-width="1.4" stroke-linejoin="round"/>`,
+  corona: `<circle cx="20" cy="20" r="14" fill="none" stroke="#F59E0B" stroke-width="2" opacity="0.55"/>
+    <polygon points="10,27 9,14 15,20 20,11 25,20 31,14 30,27" fill="#FFC93C" stroke="#B45309" stroke-width="1.4" stroke-linejoin="round"/>
+    <circle cx="20" cy="22" r="2" fill="#FF5D73"/>`,
+  trofeo: `<circle cx="20" cy="20" r="14" fill="none" stroke="#F59E0B" stroke-width="2" opacity="0.55"/>
+    <path d="M12 11 H28 C28 21, 23 23, 20 23 C17 23, 12 21, 12 11 Z" fill="#FFC93C" stroke="#B45309" stroke-width="1.4"/>
+    <rect x="18.2" y="23" width="3.6" height="4" fill="#FFC93C" stroke="#B45309" stroke-width="1"/>
+    <rect x="14" y="27" width="12" height="3" rx="1" fill="#FFC93C" stroke="#B45309" stroke-width="1.2"/>`,
+  sol: `<circle cx="20" cy="20" r="14" fill="none" stroke="#F59E0B" stroke-width="2" opacity="0.55"/>
+    <polygon points="20,8 22.8,13.5 28.5,11.5 26.5,17.2 32,20 26.5,22.8 28.5,28.5 22.8,26.5 20,32 17.2,26.5 11.5,28.5 13.5,22.8 8,20 13.5,17.2 11.5,11.5 17.2,13.5" fill="#FFC93C" stroke="#B45309" stroke-width="1.3" stroke-linejoin="round"/>`,
+  gema: `<circle cx="20" cy="20" r="14" fill="none" stroke="#F59E0B" stroke-width="2" opacity="0.55"/>
+    <polygon points="20,8 30,17 20,32 10,17" fill="#FFC93C" stroke="#B45309" stroke-width="1.4" stroke-linejoin="round"/>
+    <line x1="10.5" y1="17" x2="29.5" y2="17" stroke="#FFFBEB" stroke-width="1.3"/>`,
+};
+
 const EFFECT_THUMBS: Record<string, string> = {
   chispas: `<circle cx="12" cy="14" r="3" fill="#FFC93C"/><circle cx="28" cy="13" r="2.5" fill="#FF6B57"/><circle cx="20" cy="26" r="3.2" fill="#3FBF72"/><circle cx="11" cy="25" r="2" fill="#38BDF8"/>`,
   corazones: `<path d="M20 29 C10 22, 10 13, 16 13 C18.5 13, 20 15, 20 16 C20 15, 21.5 13, 24 13 C30 13, 30 22, 20 29 Z" fill="#FF5D73"/>`,
@@ -166,6 +183,10 @@ export function renderCosmeticThumbSvg(item: CosmeticItem): string {
 
     case 'fruit':
       inner = FRUIT_THUMBS[item.id] ?? FRUIT_THUMBS['manzana']!;
+      break;
+
+    case 'bonusFruit':
+      inner = BONUS_FRUIT_THUMBS[item.id] ?? BONUS_FRUIT_THUMBS['estrella']!;
       break;
 
     case 'environment': {

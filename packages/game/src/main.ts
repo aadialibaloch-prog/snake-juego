@@ -1,6 +1,6 @@
 import './styles/main.css';
 import { type MusicPlayer } from './audio/music';
-import { createAudioSynth, type SoundPack } from './audio/synth';
+import { type AudioSynth, type SoundPack } from './audio/synth';
 import { computeLevelFromXp, type SelectedCosmetics } from './cosmetics/catalog';
 import { createCosmeticsStore } from './cosmetics/store';
 import { createFixedLoop } from './game/loop';
@@ -32,6 +32,7 @@ import { createConsentManager } from './platform/consent';
 import { formatNumber, getStrings } from './platform/i18n';
 import { createStorageManager, type StoredSettings } from './platform/storage';
 import { type createProgressStore, type MISSION_POOL } from './progress/store';
+import { type BoardReserve } from './render/canvas';
 import { isCrashReason } from './render/concussion';
 import { createRenderer } from './render/renderer';
 import { createLiveAnnouncer } from './ui/a11y';
@@ -39,6 +40,12 @@ import { createCards } from './ui/cards';
 import { createHud } from './ui/hud';
 import { ICON_SPRITE_HTML } from './ui/icons';
 import { attachInputListeners } from './ui/input';
+import {
+  createDpadToggle,
+  isTouchDevice,
+  setDpadToggleState,
+  watchTouchDevice,
+} from './ui/touch-controls';
 
 export interface MountGameOptions {
   readonly initialMode?: GameModeId;
@@ -148,9 +155,13 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
   card.className = 'game-card';
   card.setAttribute('aria-label', 'Juego de Snake');
 
+  const boardStage = document.createElement('div');
+  boardStage.className = 'board-stage';
+
   const boardWrap = document.createElement('div');
   boardWrap.className = 'board-wrap';
   boardWrap.classList.toggle('no-motion', settings.reducedMotion);
+  boardStage.appendChild(boardWrap);
 
   const canvas = document.createElement('canvas');
   canvas.id = 'board';
@@ -206,19 +217,135 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     reducedMotion: settings.reducedMotion,
     cosmetics: selectedCosmetics,
   });
+  let dpadEl: HTMLElement | null = null;
+  let dpadToggleBtn: HTMLButtonElement | null = null;
+
   const fitBoard = (): void => {
     const vw = Math.min(
       window.innerWidth,
       document.documentElement.clientWidth || window.innerWidth,
     );
-    renderer.resize(vw, state, window.innerHeight);
+    const vh = Math.round(window.visualViewport?.height ?? window.innerHeight);
+    const dpadVisible = isTouchDevice() && settings.dpad;
+    const isCompact = vw < 640 || vh <= 540;
+    const sideDpad = dpadVisible && vw > vh && vh <= 640;
+    card.classList.toggle('has-dpad', dpadVisible);
+    card.classList.toggle('dpad-side', sideDpad);
+
+    let reserve: BoardReserve | undefined;
+    if (dpadVisible || isCompact) {
+      const cardTop = Math.max(0, Math.round(card.getBoundingClientRect().top + window.scrollY));
+      const hudH = card.querySelector<HTMLElement>('.hud')?.offsetHeight || 44;
+      const cardPadY = vw < 640 ? 14 : vh <= 520 ? 22 : 64;
+      const cardPadX = vw < 640 ? 14 : vh <= 520 ? 30 : 62;
+      const availableHeightPx = Math.max(150, vh - cardTop - hudH - cardPadY - 6);
+      const cardMaxW = sideDpad ? Math.min(vw - 8, 760) : vw < 640 ? vw - 8 : 600;
+      const innerW = Math.max(180, cardMaxW - cardPadX);
+      if (dpadVisible) {
+        if (sideDpad) {
+          const measuredW = dpadEl && !dpadEl.hidden ? dpadEl.offsetWidth : 0;
+          const dpadReserveW = (measuredW > 0 ? measuredW : 168) + 18;
+          reserve = {
+            widthPx: dpadReserveW,
+            availableHeightPx,
+            fillWidthPx: Math.max(150, innerW - dpadReserveW),
+            fillHeightPx: availableHeightPx,
+          };
+        } else {
+          const measuredH = dpadEl && !dpadEl.hidden ? dpadEl.offsetHeight : 0;
+          const dpadReserveH = (measuredH > 0 ? measuredH : 132) + 18;
+          reserve = {
+            heightPx: dpadReserveH,
+            availableHeightPx,
+            ...(isCompact
+              ? {
+                  fillWidthPx: innerW,
+                  fillHeightPx: Math.max(150, availableHeightPx - dpadReserveH),
+                }
+              : {}),
+          };
+        }
+      } else {
+        reserve = {
+          availableHeightPx,
+          fillWidthPx: innerW,
+          fillHeightPx: availableHeightPx,
+        };
+      }
+    }
+    renderer.resize(vw, state, vh, reserve);
   };
-  const audio = createAudioSynth(settings.muted, undefined, settings.volume);
-  audio.setPack(selectedCosmetics.sound as SoundPack);
-  audio.setSfxEnabled(settings.sound);
-  audio.setSfxVolume(settings.sfxVolume);
-  audio.setMusicEnabled(settings.musicEnabled);
-  audio.setMusicVolume(settings.musicVolume);
+  let synth: AudioSynth | null = null;
+  let synthPromise: Promise<AudioSynth> | null = null;
+  let audioMuted = settings.muted;
+  let audioMasterVol = settings.volume;
+  let audioPack = selectedCosmetics.sound as SoundPack;
+  let audioSfxEnabled = settings.sound;
+  let audioSfxVol = settings.sfxVolume;
+  let audioMusicEnabled = settings.musicEnabled;
+  let audioMusicVol = settings.musicVolume;
+  const ensureAudio = (): Promise<AudioSynth> => {
+    if (synth) return Promise.resolve(synth);
+    if (!synthPromise) {
+      synthPromise = import('./audio/synth').then((m) => {
+        synth = m.createAudioSynth(audioMuted, undefined, audioMasterVol);
+        synth.setPack(audioPack);
+        synth.setSfxEnabled(audioSfxEnabled);
+        synth.setSfxVolume(audioSfxVol);
+        synth.setMusicEnabled(audioMusicEnabled);
+        synth.setMusicVolume(audioMusicVol);
+        return synth;
+      });
+    }
+    return synthPromise;
+  };
+  const audio = {
+    setPack(pack: SoundPack): void {
+      audioPack = pack;
+      synth?.setPack(pack);
+    },
+    setMuted(muted: boolean): void {
+      audioMuted = muted;
+      synth?.setMuted(muted);
+    },
+    setMasterVolume(vol: number): void {
+      audioMasterVol = vol;
+      synth?.setMasterVolume(vol);
+    },
+    setSfxEnabled(enabled: boolean): void {
+      audioSfxEnabled = enabled;
+      synth?.setSfxEnabled(enabled);
+    },
+    setSfxVolume(vol: number): void {
+      audioSfxVol = vol;
+      synth?.setSfxVolume(vol);
+    },
+    setMusicEnabled(enabled: boolean): void {
+      audioMusicEnabled = enabled;
+      synth?.setMusicEnabled(enabled);
+    },
+    setMusicVolume(vol: number): void {
+      audioMusicVol = vol;
+      synth?.setMusicVolume(vol);
+    },
+    unlock(): void {
+      if (synth) {
+        synth.unlock();
+      } else {
+        void ensureAudio().then((a) => a.unlock());
+      }
+    },
+    play(...args: Parameters<AudioSynth['play']>): void {
+      if (synth) {
+        synth.play(...args);
+      } else {
+        void ensureAudio().then((a) => a.play(...args));
+      }
+    },
+    getMusicChannel(): ReturnType<AudioSynth['getMusicChannel']> {
+      return synth?.getMusicChannel() ?? null;
+    },
+  };
   let musicPlayer: MusicPlayer | null = null;
   let musicPromise: Promise<MusicPlayer> | null = null;
   const isMusicAllowed = (): boolean =>
@@ -226,7 +353,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
   function loadMusic(): Promise<MusicPlayer> {
     if (musicPlayer) return Promise.resolve(musicPlayer);
     if (!musicPromise) {
-      musicPromise = import('./audio/music').then((m) => {
+      musicPromise = Promise.all([ensureAudio(), import('./audio/music')]).then(([, m]) => {
         musicPlayer = m.createMusicPlayer(() => audio.getMusicChannel());
         return musicPlayer;
       });
@@ -281,6 +408,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
   ads.registerSlot('ad-editorial-below', [[728, 90]], false);
 
   let hasPlayedOnce = false;
+  let isRestartingRun = false;
   let isNewRecord = false;
   let activePlayMs = 0;
   let lastActiveFrameMs: number | null = null;
@@ -352,16 +480,71 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
   hud.setPaused(false, false);
   renderer.setBestScore(bestScore);
 
-  let dpadEl: HTMLElement | null = null;
+  let audioPanel: Awaited<ReturnType<typeof loadAudio>> | null = null;
+  let settingsSheet: Awaited<ReturnType<typeof loadSettings>> | null = null;
+  let customizePanel: Awaited<ReturnType<typeof loadCustomize>> | null = null;
+  let modesPanel: Awaited<ReturnType<typeof loadModes>> | null = null;
+
+  function isAnyDrawerOpen(): boolean {
+    return (
+      (settingsSheet?.isOpen() ?? false) ||
+      (audioPanel?.isOpen() ?? false) ||
+      (customizePanel?.isOpen() ?? false) ||
+      (modesPanel?.isOpen() ?? false)
+    );
+  }
+
+  function syncPlayChrome(): void {
+    const playing = state.status === 'PLAYING';
+    card.classList.toggle('is-playing', playing);
+    document.documentElement.classList.toggle('sj-playing', playing);
+    document.body.classList.toggle('sj-playing', playing);
+  }
+
+  function syncModalChrome(): void {
+    const open = isAnyDrawerOpen();
+    document.documentElement.classList.toggle('sj-modal-open', open);
+    document.body.classList.toggle('sj-modal-open', open);
+  }
+
   function syncDpad(): void {
-    if (settings.dpad) {
+    syncModalChrome();
+    const touch = isTouchDevice();
+    if (touch) {
+      if (!dpadToggleBtn) {
+        dpadToggleBtn = createDpadToggle(() => {
+          audio.unlock();
+          audio.play('click');
+          settings = { ...settings, dpad: !settings.dpad };
+          storage.saveSettings(settings);
+          syncDpad();
+          fitBoard();
+          renderer.render(state, 0, performance.now());
+        });
+        boardWrap.appendChild(dpadToggleBtn);
+      }
+      setDpadToggleState(dpadToggleBtn, settings.dpad);
+      dpadToggleBtn.hidden = isAnyDrawerOpen();
+    } else if (dpadToggleBtn) {
+      dpadToggleBtn.remove();
+      dpadToggleBtn = null;
+    }
+
+    const showDpad = touch && settings.dpad;
+    card.classList.toggle('has-dpad', showDpad);
+    if (showDpad) {
       if (!dpadEl) {
         void import('./ui/dpad').then((m) => {
+          if (disposed) return;
           if (!dpadEl) {
-            dpadEl = m.createDpad((dir) => handleDirection(dir));
-            app.appendChild(dpadEl);
+            dpadEl = m.createDpad((dir) => handleDirection(dir, 'dpad'));
+            boardStage.appendChild(dpadEl);
           }
-          dpadEl.hidden = !settings.dpad;
+          const visible = isTouchDevice() && settings.dpad;
+          dpadEl.hidden = !visible;
+          card.classList.toggle('has-dpad', visible);
+          fitBoard();
+          renderer.render(state, 0, performance.now());
         });
       } else {
         dpadEl.hidden = false;
@@ -371,9 +554,10 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     }
   }
 
-  card.append(hud.element, boardWrap);
+  card.append(hud.element, boardStage);
   app.replaceChildren(card);
   syncDpad();
+  syncPlayChrome();
 
   app.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement | null)?.closest('button');
@@ -411,7 +595,6 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     }
   }
 
-  let audioPanel: Awaited<ReturnType<typeof loadAudio>> | null = null;
   async function loadAudio() {
     const mod = await import('./ui/audio-panel');
     return mod.createAudioPanel(boardWrap, {
@@ -427,6 +610,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
         if (state.status !== 'PLAYING' && musicPlayer?.getState() === 'playing') {
           musicPlayer.fadeOutAndStop(0.28);
         }
+        syncDpad();
         renderer.render(state, 0, performance.now());
       },
     });
@@ -498,10 +682,10 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
       audioPanel = await loadAudio();
     }
     audioPanel.open(settings, trigger);
+    syncDpad();
     startMusicIfAllowed(0.45);
   }
 
-  let settingsSheet: Awaited<ReturnType<typeof loadSettings>> | null = null;
   async function loadSettings() {
     const mod = await import('./ui/settings');
     return mod.createSettingsSheet(boardWrap, {
@@ -553,6 +737,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
           !hasPlayedOnce,
           buildRetentionSummary(),
         );
+        syncDpad();
         renderer.render(state, 0, performance.now());
       },
     });
@@ -564,6 +749,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
       settingsSheet = await loadSettings();
     }
     settingsSheet.open(settings, trigger);
+    syncDpad();
   }
 
   function syncThemeFromEnv(env: string): void {
@@ -575,7 +761,6 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     }
   }
 
-  let customizePanel: Awaited<ReturnType<typeof loadCustomize>> | null = null;
   async function loadCustomize() {
     const mod = await import('./ui/customize');
     return mod.createCustomizePanel(boardWrap, {
@@ -594,6 +779,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
         return applySurprise();
       },
       onClose(): void {
+        syncDpad();
         renderer.render(state, 0, performance.now());
       },
     });
@@ -619,10 +805,14 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
 
   async function openCustomize(trigger: HTMLElement): Promise<void> {
     closeAllDrawers();
+    if (state.status === 'PLAYING') {
+      handlePause();
+    }
     if (!customizePanel) {
       customizePanel = await loadCustomize();
     }
     customizePanel.open(selectedCosmetics, currentUnlockCtx(), trigger);
+    syncDpad();
   }
 
   const teaserBtn = document.getElementById('teaser-customize');
@@ -630,7 +820,6 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     void openCustomize(teaserBtn);
   });
 
-  let modesPanel: Awaited<ReturnType<typeof loadModes>> | null = null;
   async function loadModes() {
     const mod = await import('./ui/modes');
     return mod.createModesPanel(boardWrap, {
@@ -682,6 +871,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
         ensureRaf();
       },
       onClose(): void {
+        syncDpad();
         renderer.render(state, 0, performance.now());
       },
     });
@@ -704,6 +894,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
       },
       trigger,
     );
+    syncDpad();
   }
 
   const cards = createCards(boardWrap, {
@@ -742,19 +933,16 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     buildRetentionSummary(),
   );
 
+  let currentFrameNow = 0;
+  let crashAnimUntilMs = 0;
   const loop = createFixedLoop(
     () => {
       renderer.capturePrevPositions(state);
-      const prevDir = state.dir;
       const events = stepTick(state);
-      if (state.status === 'PLAYING' && state.dir !== prevDir) {
-        const hx = (state.snake[0]?.x ?? 7) / state.cols;
-        audio.play('turn', { xNorm: hx, dir: state.dir, nowMs: performance.now() });
-      }
       processEvents(events);
     },
     (alpha) => {
-      renderer.render(state, alpha, performance.now());
+      renderer.render(state, alpha, currentFrameNow);
     },
     () => state.tickMs,
     () => state.status === 'PLAYING',
@@ -767,8 +955,6 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
   let crashShotTimerId = 0;
   let crashRevealTimerId = 0;
   let runLevel = 1;
-  let lastFlickCycle = -1;
-  let lastProximityFlickMs = -1000;
   let lastMagnetSfxMs = -1000;
 
   function clearEndSequenceTimers(): void {
@@ -834,6 +1020,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
       rafId = 0;
       return;
     }
+    currentFrameNow = now;
     if (state.status === 'PLAYING') {
       if (!document.hidden) {
         if (lastActiveFrameMs !== null) {
@@ -844,21 +1031,6 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
         lastActiveFrameMs = null;
       }
       loop.onFrame(now);
-      if (settings.sound && state.snake[0]) {
-        const xNorm = state.snake[0].x / state.cols;
-        const cycle = Math.floor(now / 4800);
-        if (now % 4800 < 240 && cycle !== lastFlickCycle) {
-          lastFlickCycle = cycle;
-          audio.play('tongue', { xNorm, nowMs: now });
-        } else if (state.food !== null) {
-          const dist =
-            Math.abs(state.food.x - state.snake[0].x) + Math.abs(state.food.y - state.snake[0].y);
-          if (dist > 0 && dist <= 2 && now - lastProximityFlickMs >= 1600) {
-            lastProximityFlickMs = now;
-            audio.play('tongue', { xNorm, nowMs: now });
-          }
-        }
-      }
     } else {
       lastActiveFrameMs = null;
       renderer.render(state, 0, now);
@@ -866,10 +1038,8 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
 
     if (
       !document.hidden &&
-      (state.status === 'READY' ||
-        state.status === 'PLAYING' ||
-        state.status === 'GAME_OVER' ||
-        state.status === 'WON')
+      !isAnyDrawerOpen() &&
+      (state.status === 'PLAYING' || (state.status === 'GAME_OVER' && now < crashAnimUntilMs))
     ) {
       rafId = window.requestAnimationFrame(frame);
     } else {
@@ -900,14 +1070,12 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
         recordedInputs.length = 0;
         gameBonusEaten = 0;
         runLevel = 1;
-        lastFlickCycle = Math.floor(nowMs / 4800);
-        lastProximityFlickMs = nowMs;
-        audio.play('ready');
+        audio.play(isRestartingRun ? 'restart' : 'ready');
+        isRestartingRun = false;
       } else if (ev.type === 'eat' || ev.type === 'bonus_eat') {
         if (ev.type === 'bonus_eat') {
           gameBonusEaten += 1;
         }
-        lastProximityFlickMs = nowMs;
         audio.play(ev.type === 'eat' ? 'eat' : 'bonus', { xNorm, nowMs });
         vibrate(ev.type === 'eat' ? 15 : [20, 20, 20]);
         if (ev.score > bestScore) {
@@ -1066,6 +1234,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
                 : 'gameOver';
           audio.play(crashSfx, { xNorm });
           if (isCrash) {
+            crashAnimUntilMs = performance.now() + 2200;
             if (settings.dizzySound) {
               dizzyTimerId = window.setTimeout(() => {
                 if (state.status === 'GAME_OVER') {
@@ -1095,6 +1264,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
         );
         hud.updateScore(state.score, bestScore);
         hud.setPaused(false, false);
+        syncPlayChrome();
         cards.setTheme(settings.theme, !settings.reducedMotion && !renderer.isLowPower());
 
         const revealEndCard = (): void => {
@@ -1158,17 +1328,13 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     analytics.track({ name: 'game_start' });
     hasPlayedOnce = true;
     isNewRecord = false;
-    const prevDir = state.dir;
     const events = startGame(state, initialDir);
-    if (state.dir !== prevDir) {
-      const hx = (state.snake[0]?.x ?? 7) / state.cols;
-      audio.play('turn', { xNorm: hx, dir: state.dir, nowMs: performance.now() });
-    }
     processEvents(events);
+    syncPlayChrome();
     hud.setPaused(false, true);
     cards.showState(state.status, state.score, bestScore, false, false);
     startMusicIfAllowed(0.55);
-    loop.reset();
+    loop.prime();
     ensureRaf();
   }
 
@@ -1176,6 +1342,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     const events = pauseGame(state);
     if (events.length > 0) {
       lastActiveFrameMs = null;
+      syncPlayChrome();
       audio.play('pause');
       musicPlayer?.pause(0.08);
       hud.setPaused(true, true);
@@ -1187,6 +1354,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
   function handleResume(): void {
     const events = resumeGame(state);
     if (events.length > 0) {
+      syncPlayChrome();
       audio.play('resume');
       if (isMusicAllowed()) {
         void loadMusic().then((m) => {
@@ -1208,6 +1376,7 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     cards.setCollapseScreenshot(null);
     audio.unlock();
     isNewRecord = false;
+    isRestartingRun = true;
     analytics.track({ name: 'restart' });
     const runKind = activeRun?.kind ?? 'normal';
     const restartMode = activeRun?.mode ?? settings.wallMode;
@@ -1233,30 +1402,44 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     });
     hud.updateScore(0, bestScore);
     hud.setPaused(false, true);
+    syncPlayChrome();
     cards.showState(state.status, 0, bestScore, false, false);
     processEvents(events);
     startMusicIfAllowed(0.55);
-    loop.reset();
+    loop.prime();
     ensureRaf();
   }
 
-  function handleDirection(dir: Direction): void {
+  function handleDirection(dir: Direction, source: 'key' | 'swipe' | 'dpad' = 'key'): void {
     if (state.status === 'READY') {
       handleStart(dir);
     } else if (state.status === 'PLAYING') {
       if (queueInput(state, dir)) {
         recordedInputs.push({ tick: state.tickCount, dir });
+        if ((source === 'swipe' || source === 'dpad') && !settings.reducedMotion) {
+          vibrate(8);
+        }
       }
     }
   }
 
-  const detachInput = attachInputListeners(boardWrap, {
-    isBlocked: () =>
-      (settingsSheet?.isOpen() ?? false) ||
-      (audioPanel?.isOpen() ?? false) ||
-      (customizePanel?.isOpen() ?? false) ||
-      (modesPanel?.isOpen() ?? false),
+  const detachInput = attachInputListeners(app, {
+    isBlocked: isAnyDrawerOpen,
+    isPlaying: () => state.status === 'PLAYING',
+    getBoardShortSide: () => Math.min(canvas.clientWidth || 300, canvas.clientHeight || 300),
     onDirection: handleDirection,
+    onTap(): void {
+      if (state.status === 'READY') {
+        handleStart();
+      } else if (state.status === 'PAUSED') {
+        handleResume();
+      }
+    },
+    onTwoFingerTap(): void {
+      if (state.status === 'PLAYING') {
+        handlePause();
+      }
+    },
     onActionKey(): void {
       if (state.status === 'READY') {
         handleStart();
@@ -1275,14 +1458,47 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     },
   });
 
-  window.addEventListener(
-    'resize',
-    () => {
-      fitBoard();
-      renderer.render(state, 0, performance.now());
-    },
-    { signal: ac.signal },
-  );
+  const handleViewportChange = (): void => {
+    fitBoard();
+    renderer.render(state, 0, performance.now());
+  };
+
+  window.addEventListener('resize', handleViewportChange, { signal: ac.signal });
+  window.visualViewport?.addEventListener('resize', handleViewportChange, { signal: ac.signal });
+
+  watchTouchDevice(() => {
+    syncDpad();
+    fitBoard();
+    renderer.render(state, 0, performance.now());
+  }, ac.signal);
+
+  let resizeObserver: ResizeObserver | null = null;
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => {
+      handleViewportChange();
+    });
+    resizeObserver.observe(app);
+  }
+
+  const handleOrientationChange = (): void => {
+    if (state.status === 'PLAYING') {
+      handlePause();
+      cards.showToast('Orientación cambiada · Toca para continuar');
+    }
+    requestAnimationFrame(() => {
+      if (disposed) return;
+      handleViewportChange();
+    });
+  };
+
+  window.addEventListener('orientationchange', handleOrientationChange, { signal: ac.signal });
+  try {
+    screen.orientation?.addEventListener?.('change', handleOrientationChange, {
+      signal: ac.signal,
+    });
+  } catch {
+    // Some browsers don't support AbortSignal on screen.orientation
+  }
 
   document.addEventListener(
     'visibilitychange',
@@ -1331,8 +1547,12 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     if (disposed) return;
     disposed = true;
     ac.abort();
+    resizeObserver?.disconnect();
+    resizeObserver = null;
     detachInput();
     clearEndSequenceTimers();
+    document.documentElement.classList.remove('sj-playing', 'sj-modal-open');
+    document.body.classList.remove('sj-playing', 'sj-modal-open');
     if (rafId !== 0) {
       window.cancelAnimationFrame(rafId);
       rafId = 0;

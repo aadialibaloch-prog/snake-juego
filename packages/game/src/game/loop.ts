@@ -2,6 +2,7 @@ import { MAX_FRAME_DELTA_MS } from './types';
 
 export interface FixedLoop {
   onFrame(nowMs: number): void;
+  prime(): void;
   reset(): void;
 }
 
@@ -38,6 +39,11 @@ export function createFixedLoop(
       const currentTickMs = getTickMs();
       const alpha = isRunning() && currentTickMs > 0 ? accumulatorMs / currentTickMs : 0;
       onRender(alpha);
+    },
+
+    prime(): void {
+      lastTimeMs = null;
+      accumulatorMs = Math.max(0, getTickMs());
     },
 
     reset(): void {

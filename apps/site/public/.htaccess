@@ -10,6 +10,8 @@ ErrorDocument 404 /404.html
   AddType image/avif .avif
   AddType image/webp .webp
   AddType image/svg+xml .svg
+  AddType audio/ogg .ogg
+  AddType audio/mpeg .mp3
 </IfModule>
 
 <IfModule mod_rewrite.c>
@@ -47,6 +49,8 @@ ErrorDocument 404 /404.html
   ExpiresByType image/webp "access plus 1 year"
   ExpiresByType image/png "access plus 1 year"
   ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType audio/ogg "access plus 1 year"
+  ExpiresByType audio/mpeg "access plus 1 year"
 </IfModule>
 
 # Do not cache service worker

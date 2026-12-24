@@ -24,6 +24,7 @@
     "check:accuracy": "node scripts/check-mode-accuracy.mjs",
     "check:budget": "node scripts/check-budget.mjs",
     "check:site": "node scripts/check-html-links.mjs",
+    "check:mobile": "node scripts/verify-mobile-touch.mjs",
     "check:lighthouse": "node scripts/run-lighthouse.mjs",
     "check:launch-readiness": "node scripts/check-launch-readiness.mjs"
   },

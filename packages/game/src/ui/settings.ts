@@ -3,6 +3,7 @@ import { getStrings } from '../platform/i18n';
 import { type StoredSettings } from '../platform/storage';
 import { type ThemeId } from '../render/themes';
 import { iconSvg } from './icons';
+import { isTouchDevice } from './touch-controls';
 
 export interface SettingsCallbacks {
   onChange(next: StoredSettings): void;
@@ -127,6 +128,7 @@ export function createSettingsSheet(
   const missionsChk = sheet.querySelector<HTMLInputElement>('[data-set="showMissions"]')!;
   const motionChk = sheet.querySelector<HTMLInputElement>('[data-set="reducedMotion"]')!;
   const dpadChk = sheet.querySelector<HTMLInputElement>('[data-set="dpad"]')!;
+  const dpadRow = dpadChk.closest<HTMLElement>('.setting-row')!;
   const lowDataChk = sheet.querySelector<HTMLInputElement>('[data-set="lowData"]')!;
   const exportBtn = sheet.querySelector<HTMLButtonElement>('[data-set="export"]')!;
   const importBtn = sheet.querySelector<HTMLButtonElement>('[data-set="import"]')!;
@@ -152,7 +154,7 @@ export function createSettingsSheet(
       haptics: hapticsChk.checked,
       showMissions: missionsChk.checked,
       reducedMotion: motionChk.checked,
-      dpad: dpadChk.checked,
+      dpad: isTouchDevice() ? dpadChk.checked : current.dpad,
       lowData: lowDataChk.checked,
     };
     current = updated;
@@ -252,6 +254,7 @@ export function createSettingsSheet(
       missionsChk.checked = settings.showMissions;
       motionChk.checked = settings.reducedMotion;
       dpadChk.checked = settings.dpad;
+      dpadRow.hidden = !isTouchDevice();
       lowDataChk.checked = settings.lowData;
       sheet.hidden = false;
       closeBtn.focus();

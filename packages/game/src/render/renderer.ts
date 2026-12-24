@@ -1,6 +1,6 @@
 import { DEFAULT_COSMETICS, type SelectedCosmetics } from '../cosmetics/catalog';
 import { type Cell, type Direction, type GameEvent, type GameState } from '../game/types';
-import { createBoardSurface } from './canvas';
+import { type BoardReserve, createBoardSurface } from './canvas';
 import {
   computeCollisionPoint,
   computeScreenShake,
@@ -19,7 +19,12 @@ export interface RenderOptions {
 }
 
 export interface BoardRenderer {
-  resize(viewportWidth: number, state: GameState, viewportHeight?: number): void;
+  resize(
+    viewportWidth: number,
+    state: GameState,
+    viewportHeight?: number,
+    reserve?: BoardReserve,
+  ): void;
   capturePrevPositions(state: GameState): void;
   setBestScore(best: number): void;
   handleEvents(events: readonly GameEvent[], state: GameState, nowMs: number): void;
@@ -48,6 +53,7 @@ export function createRenderer(
   };
   let lastViewportWidth = 600;
   let lastViewportHeight = 900;
+  let lastReserve: BoardReserve | undefined;
   let lastRenderMs = 0;
   let foodSpawnMs = 0;
   let lastDir: Direction = 'right';
@@ -87,17 +93,30 @@ export function createRenderer(
     return cell ? { x: cell.x, y: cell.y } : null;
   }
 
-  function currentPalette() {
-    return resolvePalette(
+  let cachedPalette = resolvePalette(
+    options.cosmetics.environment || options.themeId,
+    options.cosmetics.color,
+  );
+  function refreshPalette(): void {
+    cachedPalette = resolvePalette(
       options.cosmetics.environment || options.themeId,
       options.cosmetics.color,
     );
   }
+  function currentPalette() {
+    return cachedPalette;
+  }
 
   return {
-    resize(viewportWidth: number, state: GameState, viewportHeight = window.innerHeight): void {
+    resize(
+      viewportWidth: number,
+      state: GameState,
+      viewportHeight = window.innerHeight,
+      reserve?: BoardReserve,
+    ): void {
       lastViewportWidth = viewportWidth;
       lastViewportHeight = viewportHeight;
+      lastReserve = reserve;
       surface.resize(
         viewportWidth,
         state.cols,
@@ -105,6 +124,7 @@ export function createRenderer(
         currentPalette(),
         perf.getTier() === 0,
         viewportHeight,
+        reserve,
       );
     },
 
@@ -185,10 +205,12 @@ export function createRenderer(
       const dtMs = lastRenderMs === 0 ? 16.67 : Math.max(0, nowMs - lastRenderMs);
       lastRenderMs = nowMs;
 
-      if (state.dir !== lastDir) {
-        lastDir = state.dir;
+      const visualDir =
+        state.status === 'PLAYING' && state.queue.length > 0 ? state.queue[0]! : state.dir;
+      if (visualDir !== lastDir) {
+        lastDir = visualDir;
         anim.angleFrom = anim.headAngle;
-        anim.targetAngle = directionToAngle(state.dir);
+        anim.targetAngle = directionToAngle(visualDir);
         anim.angleStartMs = nowMs;
       }
 
@@ -200,15 +222,16 @@ export function createRenderer(
             lastViewportWidth,
             state.cols,
             state.rows,
-            currentPalette(),
+            cachedPalette,
             true,
             lastViewportHeight,
+            lastReserve,
           );
         }
       }
 
       const tier: EffectTier = options.reducedMotion ? 0 : perf.getTier();
-      const palette = currentPalette();
+      const palette = cachedPalette;
       const ctx = surface.ctx;
 
       anim.boardWidthPx = surface.widthPx;
@@ -220,14 +243,21 @@ export function createRenderer(
         Boolean(anim.concussionActive) &&
         isCrashReason(anim.deathReason);
       const concussionElapsed = isCrash ? Math.max(0, nowMs - anim.deathStartMs) : -1;
-      const shake =
-        isCrash && isCrashReason(anim.deathReason)
-          ? computeScreenShake(concussionElapsed, anim.deathReason, options.reducedMotion)
-          : { x: 0, y: 0 };
+      let shakeX = 0;
+      let shakeY = 0;
+      if (isCrash && isCrashReason(anim.deathReason)) {
+        const shake = computeScreenShake(
+          concussionElapsed,
+          anim.deathReason,
+          options.reducedMotion,
+        );
+        shakeX = shake.x;
+        shakeY = shake.y;
+      }
 
       ctx.save();
-      if (shake.x !== 0 || shake.y !== 0) {
-        ctx.translate(shake.x, shake.y);
+      if (shakeX !== 0 || shakeY !== 0) {
+        ctx.translate(shakeX, shakeY);
       }
 
       surface.drawBackground();
@@ -257,7 +287,15 @@ export function createRenderer(
         );
       }
       if (state.bonus !== null) {
-        drawBonusFruit(ctx, state.bonus, surface.cellSize, nowMs, palette, tier);
+        drawBonusFruit(
+          ctx,
+          state.bonus,
+          surface.cellSize,
+          nowMs,
+          palette,
+          tier,
+          options.cosmetics.bonusFruit,
+        );
       }
       drawSnake(ctx, state, anim, alpha, surface.cellSize, nowMs, palette, tier, options.cosmetics);
       if (isCrash) {
@@ -304,6 +342,7 @@ export function createRenderer(
       if (next.cosmetics !== undefined) {
         options.cosmetics = { ...next.cosmetics };
       }
+      refreshPalette();
     },
 
     clearEffects(): void {

@@ -303,6 +303,7 @@ export function drawBonusFruit(
   nowMs: number,
   palette: ThemePalette,
   tier: 0 | 1 | 2,
+  bonusFruitId = 'estrella',
 ): void {
   const cx = (bonus.cell.x + 0.5) * cellSize;
   const cy = (bonus.cell.y + 0.5) * cellSize;
@@ -332,21 +333,45 @@ export function drawBonusFruit(
   ctx.strokeStyle = palette.bonusShade;
   ctx.lineWidth = Math.max(1.2, cellSize * 0.045);
   ctx.lineJoin = 'round';
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
-    const radius = i % 2 === 0 ? outerR : innerR;
-    const px = Math.cos(angle) * radius;
-    const py = Math.sin(angle) * radius;
-    if (i === 0) {
-      ctx.moveTo(px, py);
-    } else {
-      ctx.lineTo(px, py);
+
+  const shapes: Record<string, readonly number[]> = {
+    corona: [-0.88, 0.58, -0.95, -0.45, -0.42, 0.05, 0, -0.72, 0.42, 0.05, 0.95, -0.45, 0.88, 0.58],
+    trofeo: [
+      -0.68, -0.75, 0.68, -0.75, 0.45, 0.18, 0.14, 0.28, 0.48, 0.75, -0.48, 0.75, -0.14, 0.28,
+      -0.45, 0.18,
+    ],
+    gema: [0, -1, 0.85, -0.2, 0, 1, -0.85, -0.2],
+  };
+  const pts = shapes[bonusFruitId];
+  if (pts) {
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i += 2) {
+      const px = pts[i]! * outerR;
+      const py = pts[i + 1]! * outerR;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
     }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    const spikes = bonusFruitId === 'sol' ? 16 : 10;
+    const step = Math.PI / (spikes / 2);
+    const start = bonusFruitId === 'sol' ? 0 : -Math.PI / 2;
+    const inner = bonusFruitId === 'sol' ? outerR * 0.68 : innerR;
+    ctx.beginPath();
+    for (let i = 0; i < spikes; i++) {
+      const a = start + i * step;
+      const r = i % 2 === 0 ? outerR : inner;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
   }
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
   ctx.beginPath();

@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { SITE_CONFIG } from '../packages/shared/src/site-config.ts';
 
 const siteDist = resolve(process.cwd(), 'apps/site/dist');
 if (!existsSync(siteDist)) {
@@ -37,7 +38,9 @@ for (const file of collectHtml(siteDist)) {
   }
 }
 
-if (!process.env.PUBLIC_CONTACT_EMAIL?.trim()) {
+const contactEmail =
+  process.env.PUBLIC_CONTACT_EMAIL?.trim() || SITE_CONFIG.operator.contactEmail?.trim();
+if (!contactEmail) {
   issues.push('Missing PUBLIC_CONTACT_EMAIL environment variable for /contacto/ & /aviso-legal/.');
 }
 

@@ -33,6 +33,7 @@ function resolveDiskPath(urlPath) {
 
 const gameAssets = walkFiles(join(siteDist, 'game', 'assets'), '/game/assets').map((f) => f.rel);
 const astroAssets = walkFiles(join(siteDist, '_astro'), '/_astro').map((f) => f.rel);
+const audioAssets = walkFiles(join(siteDist, 'audio'), '/audio').map((f) => f.rel);
 
 const essentialRoutes = [
   '/',
@@ -67,7 +68,7 @@ const filterExisting = (list) =>
   Array.from(new Set(list)).filter((u) => existsSync(resolveDiskPath(u)));
 
 const essentialUrls = filterExisting([...essentialRoutes, ...gameAssets, ...astroAssets]);
-const optionalUrls = filterExisting(optionalRoutes);
+const optionalUrls = filterExisting([...optionalRoutes, ...audioAssets]);
 
 // Hash actual file contents (not just filenames) so unhashed shell/script edits bump CACHE_VERSION
 const contentHasher = createHash('sha256');
@@ -137,8 +138,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Hashed Vite/Astro static assets: cache-first
-  if (url.pathname.startsWith('/_astro/') || url.pathname.startsWith('/game/assets/')) {
+  // Hashed Vite/Astro static assets & audio masters: cache-first
+  if (
+    url.pathname.startsWith('/_astro/') ||
+    url.pathname.startsWith('/game/assets/') ||
+    url.pathname.startsWith('/audio/')
+  ) {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;

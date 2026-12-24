@@ -57,6 +57,27 @@ Si necesitas revertir un despliegue, restaura la copia de seguridad previa en `p
 
 ---
 
+## 9. Despliegue automático con GitHub Actions (SSH / puerto 65002)
+El workflow `.github/workflows/deploy-hostinger.yml` compila, verifica y sube `apps/site/dist/` automáticamente a Hostinger mediante `SSH + rsync` en cada `push` a la rama `main` (o manualmente desde la pestaña **Actions > Deploy to Hostinger**).
+
+### Configuración única en Hostinger y GitHub
+1. En **hPanel > Avanzado > Acceso SSH**, activa SSH y copia:
+   - **IP / Host** (`HOSTINGER_SSH_HOST`)
+   - **Usuario** (`HOSTINGER_SSH_USER`, p. ej. `u123456789`)
+   - **Puerto** (`HOSTINGER_SSH_PORT`, por defecto `65002`)
+2. *(Recomendado)* Genera una clave SSH dedicada para despliegues y añade la **clave pública** (`~/.ssh/id_ed25519.pub`) en **hPanel > Acceso SSH > Claves SSH**:
+   ```bash
+   ssh-keygen -t ed25519 -C "github-actions-jugarsnake" -f ~/.ssh/hostinger_deploy -N ""
+   ```
+3. Confirma la ruta exacta del dominio (`domains/jugarsnake.com/public_html` en la mayoría de planes de Hostinger, o `public_html` si es el dominio principal).
+4. En GitHub (**Settings > Secrets and variables > Actions**), añade estos secretos:
+   - **Obligatorios:** `HOSTINGER_SSH_HOST`, `HOSTINGER_SSH_USER`, y `HOSTINGER_SSH_KEY` (contenido completo de la clave privada) — *o* `HOSTINGER_SSH_PASSWORD` como alternativa.
+   - **Opcionales:** `HOSTINGER_SSH_PORT` (default `65002`), `HOSTINGER_REMOTE_DIR` (default `domains/jugarsnake.com/public_html`), `PUBLIC_CONTACT_EMAIL`, `PUBLIC_GA_MEASUREMENT_ID`, `PUBLIC_ADSENSE_CLIENT`, `PUBLIC_CMP_ID`, `PUBLIC_ENABLE_ADS`.
+
+El workflow verifica que `HOSTINGER_REMOTE_DIR` exista antes de sincronizar y excluye `.well-known/`, `cgi-bin/` y `.htpasswd` para no sobrescribir certificados SSL ni archivos del sistema.
+
+---
+
 ## Rutas SEO y Metadatos
 | Ruta | Indexable | Propósito |
 | :--- | :---: | :--- |

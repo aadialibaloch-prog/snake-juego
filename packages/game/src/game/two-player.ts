@@ -30,7 +30,7 @@ export interface TwoPlayerState {
 }
 
 function buildP1Start(rows: number): Cell[] {
-  const y = Math.floor(rows / 2);
+  const y = Math.max(1, Math.floor(rows / 4));
   return [
     { x: 4, y },
     { x: 3, y },
@@ -39,7 +39,7 @@ function buildP1Start(rows: number): Cell[] {
 }
 
 function buildP2Start(cols: number, rows: number): Cell[] {
-  const y = Math.floor(rows / 2);
+  const y = Math.min(rows - 2, rows - 1 - Math.floor(rows / 4));
   return [
     { x: cols - 5, y },
     { x: cols - 4, y },
@@ -79,7 +79,7 @@ export function createTwoPlayerState(
   const cols = options.cols ?? 19;
   const rows = options.rows ?? 15;
   const bestOf = options.bestOf ?? 3;
-  const tickMs = options.tickMs ?? 135;
+  const tickMs = options.tickMs ?? 150;
   const seed = options.seed ?? selectGameSeed({ kind: 'normal' });
   const rng = mulberry32(seed);
   const p1Body = buildP1Start(rows);

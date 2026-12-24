@@ -9,11 +9,12 @@ import {
 } from '../cosmetics/catalog';
 import { createGameState } from '../game/state';
 import { createParticlePool } from '../render/effects';
-import { drawApple } from '../render/food';
+import { drawApple, drawBonusFruit } from '../render/food';
 import { drawSnake, type SnakeAnimState } from '../render/snake';
 import { resolvePalette } from '../render/themes';
 import { renderCosmeticThumbSvg } from './cosmetic-previews';
 import { iconSvg } from './icons';
+import { isTouchDevice } from './touch-controls';
 
 export interface CustomizeCallbacks {
   onSelect(next: SelectedCosmetics): void;
@@ -36,7 +37,7 @@ interface TabDef {
 const TABS: readonly TabDef[] = [
   { id: 'snake', label: 'Serpiente', categories: ['color', 'pattern'] },
   { id: 'face', label: 'Cara', categories: ['head', 'accessory', 'eyes'] },
-  { id: 'fruit', label: 'Fruta', categories: ['fruit'] },
+  { id: 'fruit', label: 'Fruta', categories: ['fruit', 'bonusFruit'] },
   { id: 'env', label: 'Entorno', categories: ['environment'] },
   { id: 'fx', label: 'Efectos', categories: ['effect'] },
   { id: 'sound', label: 'Sonido', categories: ['sound'] },
@@ -116,12 +117,21 @@ export function createCustomizePanel(
   let rafId = 0;
   let lastFrameMs = 0;
 
+  const idleHint = (): string =>
+    isTouchDevice()
+      ? `Nivel ${currentCtx.level} · Toca una opción para equipar`
+      : `Nivel ${currentCtx.level} · Pasa el ratón para previsualizar`;
+
   function drawPreviewFrame(nowMs: number): void {
     if (sheet.hidden || !previewCtx || !previewCosmetics) {
       rafId = 0;
       return;
     }
-    const dt = lastFrameMs === 0 ? 16.67 : Math.min(40, nowMs - lastFrameMs);
+    if (lastFrameMs !== 0 && nowMs - lastFrameMs < 32) {
+      rafId = window.requestAnimationFrame(drawPreviewFrame);
+      return;
+    }
+    const dt = lastFrameMs === 0 ? 33.33 : Math.min(60, nowMs - lastFrameMs);
     lastFrameMs = nowMs;
 
     const cellSize = 32;
@@ -146,6 +156,17 @@ export function createCustomizePanel(
         palette,
         2,
         previewCosmetics.fruit,
+      );
+    }
+    if (activeTab.id === 'fruit') {
+      drawBonusFruit(
+        previewCtx,
+        { cell: { x: 10, y: 1 }, remainingMs: 4800 },
+        cellSize,
+        nowMs,
+        palette,
+        2,
+        previewCosmetics.bonusFruit,
       );
     }
     drawSnake(
@@ -187,7 +208,7 @@ export function createCustomizePanel(
       btn.textContent = tab.label;
       btn.addEventListener('click', () => {
         activeTab = tab;
-        statusEl.textContent = `Nivel ${currentCtx.level} · Pasa el ratón para previsualizar`;
+        statusEl.textContent = idleHint();
         renderTabs();
         renderGrid();
       });
@@ -208,6 +229,8 @@ export function createCustomizePanel(
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `cosmetic-item${isSelected ? ' is-selected' : ''}${unlocked ? '' : ' is-locked'}`;
+      btn.dataset['itemId'] = item.id;
+      btn.dataset['category'] = item.category;
       btn.setAttribute('aria-pressed', String(isSelected));
       btn.setAttribute(
         'aria-label',
@@ -247,7 +270,7 @@ export function createCustomizePanel(
   gridEl.addEventListener('mouseleave', () => {
     if (currentSelected) {
       previewCosmetics = { ...currentSelected };
-      statusEl.textContent = `Nivel ${currentCtx.level} · Pasa el ratón para previsualizar`;
+      statusEl.textContent = idleHint();
     }
   });
 
@@ -266,7 +289,13 @@ export function createCustomizePanel(
       previewParticles.spawnBurst(8.5 * 32, 1.5 * 32, 32);
     }
     callbacks.onSelect(currentSelected);
-    renderGrid();
+    for (const el of gridEl.querySelectorAll<HTMLButtonElement>(
+      `[data-category="${item.category}"]`,
+    )) {
+      const selected = el.dataset['itemId'] === item.id;
+      el.classList.toggle('is-selected', selected);
+      el.setAttribute('aria-pressed', String(selected));
+    }
   }
 
   function closePanel(): void {
@@ -325,7 +354,7 @@ export function createCustomizePanel(
       previewCosmetics = { ...selected };
       currentCtx = ctx;
       lastTrigger = trigger;
-      statusEl.textContent = `Nivel ${ctx.level} · Pasa el ratón para previsualizar`;
+      statusEl.textContent = idleHint();
       renderTabs();
       renderGrid();
       sheet.hidden = false;

@@ -1,0 +1,110 @@
+name: Deploy to Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hostinger
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify and build production site
+        env:
+          PUBLIC_CONTACT_EMAIL: ${{ secrets.PUBLIC_CONTACT_EMAIL }}
+          PUBLIC_GA_MEASUREMENT_ID: ${{ secrets.PUBLIC_GA_MEASUREMENT_ID }}
+          PUBLIC_ADSENSE_CLIENT: ${{ secrets.PUBLIC_ADSENSE_CLIENT }}
+          PUBLIC_CMP_ID: ${{ secrets.PUBLIC_CMP_ID }}
+          PUBLIC_ENABLE_ADS: ${{ secrets.PUBLIC_ENABLE_ADS }}
+        run: |
+          npm run check:modes
+          npm run typecheck
+          npm run lint
+          npm run test
+          npm run build
+          npm run check:budget
+          npm run check:site -- --strict
+          npm run check:launch-readiness -- --strict
+
+      - name: Deploy apps/site/dist to Hostinger via SSH/rsync
+        env:
+          HOSTINGER_SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          HOSTINGER_SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          HOSTINGER_REMOTE_DIR: ${{ secrets.HOSTINGER_REMOTE_DIR }}
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOSTINGER_SSH_PASSWORD: ${{ secrets.HOSTINGER_SSH_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          SSH_PORT="${HOSTINGER_SSH_PORT:-65002}"
+          REMOTE_DIR="${HOSTINGER_REMOTE_DIR:-domains/jugarsnake.com/public_html}"
+          REMOTE_DIR="${REMOTE_DIR%/}"
+
+          missing=()
+          [[ -z "${HOSTINGER_SSH_HOST}" ]] && missing+=("HOSTINGER_SSH_HOST")
+          [[ -z "${HOSTINGER_SSH_USER}" ]] && missing+=("HOSTINGER_SSH_USER")
+          if [[ -z "${HOSTINGER_SSH_KEY}" && -z "${HOSTINGER_SSH_PASSWORD}" ]]; then
+            missing+=("HOSTINGER_SSH_KEY (or HOSTINGER_SSH_PASSWORD)")
+          fi
+
+          if (( ${#missing[@]} > 0 )); then
+            echo "::error::Missing required Hostinger GitHub Secret(s): ${missing[*]}."
+            echo "Add them in GitHub -> Settings -> Secrets and variables -> Actions, then re-run this workflow."
+            exit 1
+          fi
+
+          SSH_OPTS="-p ${SSH_PORT} -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/dev/null"
+          KEY_FILE=""
+          trap '[[ -n "${KEY_FILE}" ]] && rm -f "${KEY_FILE}"' EXIT
+
+          if [[ -n "${HOSTINGER_SSH_KEY}" ]]; then
+            KEY_FILE="$(mktemp)"
+            printf '%s\n' "${HOSTINGER_SSH_KEY}" > "${KEY_FILE}"
+            chmod 600 "${KEY_FILE}"
+            SSH_CMD="ssh -i ${KEY_FILE} ${SSH_OPTS}"
+            RSYNC_PREFIX=()
+          else
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq sshpass
+            export SSHPASS="${HOSTINGER_SSH_PASSWORD}"
+            SSH_CMD="ssh ${SSH_OPTS}"
+            RSYNC_PREFIX=(sshpass -e)
+          fi
+
+          echo "Verifying remote directory '${REMOTE_DIR}' on ${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}:${SSH_PORT}..."
+          "${RSYNC_PREFIX[@]}" ${SSH_CMD} "${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}" "test -d '${REMOTE_DIR}'" || {
+            echo "::error::Remote directory '${REMOTE_DIR}' does not exist. Set HOSTINGER_REMOTE_DIR to the exact public_html path for jugarsnake.com."
+            exit 1
+          }
+
+          echo "Syncing apps/site/dist/ -> ${REMOTE_DIR}/"
+          "${RSYNC_PREFIX[@]}" rsync -avz --delete --delay-updates \
+            --exclude='.well-known/' \
+            --exclude='cgi-bin/' \
+            --exclude='.htpasswd' \
+            -e "${SSH_CMD}" \
+            apps/site/dist/ \
+            "${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}:${REMOTE_DIR}/"
+
+      - name: Post-deploy smoke check
+        run: |
+          sleep 3
+          curl -fsSI https://jugarsnake.com/ | head -n 10
