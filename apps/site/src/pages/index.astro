@@ -11,7 +11,9 @@ import {
 } from '@snake-juego/shared';
 import GameStage from '../components/GameStage.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { getGameManifest } from '../lib/game-manifest';
 
+const gameManifest = getGameManifest();
 const modeOfTheWeek = MODES_DATA.find((m) => m.id === 'dos_mundos') ?? MODES_DATA[0]!;
 const dayIndex = new Date(VERIFIED_DATE).getUTCDate() % MODES_DATA.length;
 const dailyMode = MODES_DATA[dayIndex]!;
@@ -83,6 +85,10 @@ const homeJsonLd = [
   wideMain={true}
   jsonLd={homeJsonLd}
 >
+  <Fragment slot="head">
+    <link rel="modulepreload" href={gameManifest.js} />
+    <link rel="preload" as="style" href={gameManifest.css} />
+  </Fragment>
   <h1 class="home-heading">Snake Game: juega a la serpiente online gratis</h1>
   <GameStage showAdRails={true} />
 

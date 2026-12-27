@@ -2,8 +2,10 @@
 import { MODES_DATA, SITE_CONFIG } from '@snake-juego/shared';
 import GameStage from '../components/GameStage.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { getGameManifest } from '../lib/game-manifest';
 
 const FEATURED_LINKS = MODES_DATA.slice(0, 8);
+const gameManifest = getGameManifest();
 ---
 
 <BaseLayout
@@ -13,6 +15,10 @@ const FEATURED_LINKS = MODES_DATA.slice(0, 8);
   noindex={true}
   wideMain={true}
 >
+  <Fragment slot="head">
+    <link rel="modulepreload" href={gameManifest.js} />
+    <link rel="preload" as="style" href={gameManifest.css} />
+  </Fragment>
   <h1 class="home-heading">Partida rápida de Snake</h1>
   <GameStage showAdRails={false} />
 

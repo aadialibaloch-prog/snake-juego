@@ -13,7 +13,7 @@ export default defineConfig({
   trailingSlash: 'always',
   integrations: [mdx()],
   build: {
-    inlineStylesheets: 'never',
+    inlineStylesheets: 'always',
   },
   vite: {
     resolve: {
