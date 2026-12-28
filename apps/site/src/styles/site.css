@@ -892,6 +892,19 @@ button:focus-visible {
   font-size: 0.9rem;
 }
 
+.home-modes-grid {
+  margin: 16px 0;
+}
+
+.step-card a {
+  color: var(--teal-btn);
+  font-weight: 700;
+}
+
+.gameplay-capture img {
+  margin: 0 auto;
+}
+
 .gameplay-capture,
 .story-figure,
 .advanced-figure {

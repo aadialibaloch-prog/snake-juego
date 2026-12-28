@@ -2,6 +2,29 @@
 import { SITE_CONFIG } from '@snake-juego/shared/config';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
+const TWO_P_FAQS = [
+  {
+    q: '¿Cómo se juega a Snake de 2 jugadores en el mismo teclado?',
+    a: 'Selecciona «2 Jugadores (Mismo teclado)» en el selector de rival y pulsa Iniciar partida o cualquier tecla de movimiento. El Jugador 1 maneja a Chispa Violeta con W, A, S y D, y el Jugador 2 controla a Brisa Turquesa con las flechas de dirección.',
+  },
+  {
+    q: '¿Se puede jugar a Snake 2 jugadores en un solo móvil o tableta?',
+    a: 'Sí. Debajo del tablero aparecen dos crucetas táctiles independientes para J1 y J2. Para mayor comodidad, coloca la tableta o el móvil en horizontal.',
+  },
+  {
+    q: '¿Puedo jugar en este tablero si estoy solo?',
+    a: 'Sí. En el menú «Rival» puedes elegir «Jugar contra la máquina» en dificultad Fácil, Normal o Difícil para entrenar duelos contra la CPU.',
+  },
+  {
+    q: '¿Qué pasa si las dos serpientes chocan de frente al mismo tiempo?',
+    a: 'Como el juego resuelve ambos movimientos de forma simultánea en cada tick, un choque cabeza contra cabeza o una doble colisión simultánea cuenta como empate de ronda y se vuelve a disputar.',
+  },
+  {
+    q: '¿Necesito conexión a internet o crear una cuenta para jugar?',
+    a: 'No. Todo el modo de 2 jugadores funciona directamente en el navegador sin registro y sigue operativo sin conexión tras tu primera visita.',
+  },
+] as const;
+
 const jsonLd = [
   {
     '@type': 'BreadcrumbList',
@@ -15,12 +38,45 @@ const jsonLd = [
       },
     ],
   },
+  {
+    '@type': 'VideoGame',
+    name: 'Snake para 2 jugadores | Jugar Snake',
+    url: `${SITE_CONFIG.siteUrl}/snake-2-jugadores/`,
+    description:
+      'Duelo local de Snake para 2 jugadores en el mismo teclado (WASD y flechas) o contra la CPU en tres niveles de dificultad, gratis y sin conexión.',
+    genre: 'Arcade',
+    inLanguage: 'es-ES',
+    gamePlatform: 'Web Browser',
+    applicationCategory: 'Game',
+    playMode: ['MultiPlayer', 'SinglePlayer'],
+    numberOfPlayers: {
+      '@type': 'QuantitativeValue',
+      minValue: 1,
+      maxValue: 2,
+    },
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'EUR',
+    },
+  },
+  {
+    '@type': 'FAQPage',
+    mainEntity: TWO_P_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  },
 ];
 ---
 
 <BaseLayout
-  title="Snake para 2 Jugadores en el Mismo Teclado | Jugar Snake"
-  description="Juega a Snake para 2 jugadores gratis en el mismo ordenador: Jugador 1 con WASD y Jugador 2 con las flechas, al mejor de tres rondas."
+  title="Snake para 2 Jugadores Gratis: Teclado y CPU | Jugar Snake"
+  description="Juega a Snake para 2 jugadores online gratis en el mismo teclado (WASD y flechas) o contra la CPU en 3 niveles. Duelo local sin descargas ni registro."
   canonicalPath="/snake-2-jugadores/"
   jsonLd={jsonLd}
 >
@@ -118,19 +174,149 @@ const jsonLd = [
     </section>
 
     <section class="mode-section-card" aria-labelledby="two-p-rules">
-      <h2 id="two-p-rules">Reglas del duelo local</h2>
+      <h2 id="two-p-rules">Reglas del duelo local en Snake para 2 jugadores</h2>
+      <p>
+        El modo para dos jugadores se disputa en un tablero compartido de{' '}
+        <strong>19×15 casillas</strong> con resolución simultánea en cada paso (150 ms por
+        movimiento). Antes de empezar puedes elegir el formato{' '}
+        <strong>Al mejor de 3 rondas</strong> (gana la partida quien sume primero 2 rondas) o una{' '}
+        <strong>ronda rápida</strong> decisiva.
+      </p>
       <ul>
-        <li>Ambos jugadores parten de lados opuestos en un tablero de 19×15 casillas.</li>
-        <li>La resolución de movimiento es simultánea en cada tick.</li>
         <li>
-          Chocar contra la pared, contra tu propio cuerpo o contra el cuerpo rival da la ronda al
-          oponente.
+          <strong>Salida equilibrada:</strong> Jugador 1 (Chispa Violeta) arranca en el lado
+          izquierdo avanzando hacia la derecha y Jugador 2 (Brisa Turquesa) sale desde el lado
+          derecho hacia la izquierda.
         </li>
         <li>
-          Un choque frontal cabeza contra cabeza o una colisión simultánea en el mismo tick declara
-          empate de ronda.
+          <strong>Cómo se gana una ronda:</strong> cada manzana que comes suma 1 punto y alarga tu
+          serpiente en una casilla; si tu rival choca contra el borde del tablero, contra su propio
+          cuerpo o contra el tuyo, sumas la ronda al instante.
+        </li>
+        <li>
+          <strong>Empates de ronda:</strong> un choque frontal cabeza contra cabeza o una colisión
+          de ambos jugadores en el mismo tick se declara empate y nadie suma punto de ronda.
+        </li>
+        <li>
+          <strong>Récords separados:</strong> las partidas de 2 jugadores o contra la máquina nunca
+          modifican tus marcas del modo individual en <a href="/">Jugar Snake</a>.
         </li>
       </ul>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="two-p-controls">
+      <h2 id="two-p-controls">Controles para dos jugadores en ordenador, tableta y móvil</h2>
+      <h3>En el mismo teclado (PC o portátil)</h3>
+      <ul>
+        <li>
+          <strong>Jugador 1 (Chispa Violeta):</strong> teclas <strong>W</strong> (arriba),{' '}
+          <strong>A</strong> (izquierda), <strong>S</strong> (abajo) y <strong>D</strong> (derecha).
+        </li>
+        <li>
+          <strong>Jugador 2 (Brisa Turquesa):</strong> <strong>Flechas de dirección</strong> del
+          teclado.
+        </li>
+        <li>
+          <strong>Atajos compartidos:</strong> pulsa <strong>P</strong> o <strong>Esc</strong> para
+          pausar o reanudar el duelo, y <strong>Espacio</strong> o <strong>Enter</strong> para
+          iniciar la partida o pasar a la siguiente ronda.
+        </li>
+      </ul>
+      <h3>En móvil o tableta con pantalla táctil</h3>
+      <p>
+        Si prefieres jugar sin teclado físico, gira el dispositivo en{' '}
+        <strong>posición horizontal</strong> y utiliza las dos crucetas táctiles independientes (
+        <strong>J1</strong> y <strong>J2</strong>) situadas justo debajo del tablero. Si buscas el
+        detalle de todos los controles individuales con gestos o cruceta, consulta nuestra{' '}
+        <a href="/como-jugar/">guía completa de cómo jugar</a>.
+      </p>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="two-p-cpu">
+      <h2 id="two-p-cpu">Jugar a Snake contra la máquina (CPU) en 3 niveles</h2>
+      <p>
+        ¿No tienes a nadie al lado en este momento? Cambia el selector <strong>Rival</strong> para
+        enfrentarte a la inteligencia artificial en el papel del Jugador 2. La CPU obedece
+        exactamente las mismas reglas de colisión y prohibición de giros de 180° que un jugador
+        humano:
+      </p>
+      <ul>
+        <li>
+          <strong>Fácil:</strong> evita choques inmediatos contra paredes y cuerpos, pero alterna su
+          recorrido con giros seguros al azar; ideal para calentar y probar el tablero de 19×15.
+        </li>
+        <li>
+          <strong>Normal:</strong> persigue la manzana por la ruta más directa y da prioridad a las
+          casillas con más salidas libres para no encerrarse demasiado pronto.
+        </li>
+        <li>
+          <strong>Difícil:</strong> calcula el camino hacia la fruta, evalúa un paso por delante
+          para evitar callejones sin salida y anticipa la siguiente casilla de tu cabeza para
+          esquivar choques frontales.
+        </li>
+      </ul>
+      <figure class="gameplay-capture">
+        <picture>
+          <source srcset="/images/snake-2-jugadores-duelo.avif" type="image/avif" />
+          <img
+            src="/images/snake-2-jugadores-duelo.webp"
+            width="760"
+            height="500"
+            loading="lazy"
+            decoding="async"
+            alt="Partida real de Snake para 2 jugadores en el tablero de 19×15 casillas: Chispa Violeta y Brisa Turquesa compitiendo por la manzana roja"
+          />
+        </picture>
+        <figcaption>
+          Duelo en el tablero compartido de 19×15: Chispa Violeta (WASD) frente a Brisa Turquesa
+          (Flechas o CPU).
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="two-p-tips">
+      <h2 id="two-p-tips">Consejos tácticos para ganar partidas de 2 jugadores</h2>
+      <ol class="strategy-list">
+        <li>
+          <strong>Usa tu cuerpo como barrera:</strong> cuando superes las 6 o 7 casillas de
+          longitud, no persigas solo la manzana; cruzar por delante del rival puede obligarlo a
+          girar hacia la pared.
+        </li>
+        <li>
+          <strong>Domina el centro del tablero:</strong> controlar las filas centrales del mapa
+          19×15 te deja más rutas de escape y reduce la distancia media hasta la siguiente fruta.
+        </li>
+        <li>
+          <strong>No te lances sin salida a las esquinas:</strong> si una manzana aparece pegada al
+          borde y el rival llega antes, déjala pasar y bloquéale la salida en lugar de encerrarte
+          con él.
+        </li>
+        <li>
+          <strong>Controla los choques frontales cuando vas ganando:</strong> en un duelo al mejor
+          de 3 rondas, si ya tienes ventaja, evita disputar una fruta de frente donde un empate no
+          te favorece. Puedes combinar estas tácticas con nuestros{' '}
+          <a href="/trucos/">trucos y estrategias para Snake</a>.
+        </li>
+      </ol>
+      <p>
+        ¿Te apetece variar después del duelo? Explora los{' '}
+        <a href="/modos-de-juego/">22 modos de juego individuales</a> o pon a prueba tu precisión
+        en el <a href="/reto-diario/">reto diario con semilla fija</a>.
+      </p>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="two-p-faq">
+      <h2 id="two-p-faq">Preguntas frecuentes sobre Snake para 2 jugadores</h2>
+      <dl class="faq-list">
+        {
+          TWO_P_FAQS.map((item) => (
+            <div class="faq-item">
+              <dt>{item.q}</dt>
+              <dd>{item.a}</dd>
+            </div>
+          ))
+        }
+      </dl>
     </section>
   </article>
 

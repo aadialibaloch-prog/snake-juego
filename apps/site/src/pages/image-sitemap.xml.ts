@@ -9,7 +9,22 @@ export function GET() {
   const altDir = resolve(process.cwd(), 'apps/site/public/images/modos');
   const imgRoot = existsSync(publicImagesDir) ? publicImagesDir : altDir;
 
+  const publicRootDir = resolve(process.cwd(), 'public/images');
+  const altRootDir = resolve(process.cwd(), 'apps/site/public/images');
+  const rootImgDir = existsSync(publicRootDir) ? publicRootDir : altRootDir;
+
   const builtModes = MODES_DATA.filter((m) => PILOT_MODE_SLUGS.has(m.slug));
+
+  const extraEntries: string[] = [];
+  if (existsSync(resolve(rootImgDir, 'snake-2-jugadores-duelo.avif'))) {
+    extraEntries.push(`  <url>
+    <loc>${SITE_CONFIG.siteUrl}/snake-2-jugadores/</loc>
+    <image:image>
+      <image:loc>${SITE_CONFIG.siteUrl}/images/snake-2-jugadores-duelo.avif</image:loc>
+      <image:caption>Partida real de Snake para 2 jugadores en el tablero de 19×15 casillas</image:caption>
+    </image:image>
+  </url>`);
+  }
 
   const urlEntries = builtModes
     .map((m) => {
@@ -43,10 +58,12 @@ ${imgs}
     })
     .join('\n');
 
+  const allEntries = [urlEntries, ...extraEntries].filter(Boolean).join('\n');
+
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${urlEntries}
+${allEntries}
 </urlset>`;
 
   return new Response(xml, {
