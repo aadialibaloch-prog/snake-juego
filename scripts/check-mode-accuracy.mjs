@@ -15,7 +15,7 @@ import { MODES_DATA } from '../packages/shared/src/validate-modes.ts';
 
 const siteDist = resolve(process.cwd(), 'apps/site/dist');
 const imagesDir = resolve(process.cwd(), 'apps/site/public/images/modos');
-const builtSlugs = ['clasico', 'sin-paredes', 'fantasma'];
+const builtSlugs = ['clasico', 'sin-paredes', 'fantasma', 'portales'];
 
 const REQUIRED_SECTION_ORDER = [
   '<h1>',

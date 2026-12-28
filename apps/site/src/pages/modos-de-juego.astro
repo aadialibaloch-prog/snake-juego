@@ -1,5 +1,6 @@
 ---
 import { MODES_DATA, SITE_CONFIG } from '@snake-juego/shared';
+import { PILOT_MODE_SLUGS } from '../data/mode-guides';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const jsonLd = [
@@ -63,9 +64,7 @@ const jsonLd = [
               <a class="primary-cta" href={`/jugar/?modo=${mode.slug}&jugar=1`}>
                 Jugar a {mode.name}
               </a>
-              {(mode.slug === 'clasico' ||
-                mode.slug === 'sin-paredes' ||
-                mode.slug === 'fantasma') && (
+              {PILOT_MODE_SLUGS.has(mode.slug) && (
                 <a class="secondary-cta" href={`/modos/${mode.slug}/`}>
                   Ver guía ampliada
                 </a>

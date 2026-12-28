@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type ModeSpec } from '@snake-juego/shared/modes';
 import { describe, expect, it } from 'vitest';
+import { resolveCell, stepCell } from '../../src/game/rules';
 import { createGameState, startGame, stepTick } from '../../src/game/state';
 
 const dir = dirname(fileURLToPath(import.meta.url));
@@ -102,5 +103,36 @@ describe('headless engine replay verification against modes.json claims', () => 
     expect(bombas.bombs).toHaveLength(Number(bombSpec.params['initialBombs']));
     expect(bombas.bombs[0]?.armTicks).toBe(Number(bombSpec.params['armTicks']));
     expect(bombas.bombs[0]?.fuseTicks).toBe(Number(bombSpec.params['fuseTicks']));
+  });
+
+  it('verifies Portales claims: 2 linked portals teleport preserving direction with wrap edges', () => {
+    const spec = bySlug('portales');
+    expect(spec.params['portalPairs']).toBe(1);
+    expect(spec.params['preserveDirection']).toBe(true);
+    expect(spec.params['wrapWalls']).toBe(true);
+
+    const state = createGameState({ gameMode: 'portales', seed: 106 });
+    expect(state.portals).not.toBeNull();
+    const { a, b } = state.portals!;
+    expect(a.x === b.x && a.y === b.y).toBe(false);
+
+    startGame(state);
+    state.dir = 'right';
+    const entry = resolveCell({ x: a.x - 1, y: a.y }, state.cols, state.rows, state.mode)!;
+    state.snake = [
+      entry,
+      resolveCell({ x: entry.x - 1, y: entry.y }, state.cols, state.rows, state.mode)!,
+      resolveCell({ x: entry.x - 2, y: entry.y }, state.cols, state.rows, state.mode)!,
+    ];
+    state.occupancy.fill(0);
+    for (const c of state.snake) state.occupancy[c.y * state.cols + c.x] = 1;
+    state.food = { x: 0, y: 0 };
+
+    const expectedExit = resolveCell(stepCell(b, 'right'), state.cols, state.rows, state.mode)!;
+    const events = stepTick(state);
+    expect(events.some((e) => e.type === 'portal')).toBe(true);
+    expect(state.snake[0]).toEqual(expectedExit);
+    expect(state.dir).toBe('right');
+    expect(state.status).toBe('PLAYING');
   });
 });

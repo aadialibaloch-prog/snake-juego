@@ -268,14 +268,14 @@
     "slug": "portales",
     "name": "Portales",
     "tagline": "Cruza un portal azul o naranja y sal por el otro sin perder tu dirección.",
-    "seoTitle": "Snake con portales: cómo usarlos a tu favor",
-    "metaDescription": "Entra por un portal y sal por el otro sin cambiar de dirección. Reglas, atajos y cómo evitar salidas bloqueadas.",
+    "seoTitle": "Snake Portales Online Gratis: Guía y Reglas | Jugar Snake",
+    "metaDescription": "Juega a Snake Portales online gratis sin mods: cruza portales enlazados en tablero 15×15 con bordes envolventes, reglas exactas y trucos reales.",
     "primaryKeyword": "snake portales",
     "description": "Dos portales espaciales conectan puntos alejados del tablero nocturno 15×15. Al entrar en uno, Chispa sale por la casilla contigua del portal hermano conservando su rumbo.",
     "ruleBullets": [
-      "Hay 2 portales enlazados en el tablero (A y B) que reaparecen tras recoger fruta.",
-      "Al pisar un portal sales por el opuesto avanzando una casilla en tu misma dirección.",
-      "Los bordes exteriores envuelven al lado contrario, pero chocar contra tu propio cuerpo a la salida sigue siendo letal."
+      "Al inicio de cada partida aparecen 2 portales enlazados (A y B) en casillas libres del tablero 15×15.",
+      "Al pisar un portal te teletransportas al portal hermano y sales avanzando 1 casilla en tu misma dirección.",
+      "Los 4 bordes exteriores envuelven al lado contrario, pero chocar contra tu propio cuerpo a la salida termina la partida."
     ],
     "params": {
       "cols": 15,
@@ -299,12 +299,20 @@
     "relatedSlugs": ["dos-mundos", "sin-paredes", "fantasma"],
     "faq": [
       {
-        "question": "¿Se mueven los portales?",
-        "answer": "Sí, cada vez que comes una fruta los portales pueden reubicarse en casillas libres del tablero, así que comprueba su posición antes de acelerar."
+        "question": "¿Cómo funcionan los portales?",
+        "answer": "Al entrar en un portal (A o B), sales 1 casilla más allá del opuesto manteniendo tu dirección."
+      },
+      {
+        "question": "¿Cambian de sitio durante la partida?",
+        "answer": "No: permanecen fijos en cada partida y cambian de posición al reiniciar."
       },
       {
         "question": "¿Qué pasa si la salida está ocupada?",
-        "answer": "Al salir del portal opuesto avanzas una casilla en tu dirección actual; si esa casilla contiene tu propio cuerpo, la partida termina por autocolisión."
+        "answer": "Si tu cuerpo ocupa la casilla de salida del portal hermano, pierdes por autocolisión."
+      },
+      {
+        "question": "¿Qué ocurre junto a un borde?",
+        "answer": "Los 4 bordes envuelven, así que sales por el extremo opuesto del mapa."
       }
     ],
     "unlockInfo": "Disponible gratis desde el inicio.",

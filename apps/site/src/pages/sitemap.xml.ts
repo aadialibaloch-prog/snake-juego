@@ -7,6 +7,7 @@ export const INDEXABLE_SITEMAP_ROUTES = [
   '/modos/clasico/',
   '/modos/sin-paredes/',
   '/modos/fantasma/',
+  '/modos/portales/',
   '/reto-diario/',
   '/snake-2-jugadores/',
   '/como-jugar/',

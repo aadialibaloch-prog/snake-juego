@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+      <rect width="640" height="360" rx="20" fill="#1F2A52"/>
+      <rect x="24" y="24" width="592" height="312" rx="16" fill="#25315F" stroke="#0C2423" stroke-width="4" opacity="0.4"/>
+      <rect x="40" y="40" width="560" height="280" rx="16" fill="none" stroke="#38BDF8" stroke-width="6" stroke-dasharray="14 8"/>
+         <ellipse cx="525" cy="180" rx="24" ry="44" fill="rgba(251,146,60,0.28)" stroke="#FB923C" stroke-width="8"/>
+         <path d="M555 180 H605 M35 180 H125" stroke="#38BDF8" stroke-width="7" stroke-dasharray="8 6"/>
+         <circle cx="145" cy="180" r="24" fill="#7B5CFF"/><circle cx="152" cy="172" r="5" fill="#FFF"/>
+         <text x="320" y="292" text-anchor="middle" font-family="system-ui, sans-serif" font-size="22" font-weight="800" fill="#FFFFFF">Portales + bordes envolventes</text>
+    </svg>

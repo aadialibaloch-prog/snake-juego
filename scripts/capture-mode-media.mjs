@@ -85,10 +85,30 @@ function costumeDecoration(modeId, cx, cy) {
   if (modeId === 'fantasma') {
     return `<path d="M${cx - 90} ${cy + 55} V${cy - 20} C${cx - 90} ${cy - 98}, ${cx + 90} ${cy - 98}, ${cx + 90} ${cy - 20} V${cy + 55} L${cx + 55} ${cy + 34} L${cx + 18} ${cy + 56} L${cx - 18} ${cy + 34} L${cx - 55} ${cy + 56} Z" fill="#FFFFFF" opacity="0.72"/>`;
   }
+  if (modeId === 'portales') {
+    return `<circle cx="${cx}" cy="${cy - 8}" r="118" fill="rgba(186,230,253,0.18)" stroke="#7DD3FC" stroke-width="7"/>
+      <path d="M${cx - 72} ${cy - 68} Q${cx - 32} ${cy - 104} ${cx + 10} ${cy - 88}" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="8" stroke-linecap="round"/>
+      <rect x="${cx - 76}" y="${cy + 78}" width="152" height="22" rx="11" fill="#334155" stroke="#94A3B8" stroke-width="3"/>`;
+  }
   return '';
 }
 
 function signatureObjectSvg(modeId) {
+  if (modeId === 'portales') {
+    return `<g transform="translate(870,300)">
+      <path d="M-92 -28 Q0 -115 92 -28" fill="none" stroke="#E2E8F0" stroke-width="5" stroke-dasharray="10 8" opacity="0.8"/>
+      <g transform="translate(-95,0)">
+        <ellipse cx="0" cy="0" rx="54" ry="86" fill="rgba(56,189,248,0.22)" stroke="#38BDF8" stroke-width="14"/>
+        <ellipse cx="0" cy="0" rx="32" ry="56" fill="#0284C7" opacity="0.65"/>
+        <ellipse cx="-10" cy="-18" rx="8" ry="22" fill="rgba(255,255,255,0.55)"/>
+      </g>
+      <g transform="translate(95,0)">
+        <ellipse cx="0" cy="0" rx="54" ry="86" fill="rgba(251,146,60,0.22)" stroke="#FB923C" stroke-width="14"/>
+        <ellipse cx="0" cy="0" rx="32" ry="56" fill="#EA580C" opacity="0.65"/>
+        <ellipse cx="-10" cy="-18" rx="8" ry="22" fill="rgba(255,255,255,0.55)"/>
+      </g>
+    </g>`;
+  }
   if (modeId === 'sin_paredes') {
     return `<g transform="translate(860,295)">
       <circle cx="0" cy="0" r="88" fill="rgba(14,165,233,0.18)"/>
@@ -158,47 +178,76 @@ function writeModeSvgs(mode, palette) {
     </svg>`;
 
   const step1Extra =
-    mode.id === 'sin_paredes'
-      ? `<path d="M40 180 H180" stroke="${palette.snakeBody}" stroke-width="32" stroke-linecap="round"/>
+    mode.id === 'portales'
+      ? `<ellipse cx="180" cy="180" rx="34" ry="56" fill="rgba(56,189,248,0.28)" stroke="#38BDF8" stroke-width="10"/>
+         <text x="180" y="188" text-anchor="middle" font-family="system-ui, sans-serif" font-size="26" font-weight="800" fill="#FFFFFF">A</text>
+         <ellipse cx="460" cy="180" rx="34" ry="56" fill="rgba(251,146,60,0.28)" stroke="#FB923C" stroke-width="10"/>
+         <text x="460" y="188" text-anchor="middle" font-family="system-ui, sans-serif" font-size="26" font-weight="800" fill="#FFFFFF">B</text>
+         <path d="M224 140 Q320 88 416 140" fill="none" stroke="#E2E8F0" stroke-width="5" stroke-dasharray="10 8"/>`
+      : mode.id === 'sin_paredes'
+        ? `<path d="M40 180 H180" stroke="${palette.snakeBody}" stroke-width="32" stroke-linecap="round"/>
          <path d="M460 180 H580" stroke="${palette.snakeBody}" stroke-width="32" stroke-linecap="round"/>
          <circle cx="460" cy="180" r="24" fill="${palette.snakeBody}"/><circle cx="452" cy="172" r="5" fill="#FFF"/>
          <path d="M585 180 H625 M25 180 H60" stroke="#0EA5E9" stroke-width="6" stroke-dasharray="10 6"/>`
-      : mode.id === 'fantasma'
-        ? `<path d="M120 180 H420" stroke="${palette.snakeBody}" stroke-width="34" stroke-linecap="round" opacity="0.45"/>
+        : mode.id === 'fantasma'
+          ? `<path d="M120 180 H420" stroke="${palette.snakeBody}" stroke-width="34" stroke-linecap="round" opacity="0.45"/>
            <circle cx="430" cy="180" r="26" fill="${palette.snakeBody}" opacity="0.8"/>
            <circle cx="436" cy="172" r="6" fill="#FFF"/><circle cx="438" cy="172" r="3" fill="#1B1340"/>`
-        : `<path d="M110 180 H360" stroke="${palette.snakeBody}" stroke-width="34" stroke-linecap="round"/>
+          : `<path d="M110 180 H360" stroke="${palette.snakeBody}" stroke-width="34" stroke-linecap="round"/>
            <circle cx="375" cy="180" r="26" fill="${palette.snakeBody}"/>
            <circle cx="382" cy="172" r="6" fill="#FFF"/><circle cx="384" cy="172" r="3" fill="#1B1340"/>
            <circle cx="510" cy="180" r="22" fill="#FF5148"/>`;
 
   const step2Extra =
-    mode.id === 'sin_paredes'
-      ? `<rect x="40" y="40" width="560" height="280" rx="16" fill="none" stroke="#0EA5E9" stroke-width="6" stroke-dasharray="14 8"/>
+    mode.id === 'portales'
+      ? `<path d="M75 180 H195" stroke="${palette.snakeBody}" stroke-width="30" stroke-linecap="round"/>
+         <ellipse cx="215" cy="180" rx="28" ry="52" fill="rgba(56,189,248,0.25)" stroke="#38BDF8" stroke-width="9"/>
+         <ellipse cx="410" cy="180" rx="28" ry="52" fill="rgba(251,146,60,0.25)" stroke="#FB923C" stroke-width="9"/>
+         <path d="M430 180 H505" stroke="${palette.snakeBody}" stroke-width="30" stroke-linecap="round"/>
+         <circle cx="515" cy="180" r="24" fill="${palette.snakeBody}"/><circle cx="522" cy="172" r="5" fill="#FFF"/><circle cx="524" cy="172" r="2.5" fill="#1B1340"/>
+         <path d="M250 180 H370" fill="none" stroke="#E2E8F0" stroke-width="5" stroke-dasharray="8 8"/>`
+      : mode.id === 'sin_paredes'
+        ? `<rect x="40" y="40" width="560" height="280" rx="16" fill="none" stroke="#0EA5E9" stroke-width="6" stroke-dasharray="14 8"/>
          <circle cx="130" cy="180" r="24" fill="#FF5148"/>
          <path d="M560 180 L470 180" stroke="${palette.snakeBody}" stroke-width="32" stroke-linecap="round"/>
          <circle cx="455" cy="180" r="26" fill="${palette.snakeBody}"/>`
-      : mode.id === 'fantasma'
-        ? `<path d="M170 250 V110 H360 V250 H210" fill="none" stroke="${palette.snakeBody}" stroke-width="30" stroke-linecap="round" opacity="0.5"/>
+        : mode.id === 'fantasma'
+          ? `<path d="M170 250 V110 H360 V250 H210" fill="none" stroke="${palette.snakeBody}" stroke-width="30" stroke-linecap="round" opacity="0.5"/>
            <circle cx="290" cy="110" r="26" fill="${palette.snakeBody}" opacity="0.85"/>
            <circle cx="290" cy="110" r="38" fill="none" stroke="#FFC93C" stroke-width="5" stroke-dasharray="8 6"/>`
-        : `<circle cx="320" cy="180" r="46" fill="rgba(255,210,63,0.35)"/>
+          : `<circle cx="320" cy="180" r="46" fill="rgba(255,210,63,0.35)"/>
            <polygon points="320,136 331,164 360,168 338,186 344,216 320,200 296,216 302,186 280,168 309,164" fill="#FFD23F" stroke="#B45309" stroke-width="4"/>
            <text x="320" y="270" text-anchor="middle" font-family="system-ui, sans-serif" font-size="24" font-weight="800" fill="#0C2423">Cada 7 frutas = +5 puntos</text>`;
 
   const step3Extra =
-    mode.id === 'fantasma'
-      ? `<circle cx="320" cy="175" r="56" fill="#0C2423" opacity="0.85"/>
+    mode.id === 'portales'
+      ? `<rect x="40" y="40" width="560" height="280" rx="16" fill="none" stroke="#38BDF8" stroke-width="6" stroke-dasharray="14 8"/>
+         <ellipse cx="525" cy="180" rx="24" ry="44" fill="rgba(251,146,60,0.28)" stroke="#FB923C" stroke-width="8"/>
+         <path d="M555 180 H605 M35 180 H125" stroke="#38BDF8" stroke-width="7" stroke-dasharray="8 6"/>
+         <circle cx="145" cy="180" r="24" fill="${palette.snakeBody}"/><circle cx="152" cy="172" r="5" fill="#FFF"/>
+         <text x="320" y="292" text-anchor="middle" font-family="system-ui, sans-serif" font-size="22" font-weight="800" fill="#FFFFFF">Portales + bordes envolventes</text>`
+      : mode.id === 'fantasma'
+        ? `<circle cx="320" cy="175" r="56" fill="#0C2423" opacity="0.85"/>
          <text x="320" y="185" text-anchor="middle" font-family="system-ui, sans-serif" font-size="30" font-weight="800" fill="#FFC93C">15×15 · Zen</text>`
-      : `<rect x="570" y="40" width="24" height="280" rx="8" fill="#0C2423"/>
+        : `<rect x="570" y="40" width="24" height="280" rx="8" fill="#0C2423"/>
          <circle cx="515" cy="180" r="28" fill="${palette.snakeBody}"/>
          <circle cx="515" cy="130" r="9" fill="#FFD23F"/><circle cx="555" cy="145" r="8" fill="#FFD23F"/><circle cx="480" cy="145" r="8" fill="#FFD23F"/>`;
 
-  const strategySvg = baseBody(
-    `<path d="M90 80 H530 V135 H140 V190 H530 V245 H140 V290 H530" fill="none" stroke="${palette.snakeBody}" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" opacity="0.82"/>
-     <circle cx="530" cy="290" r="20" fill="${palette.snakeBody}"/><circle cx="536" cy="284" r="5" fill="#FFF"/><circle cx="538" cy="284" r="2.5" fill="#1B1340"/>
-     <path d="M515 70 L535 80 L515 90" fill="none" stroke="#0C2423" stroke-width="5" stroke-linecap="round"/>`,
-  );
+  const strategySvg =
+    mode.id === 'portales'
+      ? baseBody(
+          `<path d="M70 190 H195" stroke="${palette.snakeBody}" stroke-width="28" stroke-linecap="round"/>
+           <ellipse cx="215" cy="190" rx="28" ry="54" fill="rgba(56,189,248,0.25)" stroke="#38BDF8" stroke-width="9"/>
+           <ellipse cx="385" cy="190" rx="28" ry="54" fill="rgba(251,146,60,0.25)" stroke="#FB923C" stroke-width="9"/>
+           <path d="M416 190 H520 V95" fill="none" stroke="#38BDF8" stroke-width="7" stroke-dasharray="10 7" stroke-linecap="round" stroke-linejoin="round"/>
+           <circle cx="520" cy="95" r="20" fill="#FF5148"/>
+           <text x="480" y="278" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">Salida libre + giro 90°</text>`,
+        )
+      : baseBody(
+          `<path d="M90 80 H530 V135 H140 V190 H530 V245 H140 V290 H530" fill="none" stroke="${palette.snakeBody}" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" opacity="0.82"/>
+           <circle cx="530" cy="290" r="20" fill="${palette.snakeBody}"/><circle cx="536" cy="284" r="5" fill="#FFF"/><circle cx="538" cy="284" r="2.5" fill="#1B1340"/>
+           <path d="M515 70 L535 80 L515 90" fill="none" stroke="#0C2423" stroke-width="5" stroke-linecap="round"/>`,
+        );
 
   const costumeSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
     <rect width="400" height="400" rx="28" fill="${palette.boardLight}"/>
@@ -302,6 +351,17 @@ try {
         .resize(280, 280)
         .toBuffer();
       await page.waitForTimeout(550);
+      frame3 = await sharp(await captureCanvasPng())
+        .resize(280, 280)
+        .toBuffer();
+    } else if (mode.id === 'portales') {
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(480);
+      frame2 = await sharp(await captureCanvasPng())
+        .resize(280, 280)
+        .toBuffer();
+      await page.keyboard.press('ArrowUp');
+      await page.waitForTimeout(420);
       frame3 = await sharp(await captureCanvasPng())
         .resize(280, 280)
         .toBuffer();

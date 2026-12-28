@@ -11,7 +11,7 @@ import {
 } from '@snake-juego/shared/constants';
 import { type ModeSpec } from '@snake-juego/shared/modes';
 
-export const PILOT_MODE_SLUGS = new Set(['clasico', 'sin-paredes', 'fantasma']);
+export const PILOT_MODE_SLUGS = new Set(['clasico', 'sin-paredes', 'fantasma', 'portales']);
 
 export interface ModeGuideContent {
   readonly introParagraphs: readonly string[];
@@ -279,5 +279,74 @@ export const MODE_GUIDES: Record<string, ModeGuideContent> = {
       'Al no producirse choque mortal, cuando tu cabeza pasa sobre tus segmentos en Fantasma no suena ningún impacto ni aparecen estrellas de mareo: Chispa simplemente se desliza entre su propio cuerpo luminoso y sigue adelante hacia la siguiente manzana.',
     characterBio:
       'Para la Noche Estrellada, Chispa se cubre con una sábana blanca etérea que flota suavemente mientras avanza. Conservar la suavidad visual y el sonido limpio de cada bocado convierte este modo en un respiro amable dentro del catálogo.',
+  },
+
+  portales: {
+    introParagraphs: [
+      'Portales añade un par de portales enlazados (A y B) al tablero de {{cols}}×{{rows}} casillas en la Noche Estrellada. Juega online gratis sin mods ni extensiones conservando la precisión del control clásico.',
+      'Al pisar un portal, Chispa sale por la casilla contigua del hermano sin cambiar su dirección. Con bordes envolventes, cada manzana ({{foodPoints}} punto) y la estrella dorada ({{bonusPoints}} puntos) abren atajos rápidos.',
+    ],
+    steps: [
+      {
+        title: '1. Localiza los dos portales',
+        caption: 'Dos portales fijos (A y B) aparecen en casillas libres de {{cols}}×{{rows}}.',
+      },
+      {
+        title: '2. Conserva tu dirección',
+        caption: 'Sales 1 casilla más allá del portal hermano con el mismo rumbo.',
+      },
+      {
+        title: '3. Aprovecha bordes envolventes',
+        caption: 'Los 4 bordes envuelven; morder tu cola al salir termina la partida.',
+      },
+    ],
+    classicDiffSummary:
+      'Añade 1 par de portales fijos por partida y sustituye las paredes por bordes envolventes; solo la autocolisión acaba la partida.',
+    controlsList: [
+      'Flechas o WASD: búfer de 2 giros para corregir tras cruzar un portal.',
+      'Móvil y tableta: desliza (24 px) o activa la cruceta flotante.',
+      'Atajos: P o Esc pausan; Enter o Espacio reinician con nueva pareja.',
+    ],
+    strategyTips: [
+      {
+        title: 'Revisa la casilla de salida antes de entrar',
+        detail:
+          'Mira la celda 1 paso por delante del portal hermano para confirmar que tu cola no la ocupa.',
+      },
+      {
+        title: 'Usa atajos para la fruta dorada',
+        detail:
+          'Cada {{bonusEveryFoods}} frutas brota una estrella de {{bonusPoints}} puntos durante {{bonusSeconds}} segundos.',
+      },
+      {
+        title: 'Despeja las 4 casillas de cada portal',
+        detail: 'No formes nudos junto a un portal para mantener ambas salidas abiertas.',
+      },
+      {
+        title: 'Combina portal y borde envolvente',
+        detail: 'Si un portal toca el borde de {{cols}}×{{rows}}, saldrás al lado opuesto.',
+      },
+      {
+        title: 'Lee el mapa al iniciar',
+        detail: 'Cada partida cambia la posición de los portales; revísalos al arrancar.',
+      },
+    ],
+    advancedTechnique: {
+      title: 'Lectura previa de la salida',
+      explanation:
+        'En {{cols}}×{{rows}} con 2 portales, el fallo común ocurre al emerger en un rumbo inesperado. Antes de entrar en A, visualiza 2 casillas desde B en ese sentido: si tienes margen para girar 90 grados, el atajo es seguro.',
+      caption: 'Comprueba margen de giro tras salir del portal opuesto.',
+    },
+    commonMistakes: [
+      'Entrar en un portal sin mirar si tu cola ocupa la casilla de salida.',
+      'Intentar girar 180 grados de golpe nada más aparecer.',
+      'Rodear un portal con espirales cerradas.',
+      'Cruzar a ciegas por la estrella dorada con menos de 2 segundos.',
+    ],
+    aftermathCaption: 'Impacto en Portales: salto, autocolisión y mareo.',
+    aftermathDescription:
+      'Con bordes envolventes en los 4 lados, solo pierdes al morder tu cuerpo. Al chocar, Chispa rebota con 4 estrellas sobre sus ojos y puedes reiniciar al instante.',
+    characterBio:
+      'En Noche Estrellada, Chispa lleva su Casco espacial translúcido. Cada salto suena futurista y el contraste mantiene legibles portales, cuerpo y manzanas.',
   },
 };
