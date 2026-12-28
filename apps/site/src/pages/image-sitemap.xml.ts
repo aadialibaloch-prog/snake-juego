@@ -51,6 +51,16 @@ ${trucosImgs.join('\n')}
   </url>`);
   }
 
+  if (existsSync(resolve(rootImgDir, 'como-jugar-movil-cruceta.avif'))) {
+    extraEntries.push(`  <url>
+    <loc>${SITE_CONFIG.siteUrl}/como-jugar/</loc>
+    <image:image>
+      <image:loc>${SITE_CONFIG.siteUrl}/images/como-jugar-movil-cruceta.avif</image:loc>
+      <image:caption>Vista real de Jugar Snake en teléfono móvil con tablero a pantalla completa y cruceta táctil activa</image:caption>
+    </image:image>
+  </url>`);
+  }
+
   const urlEntries = builtModes
     .map((m) => {
       const pageUrl = `${SITE_CONFIG.siteUrl}/modos/${m.slug}/`;

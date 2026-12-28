@@ -5,10 +5,60 @@ import {
   BONUS_EVERY_FOODS,
   BONUS_POINTS,
   FOOD_POINTS,
+  GRID_COLS,
+  GRID_ROWS,
+  MAX_NORMAL_APPLES,
   MODE_DIFFICULTY_SPEEDS,
+  MODES_DATA,
   SITE_CONFIG,
+  SPEED_STEP_FOODS,
+  SPEED_STEP_MS,
 } from '@snake-juego/shared';
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+const bonusSeconds = Math.round(BONUS_DURATION_MS / 1000);
+
+const PAGE_TITLE = 'Cómo Jugar a Snake: Reglas, Controles y Móvil | Jugar Snake';
+const PAGE_DESC =
+  'Aprende cómo jugar a Snake (la culebrita) paso a paso: controles PC y móvil, cruceta táctil, reglas, tableros, puntuación y juego sin internet.';
+
+const HOWTO_STEPS = [
+  {
+    name: 'Abre el tablero y arranca',
+    text: 'Entra en Jugar Snake y pulsa Jugar, cualquier tecla de dirección o desliza el dedo sobre el mapa.',
+  },
+  {
+    name: 'Come manzanas para crecer',
+    text: `Cada manzana roja suma ${FOOD_POINTS} punto y alarga el cuerpo de Chispa en una casilla, sin girar 180° en sentido contrario sobre tu propio cuello.`,
+  },
+  {
+    name: 'Evita choques y alarga la partida',
+    text: 'En el modo Clásico pierdes si chocas contra tu propio cuerpo o contra un muro sólido; en Sin paredes cruzas los bordes y en Fantasma atraviesas tu propia cola.',
+  },
+] as const;
+
+const COMO_JUGAR_FAQS = [
+  {
+    q: '¿Cómo se empieza a jugar a Snake sin descargar nada?',
+    a: 'Solo tienes que abrir Jugar Snake en el navegador de tu móvil u ordenador y pulsar Jugar o cualquier tecla de movimiento. El juego carga al instante y no pide registro.',
+  },
+  {
+    q: '¿Cómo se activa la cruceta de flechas en móvil o tableta?',
+    a: 'En dispositivos táctiles aparece un botón flotante con icono de flechas sobre el tablero. Tócalo para mostrar u ocultar la cruceta en pantalla; también puedes cambiar esta opción dentro de Ajustes.',
+  },
+  {
+    q: '¿Por qué no puedo girar hacia atrás (180°) de golpe?',
+    a: 'En Snake está prohibido invertir la dirección exactamente 180° en un solo paso porque chocarías de inmediato contra tu propio cuello. Para dar media vuelta, haz un giro perpendicular seguido del giro contrario (por ejemplo, arriba y luego izquierda).',
+  },
+  {
+    q: '¿Cómo puedo pasar mis récords y disfraces a otro dispositivo sin crear cuenta?',
+    a: 'Abre Ajustes dentro del juego, pulsa «Exportar código» para copiar tu respaldo y pégalo en «Importar código» en el nuevo móvil u ordenador.',
+  },
+  {
+    q: '¿Se puede jugar a Snake sin conexión a internet?',
+    a: 'Sí. Tras visitar la web una primera vez, los archivos esenciales quedan guardados en tu navegador (PWA) para que puedas jugar sin internet en cualquier momento.',
+  },
+] as const;
 
 const jsonLd = [
   {
@@ -23,13 +73,37 @@ const jsonLd = [
       },
     ],
   },
+  {
+    '@type': 'HowTo',
+    name: 'Cómo jugar a Snake en PC y móvil',
+    description: PAGE_DESC,
+    inLanguage: 'es-ES',
+    step: HOWTO_STEPS.map((step, index) => ({
+      '@type': 'HowToStep',
+      position: index + 1,
+      name: step.name,
+      text: step.text,
+    })),
+  },
+  {
+    '@type': 'FAQPage',
+    mainEntity: COMO_JUGAR_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  },
 ];
 ---
 
 <BaseLayout
-  title="Cómo Jugar a Snake: Reglas y Controles | Jugar Snake"
-  description="Aprende cómo jugar a Snake paso a paso: controles de teclado y móvil, tamaños de tablero, niveles de dificultad, fruta dorada y puntuación."
+  title={PAGE_TITLE}
+  description={PAGE_DESC}
   canonicalPath="/como-jugar/"
+  ogType="article"
   jsonLd={jsonLd}
 >
   <article class="mode-article">
@@ -40,87 +114,239 @@ const jsonLd = [
           <li aria-current="page">Cómo jugar</li>
         </ol>
       </nav>
-      <h1>Cómo jugar a Snake en {SITE_CONFIG.brandName}</h1>
+      <h1>Cómo jugar a Snake: reglas, controles en PC y móvil</h1>
       <p class="mode-lead">
-        Guía práctica con los controles reales del tablero, reglas de bordes, tamaños de mapa,
-        niveles de velocidad y consejos para principiantes.
+        Manual paso a paso del clásico juego de la serpiente (o culebrita) en{' '}
+        {SITE_CONFIG.brandName}: controles de teclado y móvil, reglas reales, ajustes de
+        accesibilidad y modo sin conexión.
       </p>
     </header>
 
+    <section class="mode-section-card" aria-labelledby="cj-pasos">
+      <h2 id="cj-pasos">1. Empieza a jugar a Snake en 3 pasos</h2>
+      <p>
+        Jugar al clásico <strong>Snake</strong> —también llamado{' '}
+        <strong>juego de la serpiente</strong> o <strong>la culebrita</strong>— no requiere
+        descargas ni cuenta de usuario:
+      </p>
+      <ol class="strategy-list">
+        <li>
+          <strong>Abre el tablero y arranca:</strong> entra en <a href="/">Jugar Snake</a> y pulsa{' '}
+          <strong>Jugar</strong>, cualquier tecla de dirección o desliza el dedo sobre el mapa.
+        </li>
+        <li>
+          <strong>Come manzanas para crecer:</strong> cada manzana roja suma{' '}
+          <strong>{FOOD_POINTS} punto</strong> y alarga el cuerpo de Chispa en una casilla.
+          Recuerda la regla básica de Snake: no puedes girar 180° en sentido contrario al instante
+          sobre tu propio cuello.
+        </li>
+        <li>
+          <strong>Evita choques y alarga la partida:</strong> en el{' '}
+          <a href="/modos/clasico/">modo Clásico</a> pierdes si chocas contra tu propio cuerpo o
+          contra un muro sólido; en variantes como <a href="/modos/sin-paredes/">Sin paredes</a>{' '}
+          puedes cruzar los bordes y en <a href="/modos/fantasma/">Fantasma</a> atraviesas tu
+          propia cola.
+        </li>
+      </ol>
+    </section>
+
     <section class="mode-section-card" aria-labelledby="cj-controles">
-      <h2 id="cj-controles">Controles en ordenador, móvil y tableta</h2>
+      <h2 id="cj-controles">2. Controles completos en ordenador, móvil y tableta</h2>
+
+      <h3>En ordenador (PC o portátil)</h3>
       <ul>
         <li>
-          <strong>Teclado:</strong> utiliza las teclas de flecha o <strong>W A S D</strong> para
-          girar. El búfer de entrada acepta hasta dos giros rápidos seguidos para hacer esquinas
-          cerradas sin perder pulsaciones.
+          <strong>Movimiento:</strong> usa las <strong>flechas de dirección</strong> o las teclas{' '}
+          <strong>W A S D</strong> para girar en cualquiera de las cuatro direcciones.
         </li>
         <li>
-          <strong>Pantalla táctil:</strong> desliza el dedo sobre cualquier punto del tablero para
-          cambiar de dirección sin provocar desplazamiento vertical de la página.
+          <strong>Búfer de 2 giros:</strong> el motor guarda hasta dos pulsaciones rápidas seguidas
+          para que puedas ejecutar giros cerrados en U sin perder respuesta.
         </li>
         <li>
-          <strong>Cruceta opcional:</strong> si prefieres botones visibles en móvil o tableta,
-          pulsa el botón flotante de flechas sobre el tablero (o actívalo en Ajustes).
-        </li>
-        <li>
-          <strong>Pausa y reinicio:</strong> pulsa <strong>P</strong> o <strong>Esc</strong> para
-          pausar la partida en curso y <strong>Espacio</strong> o <strong>Enter</strong> para
-          empezar o reiniciar al terminar.
+          <strong>Pausa y reinicio rápido:</strong> pulsa <strong>P</strong> o <strong>Esc</strong>{' '}
+          para pausar o reanudar, y <strong>Espacio</strong> o <strong>Enter</strong> para empezar o
+          reiniciar nada más terminar una partida.
         </li>
       </ul>
+
+      <h3>En móvil y tableta (gestos táctiles y cruceta opcional)</h3>
+      <ul>
+        <li>
+          <strong>Deslizamiento directo (swipe):</strong> desliza el dedo sobre cualquier zona del
+          tablero para girar al instante, sin provocar desplazamientos accidentales de la pantalla.
+        </li>
+        <li>
+          <strong>Cruceta táctil opcional:</strong> si prefieres botones visibles en pantalla, toca
+          el <strong>botón flotante de flechas</strong> (disponible únicamente en dispositivos
+          táctiles, y también configurable en <strong>Ajustes</strong>) para mostrar u ocultar la
+          cruceta en cualquier momento.
+        </li>
+      </ul>
+
+      <figure class="gameplay-capture">
+        <picture>
+          <source srcset="/images/como-jugar-movil-cruceta.avif" type="image/avif" />
+          <img
+            src="/images/como-jugar-movil-cruceta.webp"
+            width="760"
+            height="540"
+            loading="lazy"
+            decoding="async"
+            alt="Vista real de Jugar Snake en teléfono móvil mostrando el tablero a pantalla completa, el botón flotante de flechas y la cruceta táctil activa"
+          />
+        </picture>
+        <figcaption>
+          En móvil y tableta puedes jugar deslizando el dedo sobre el tablero o activar la cruceta
+          táctil con un toque desde el botón flotante.
+        </figcaption>
+      </figure>
     </section>
 
     <section class="mode-section-card" aria-labelledby="cj-ajustes">
-      <h2 id="cj-ajustes">Tamaños de tablero, frutas y dificultad</h2>
+      <h2 id="cj-ajustes">3. Tamaños de tablero, manzanas, velocidad y bordes</h2>
+      <p>Desde el menú de opciones y ajustes del tablero puedes adaptar cada partida a tu ritmo:</p>
       <ul>
         <li>
-          <strong>Tamaños de mapa:</strong> Pequeño ({BOARD_DIMENSIONS.small.label}), Normal (
-          {BOARD_DIMENSIONS.normal.label}) y Grande ({BOARD_DIMENSIONS.large.label}).
+          <strong>Tamaños de tablero:</strong> <strong>Pequeño ({BOARD_DIMENSIONS.small.label})</strong>{' '}
+          para partidas rápidas, <strong>Normal ({BOARD_DIMENSIONS.normal.label})</strong> para la
+          experiencia clásica estándar y <strong>Grande ({BOARD_DIMENSIONS.large.label})</strong> si
+          buscas más margen de maniobra.
         </li>
         <li>
-          <strong>Cantidad de manzanas simultáneas:</strong> puedes elegir 1, 3 o 5 manzanas en
-          pantalla desde el selector de Ajustes.
+          <strong>Manzanas simultáneas:</strong> elige entre <strong>1, 3 o 5 manzanas</strong> a la
+          vez en el mapa para cambiar el ritmo de recogida.
         </li>
         <li>
-          <strong>Niveles de velocidad:</strong> {MODE_DIFFICULTY_SPEEDS.calm.label} (
-          {MODE_DIFFICULTY_SPEEDS.calm.baseMs} ms), {MODE_DIFFICULTY_SPEEDS.normal.label} (
-          {MODE_DIFFICULTY_SPEEDS.normal.baseMs} ms) y {MODE_DIFFICULTY_SPEEDS.fast.label} (
-          {MODE_DIFFICULTY_SPEEDS.fast.baseMs} ms). La velocidad aumenta progresivamente cada 5
-          frutas.
+          <strong>Niveles de velocidad:</strong>{' '}
+          <strong>{MODE_DIFFICULTY_SPEEDS.calm.label}</strong> (empieza en{' '}
+          {MODE_DIFFICULTY_SPEEDS.calm.baseMs} ms hasta un tope de{' '}
+          {MODE_DIFFICULTY_SPEEDS.calm.floorMs} ms),{' '}
+          <strong>{MODE_DIFFICULTY_SPEEDS.normal.label}</strong> (
+          {MODE_DIFFICULTY_SPEEDS.normal.baseMs} ms hasta {MODE_DIFFICULTY_SPEEDS.normal.floorMs}{' '}
+          ms) y <strong>{MODE_DIFFICULTY_SPEEDS.fast.label}</strong> (
+          {MODE_DIFFICULTY_SPEEDS.fast.baseMs} ms hasta {MODE_DIFFICULTY_SPEEDS.fast.floorMs} ms).
+          Cada <strong>{SPEED_STEP_FOODS} frutas</strong> la serpiente acelera{' '}
+          <strong>{SPEED_STEP_MS} ms</strong> de forma progresiva.
         </li>
         <li>
-          <strong>Comportamiento de bordes:</strong> elige entre <em>Paredes sólidas</em> (chocar
-          contra el borde termina la partida) o <em>Sin paredes</em> (atraviesas el borde y sales
-          por el lado opuesto).
+          <strong>Bordes del mapa:</strong> alterna entre <strong>Paredes sólidas</strong> (el
+          choque contra el borde acaba la partida) y <strong>Sin paredes</strong> (cruzas un límite
+          y reapareces por el lado opuesto).
         </li>
       </ul>
     </section>
 
     <section class="mode-section-card" aria-labelledby="cj-puntuacion">
-      <h2 id="cj-puntuacion">Puntuación y fruta dorada</h2>
+      <h2 id="cj-puntuacion">4. Sistema de puntuación y fruta dorada con estrella</h2>
+      <ul>
+        <li>
+          <strong>Manzana normal:</strong> suma <strong>{FOOD_POINTS} punto</strong> y añade 1
+          segmento al cuerpo. En el tablero estándar de{' '}
+          <strong>
+            {GRID_COLS}×{GRID_ROWS}
+          </strong>{' '}
+          caben hasta <strong>{MAX_NORMAL_APPLES} manzanas normales</strong> antes de llenar el mapa
+          completo.
+        </li>
+        <li>
+          <strong>Fruta dorada con estrella:</strong> aparece cada{' '}
+          <strong>{BONUS_EVERY_FOODS} frutas normales</strong> y permanece{' '}
+          <strong>{bonusSeconds} segundos</strong> en pantalla. Si la recoges antes de que
+          desaparezca, suma <strong>{BONUS_POINTS} puntos extra</strong> a tu marcador.
+        </li>
+        <li>
+          <strong>Seguimiento de récords:</strong> tus mejores puntuaciones por modo, misiones y
+          rachas se guardan localmente y puedes consultarlas cuando quieras en{' '}
+          <a href="/mis-estadisticas/">Mis estadísticas</a>.
+        </li>
+      </ul>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="cj-accesibilidad">
+      <h2 id="cj-accesibilidad">
+        5. Ajustes, accesibilidad y cómo guardar tu progreso sin cuenta
+      </h2>
       <p>
-        Cada manzana normal suma <strong>{FOOD_POINTS} punto</strong> y alarga el cuerpo de Chispa en
-        una casilla. Cada <strong>{BONUS_EVERY_FOODS} manzanas</strong> aparece una estrella dorada
-        temporal durante <strong>{Math.round(BONUS_DURATION_MS / 1000)} segundos</strong> que
-        otorga <strong>{BONUS_POINTS} puntos</strong> adicionales si la recoges a tiempo.
+        En el panel <strong>Ajustes</strong> del juego tienes herramientas pensadas para jugar con
+        comodidad desde cualquier dispositivo:
+      </p>
+      <ul>
+        <li>
+          <strong>Temas visuales y accesibilidad:</strong> elige entre <strong>Laguna</strong>,{' '}
+          <strong>Pradera</strong>, <strong>Noche</strong>, <strong>Desierto</strong>, el modo{' '}
+          <strong>Retro monocromo</strong> y una paleta de <strong>Alto contraste</strong> pensada
+          para mejorar la lectura del tablero.
+        </li>
+        <li>
+          <strong>Comodidad y sonido:</strong> activa o desactiva{' '}
+          <strong>Movimiento reducido</strong>, <strong>Vibración</strong> háptica en móvil,{' '}
+          <strong>Ahorro de datos</strong> o ajusta el volumen por separado desde el{' '}
+          <strong>Mezclador de audio</strong> (música y efectos).
+        </li>
+        <li>
+          <strong>Exportar e importar código:</strong> como no necesitas crear cuenta, puedes pulsar{' '}
+          <strong>Exportar código</strong> en Ajustes para copiar una clave de respaldo e{' '}
+          <strong>Importar código</strong> en otro móvil u ordenador para trasladar tus récords y
+          aspectos desbloqueados.
+        </li>
+      </ul>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="cj-offline">
+      <h2 id="cj-offline">6. Cómo jugar a Snake sin internet e instalarlo como app (PWA)</h2>
+      <p>
+        {SITE_CONFIG.brandName} funciona como aplicación web progresiva (PWA). Basta con abrir la
+        web una vez con conexión para que el motor del juego y los modos queden guardados en caché:
+      </p>
+      <ul>
+        <li>
+          <strong>En Android (Chrome o Edge):</strong> abre el menú del navegador (<code>⋮</code>)
+          y pulsa <strong>Instalar aplicación</strong> o <strong>Añadir a pantalla de inicio</strong>.
+        </li>
+        <li>
+          <strong>En iPhone o iPad (Safari):</strong> toca el icono <strong>Compartir</strong> y
+          selecciona <strong>Añadir a la pantalla de inicio</strong>.
+        </li>
+      </ul>
+      <p>
+        A partir de ese momento podrás abrir el juego desde tu pantalla principal y jugar sin
+        cobertura en el metro, en avión o en modo avión.
       </p>
     </section>
 
-    <section class="mode-section-card" aria-labelledby="cj-tutorial">
-      <h2 id="cj-tutorial">Práctica rápida para principiantes</h2>
+    <section class="mode-section-card" aria-labelledby="cj-principiantes">
+      <h2 id="cj-principiantes">7. Primeros pasos recomendados para principiantes</h2>
       <p>
-        Si es tu primera partida, empieza en modo <strong>Clásico</strong> o{' '}
-        <strong>Sin paredes</strong> con velocidad <strong>Tranquilo</strong>. Acostúmbrate a girar
-        una casilla antes del borde y evita cruzar el centro del tablero en línea recta cuando tu
-        serpiente supere los 15 segmentos.
+        Si estás empezando, prueba primero el modo <strong>Clásico</strong> o{' '}
+        <strong>Sin paredes</strong> en velocidad <strong>Tranquilo</strong>. Acostúmbrate a girar
+        una casilla antes del borde y evita partir el tablero por la mitad cuando superes los 15
+        segmentos. Cuando domines los controles básicos, da el salto a nuestra guía de{' '}
+        <a href="/trucos/">trucos y estrategias para Snake</a>, explora los{' '}
+        <a href="/modos-de-juego/">{MODES_DATA.length} modos de juego</a> o reta a alguien en el
+        mismo teclado en <a href="/snake-2-jugadores/">Snake para 2 jugadores</a>.
       </p>
       <div class="game-island-actions">
         <a class="primary-cta" href="/jugar/?modo=clasico&dificultad=calm&jugar=1">
           Practicar en velocidad Tranquilo
         </a>
         <a class="secondary-cta" href="/trucos/">Ver trucos y estrategias</a>
+        <a class="secondary-cta" href="/modos-de-juego/">Explorar los {MODES_DATA.length} modos</a>
       </div>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="cj-faq">
+      <h2 id="cj-faq">Preguntas frecuentes sobre cómo jugar a Snake</h2>
+      <dl class="faq-list">
+        {
+          COMO_JUGAR_FAQS.map((item) => (
+            <div class="faq-item">
+              <dt>{item.q}</dt>
+              <dd>{item.a}</dd>
+            </div>
+          ))
+        }
+      </dl>
     </section>
   </article>
 </BaseLayout>
