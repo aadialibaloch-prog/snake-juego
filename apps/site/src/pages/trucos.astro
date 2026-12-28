@@ -1,6 +1,57 @@
 ---
-import { SITE_CONFIG } from '@snake-juego/shared';
+import {
+  BOARD_DIMENSIONS,
+  BOMBS_ARM_TICKS,
+  BOMBS_FUSE_TICKS,
+  BOMBS_SPAWN_EVERY_FOODS,
+  BONUS_DURATION_MS,
+  BONUS_EVERY_FOODS,
+  BONUS_POINTS,
+  CONTRARRELOJ_BONUS_SECONDS,
+  CONTRARRELOJ_START_SECONDS,
+  GRID_COLS,
+  GRID_ROWS,
+  INITIAL_SNAKE_LENGTH,
+  MAX_NORMAL_APPLES,
+  MODE_DIFFICULTY_SPEEDS,
+  SITE_CONFIG,
+  SPEED_STEP_FOODS,
+  SPEED_STEP_MS,
+  TOTAL_CELLS,
+  VERIFIED_DATE,
+} from '@snake-juego/shared';
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+const bonusSeconds = BONUS_DURATION_MS / 1000;
+const smallCells = BOARD_DIMENSIONS.small.cols * BOARD_DIMENSIONS.small.rows;
+const largeCells = BOARD_DIMENSIONS.large.cols * BOARD_DIMENSIONS.large.rows;
+
+const PAGE_TITLE = 'Trucos de Snake: Cómo Ganar y Llenar el Mapa | Jugar Snake';
+const PAGE_DESC =
+  'Aprende cómo ganar en Snake y llenar el tablero 15×15: ciclo hamiltoniano, zigzag con pasillo, búfer de 2 giros, velocidad real y fruta dorada.';
+
+const TRUCOS_FAQS = [
+  {
+    q: '¿Cuál es el mejor truco para ganar y llenar el tablero de Snake?',
+    a: 'Mantener un patrón ordenado en zigzag con un pasillo lateral de retorno y, en el tramo final, dirigir siempre la cabeza hacia el espacio que va liberando tu propia cola para no dividir el tablero en dos islas.',
+  },
+  {
+    q: `¿Cuántas manzanas caben como máximo en el tablero clásico de ${GRID_COLS}×${GRID_ROWS}?`,
+    a: `El tablero estándar tiene ${TOTAL_CELLS} casillas (${GRID_COLS}×${GRID_ROWS}) y la serpiente comienza con ${INITIAL_SNAKE_LENGTH} segmentos, por lo que caben un máximo de ${MAX_NORMAL_APPLES} manzanas normales hasta llenar por completo el mapa.`,
+  },
+  {
+    q: '¿Por qué el ciclo hamiltoniano funciona distinto en 15×15 que en 10×9?',
+    a: `Un ciclo hamiltoniano cerrado exige que el número total de casillas sea par. En ${BOARD_DIMENSIONS.small.label} (${smallCells} casillas) el circuito cierra exacto; en ${GRID_COLS}×${GRID_ROWS} (${TOTAL_CELLS} casillas, número impar) se recorren 14 columnas en zigzag más un pasillo lateral y se ajusta una casilla alterna al final.`,
+  },
+  {
+    q: '¿Cómo hacer giros cerrados en U sin chocar ni dejar huecos?',
+    a: 'Aprovecha el búfer de 2 giros del juego: pulsa la dirección perpendicular y justo después la dirección contraria (por ejemplo, arriba y luego izquierda) para ejecutar ambos giros en dos pasos consecutivos pegados a tu cuerpo.',
+  },
+  {
+    q: `¿Conviene siempre ir a por la fruta dorada de ${BONUS_POINTS} puntos?`,
+    a: `Solo si puedes recogerla en menos de ${bonusSeconds} segundos sin romper tu patrón ni encerrarte. En partidas avanzadas, ignorar una estrella arriesgada te permite sobrevivir muchas más manzanas y conseguir una puntuación final mayor.`,
+  },
+] as const;
 
 const jsonLd = [
   {
@@ -15,13 +66,36 @@ const jsonLd = [
       },
     ],
   },
+  {
+    '@type': 'Article',
+    headline: 'Trucos para Snake: estrategias para ganar y llenar el tablero',
+    description: PAGE_DESC,
+    url: `${SITE_CONFIG.siteUrl}/trucos/`,
+    mainEntityOfPage: `${SITE_CONFIG.siteUrl}/trucos/`,
+    inLanguage: 'es-ES',
+    dateModified: VERIFIED_DATE,
+    author: { '@id': `${SITE_CONFIG.siteUrl}/#organization` },
+    publisher: { '@id': `${SITE_CONFIG.siteUrl}/#organization` },
+  },
+  {
+    '@type': 'FAQPage',
+    mainEntity: TRUCOS_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  },
 ];
 ---
 
 <BaseLayout
-  title="Trucos y Estrategias para Snake | Jugar Snake"
-  description="Mejora tu récord en Snake con técnicas reales: giros en dos tiempos, uso del espacio en zigzag, gestión de la fruta dorada y errores que debes evitar."
+  title={PAGE_TITLE}
+  description={PAGE_DESC}
   canonicalPath="/trucos/"
+  ogType="article"
   jsonLd={jsonLd}
 >
   <article class="mode-article">
@@ -32,72 +106,274 @@ const jsonLd = [
           <li aria-current="page">Trucos</li>
         </ol>
       </nav>
-      <h1>Trucos y estrategias para conseguir más puntos en Snake</h1>
+      <h1>Trucos para Snake: estrategias para ganar y llenar el tablero</h1>
       <p class="mode-lead">
-        Técnicas prácticas aplicables al motor de {SITE_CONFIG.brandName} para alargar tus partidas
-        y evitar los bloqueos más frecuentes.
+        Guía práctica basada en las reglas reales de {SITE_CONFIG.brandName}: domina el patrón en
+        zigzag, el ciclo hamiltoniano, el búfer de dos giros y la gestión del tramo final.
       </p>
     </header>
 
-    <section class="mode-section-card" aria-labelledby="tr-doble">
-      <h2 id="tr-doble">1. Domina el giro en dos tiempos (búfer de entrada)</h2>
+    <section class="mode-section-card" aria-labelledby="tr-ritmo">
+      <h2 id="tr-ritmo">
+        1. Cómo funciona el ritmo real de una partida (tablero, velocidad y fruta dorada)
+      </h2>
       <p>
-        Para realizar una vuelta en U de ancho mínimo y regresar pegado a tu propio cuerpo, pulsa el
-        primer giro perpendicular seguido casi de inmediato por el giro contrario. El búfer interno
-        encolará ambos movimientos en ticks consecutivos sin obligarte a calcular el milisegundo
-        exacto.
+        Antes de memorizar patrones, conviene conocer los números exactos del motor de{' '}
+        <a href="/">Jugar Snake</a>. Todos los consejos de esta guía —válidos tanto si lo llamas{' '}
+        <strong>Snake</strong>, <strong>juego de la serpiente</strong> o{' '}
+        <strong>juego de la culebrita</strong>— se apoyan en tres reglas verificadas:
+      </p>
+      <ul>
+        <li>
+          <strong>Tamaños de tablero:</strong> en <strong>Pequeño ({BOARD_DIMENSIONS.small.label})</strong>{' '}
+          hay {smallCells} casillas (lado par); en <strong>Normal ({GRID_COLS}×{GRID_ROWS})</strong>{' '}
+          hay {TOTAL_CELLS} casillas y un máximo de <strong>{MAX_NORMAL_APPLES} manzanas normales</strong>{' '}
+          (empiezas con longitud {INITIAL_SNAKE_LENGTH}); en{' '}
+          <strong>Grande ({BOARD_DIMENSIONS.large.label})</strong> hay {largeCells} casillas.
+        </li>
+        <li>
+          <strong>Curva de aceleración:</strong> cada <strong>{SPEED_STEP_FOODS} manzanas</strong>{' '}
+          la serpiente acelera <strong>{SPEED_STEP_MS} ms</strong> por paso hasta llegar a su
+          velocidad tope:
+          <ul>
+            <li>
+              <strong>{MODE_DIFFICULTY_SPEEDS.calm.label}:</strong> empieza en{' '}
+              {MODE_DIFFICULTY_SPEEDS.calm.baseMs} ms y llega a un tope de{' '}
+              {MODE_DIFFICULTY_SPEEDS.calm.floorMs} ms.
+            </li>
+            <li>
+              <strong>{MODE_DIFFICULTY_SPEEDS.normal.label}:</strong> empieza en{' '}
+              {MODE_DIFFICULTY_SPEEDS.normal.baseMs} ms y llega a un tope de{' '}
+              {MODE_DIFFICULTY_SPEEDS.normal.floorMs} ms.
+            </li>
+            <li>
+              <strong>{MODE_DIFFICULTY_SPEEDS.fast.label}:</strong> empieza en{' '}
+              {MODE_DIFFICULTY_SPEEDS.fast.baseMs} ms y alcanza el mismo tope de{' '}
+              {MODE_DIFFICULTY_SPEEDS.fast.floorMs} ms mucho antes.
+            </li>
+          </ul>
+        </li>
+        <li>
+          <strong>Fruta dorada con estrella:</strong> aparece cada{' '}
+          <strong>{BONUS_EVERY_FOODS} frutas normales</strong>, permanece{' '}
+          <strong>{bonusSeconds} segundos</strong> en pantalla y suma{' '}
+          <strong>+{BONUS_POINTS} puntos extra</strong>.
+        </li>
+      </ul>
+      <p>
+        Conocer ese techo de velocidad ({MODE_DIFFICULTY_SPEEDS.normal.floorMs} ms en Normal y
+        Rápido) cambia la estrategia: al principio puedes ir recto a por cada manzana, pero a partir
+        de 60–80 puntos conviene pasar a un recorrido ordenado antes de que el mapa se quede sin
+        espacio.
       </p>
     </section>
 
-    <section class="mode-section-card" aria-labelledby="tr-espacio">
-      <h2 id="tr-espacio">2. Maximiza el espacio con franjas en zigzag</h2>
+    <section class="mode-section-card" aria-labelledby="tr-patron">
+      <h2 id="tr-patron">
+        2. El patrón en zigzag y el ciclo hamiltoniano (cómo llenar el tablero)
+      </h2>
+      <p>
+        El método más fiable para superar tus récords —e incluso llenar el mapa completo— consiste
+        en ordenar tu cuerpo en franjas paralelas que recorran el tablero sin cruzarse jamás.
+      </p>
+
+      <h3>En tablero par ({BOARD_DIMENSIONS.small.label}): ciclo hamiltoniano cerrado</h3>
+      <p>
+        Cuando al menos uno de los lados del tablero es par (como las {BOARD_DIMENSIONS.small.cols}{' '}
+        columnas del mapa <strong>{BOARD_DIMENSIONS.small.label}</strong>), existe un{' '}
+        <strong>ciclo hamiltoniano</strong> exacto: un circuito cerrado que visita las {smallCells}{' '}
+        casillas una sola vez y vuelve al punto de inicio. Si sigues ese recorrido de forma estricta,
+        es matemáticamente imposible encerrarte a ti mismo.
+      </p>
+
+      <h3>
+        En tablero {GRID_COLS}×{GRID_ROWS} (y {BOARD_DIMENSIONS.large.label}): zigzag de 14 columnas
+        + pasillo de retorno
+      </h3>
+      <p>
+        El tablero estándar <strong>{GRID_COLS}×{GRID_ROWS}</strong> tiene {TOTAL_CELLS} casillas
+        (impar × impar), por lo que no admite un ciclo cerrado perfecto que pase por todas las
+        celdas a la vez. Para resolverlo sin quedarte atrapado en las últimas 15 manzanas:
+      </p>
+      <ol class="strategy-list">
+        <li>
+          <strong>Recorre 14 columnas en zigzag</strong> de arriba abajo dejando siempre{' '}
+          <strong>1 columna lateral libre</strong> como pasillo de vuelta al extremo opuesto.
+        </li>
+        <li>
+          <strong>Alterna la casilla sobrante</strong> en el último giro del zigzag cuando la
+          serpiente ya cubra casi todo el mapa, entrando en esa celda solo cuando aparezca la
+          manzana o necesites ajustar la paridad.
+        </li>
+        <li>
+          <strong>Recorta camino solo al principio:</strong> mientras el cuerpo sea corto (menos de
+          un tercio del tablero), puedes atajar hacia la manzana siempre que no bloquees el pasillo
+          de retorno.
+        </li>
+      </ol>
+
+      <figure class="gameplay-capture">
+        <img
+          src="/images/trucos-patron-zigzag-15x15.svg"
+          width="640"
+          height="360"
+          loading="lazy"
+          decoding="async"
+          alt="Diagrama del patrón en zigzag para llenar el tablero de Snake 15×15 dejando una columna libre como pasillo de retorno"
+        />
+        <figcaption>
+          Patrón recomendado en 15×15: 14 franjas en zigzag y un pasillo lateral reservado para
+          volver sin cruzarte contigo mismo.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="tr-doble">
+      <h2 id="tr-doble">3. Domina el giro en dos tiempos (búfer de entrada)</h2>
+      <p>
+        Uno de los errores que más huecos inutilizables genera es dejar una fila vacía de 1 casilla
+        entre dos tramos de tu propio cuerpo. Para clavar una <strong>vuelta en U de ancho mínimo</strong>{' '}
+        (regresar pegado a tu cuerpo sin dejar hueco):
+      </p>
       <ul>
         <li>
-          <strong>Deja una columna libre como vía de escape:</strong> en tableros de 15×15 (número
-          impar de casillas), recorre 14 columnas en zigzag y reserva un pasillo lateral para volver
-          al extremo opuesto sin encerrarte.
+          Pulsa el primer giro perpendicular y, acto seguido, el giro contrario en la misma
+          fracción de segundo (por ejemplo, <strong>↑</strong> y justo después <strong>←</strong>).
         </li>
         <li>
-          <strong>Persigue la punta de tu cola:</strong> cuando queden pocos huecos libres, dirige la
-          cabeza hacia la celda que acaba de liberar tu propia cola; mientras la sigas siempre
-          tendrás salida.
+          El motor cuenta con un <strong>búfer de 2 giros consecutivos</strong>: guarda ambas
+          órdenes y las ejecuta en dos ticks seguidos con precisión exacta, sin obligarte a calcular
+          el milisegundo del giro.
         </li>
         <li>
-          <strong>No dividas el mapa en dos islas:</strong> evita cruzar por el centro de pared a
-          pared salvo que la cola ya esté despejando el paso detrás de ti.
+          En móvil, el mismo principio funciona con dos gestos cortos encadenados o tocando la
+          cruceta táctil. Si necesitas repasar todos los atajos de teclado y controles táctiles,
+          consulta la guía de <a href="/como-jugar/">cómo jugar a Snake</a>.
+        </li>
+      </ul>
+
+      <figure class="gameplay-capture">
+        <img
+          src="/images/trucos-giro-bufer.svg"
+          width="640"
+          height="300"
+          loading="lazy"
+          decoding="async"
+          alt="Comparativa visual entre un giro en U compacto usando el búfer de dos pulsaciones y un giro tardío que deja un hueco muerto de una casilla"
+        />
+        <figcaption>
+          A la izquierda, giro en U pegado al cuerpo gracias al búfer de 2 entradas; a la derecha,
+          un hueco muerto de 1 casilla que complica el tramo final.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="tr-cola">
+      <h2 id="tr-cola">4. Regla de oro en el tramo final: persigue siempre tu propia cola</h2>
+      <p>
+        Cuando superas el 60 % o 70 % del tablero ocupado, la manzana deja de ser la prioridad
+        inmediata. Tu objetivo principal pasa a ser{' '}
+        <strong>mantener una ruta abierta hacia la punta de tu cola</strong>:
+      </p>
+      <ul>
+        <li>
+          <strong>No partas el mapa en dos islas:</strong> cruzar el centro de pared a pared divide
+          el espacio libre en dos mitades; si tu cola queda en la mitad contraria a la que entras,
+          te quedarás sin salida en pocos segundos.
+        </li>
+        <li>
+          <strong>Sigue el espacio que acaba de quedar libre:</strong> en cada paso, la cola libera
+          una casilla nueva. Mientras tu cabeza pueda llegar a la posición de la cola, siempre
+          existirá un camino de escape.
+        </li>
+        <li>
+          <strong>Aplana los bordes antes de cerrar el centro:</strong> mantén tu cuerpo pegado al
+          perímetro exterior para que el espacio libre permanezca agrupado en un solo bloque grande y
+          manejable.
         </li>
       </ul>
     </section>
 
     <section class="mode-section-card" aria-labelledby="tr-dorada">
-      <h2 id="tr-dorada">3. Cuándo ir a por la fruta dorada (y cuándo ignorarla)</h2>
+      <h2 id="tr-dorada">
+        5. Cuándo ir a por la fruta dorada (+{BONUS_POINTS} puntos) y cuándo ignorarla
+      </h2>
       <p>
-        La estrella dorada vale 5 puntos y permanece 6 segundos en el mapa. Si ir a por ella te
-        obliga a crear un nudo en el centro del tablero o a doblar sobre un pasillo estrecho,
-        déjala pasar: sobrevivir diez manzanas más compensa con creces esos 5 puntos.
+        La estrella dorada aparece cada <strong>{BONUS_EVERY_FOODS} frutas normales</strong>, dura{' '}
+        <strong>{bonusSeconds} segundos</strong> y vale <strong>{BONUS_POINTS} puntos</strong> (como
+        cinco manzanas normales sin alargar tanto tu cuerpo de golpe). Sin embargo, perseguirla a
+        ciegas arruina muchas partidas largas:
       </p>
-    </section>
-
-    <section class="mode-section-card" aria-labelledby="tr-errores">
-      <h2 id="tr-errores">4. Errores comunes y estrategias por modo</h2>
       <ul>
         <li>
-          <strong>Sin paredes y Portales:</strong> recuerda observar el lado opuesto del tablero
-          antes de cruzar una frontera para no chocar de frente con tu propia cola.
+          <strong>Ve a por ella</strong> en los primeros compases de la partida o cuando caiga
+          dentro de tu trayectoria natural en zigzag.
         </li>
         <li>
-          <strong>Bombas y Ladrillos:</strong> mantén rutas abiertas alrededor de los obstáculos en
-          lugar de rodear una esquina sin visibilidad de salida.
+          <strong>Déjala pasar</strong> si alcanzarla te obliga a doblar sobre el centro, cortar el
+          mapa en dos o abandonar el pasillo de retorno cuando ya llevas una serpiente larga:
+          sobrevivir diez manzanas más compensa sobradamente esos {BONUS_POINTS} puntos.
+        </li>
+      </ul>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="tr-modos">
+      <h2 id="tr-modos">6. Estrategias rápidas según el modo de juego</h2>
+      <p>
+        Cada variante cambia qué decisión es más rentable. Estas pautas te ayudarán a adaptarte
+        rápido:
+      </p>
+      <ul>
+        <li>
+          <strong><a href="/modos/clasico/">Modo Clásico</a>:</strong> prioriza el zigzag ordenado
+          desde la manzana 40–50 y usa el búfer de dos giros para no desperdiciar columnas.
         </li>
         <li>
-          <strong>Contrarreloj:</strong> prioriza trayectorias rectas hacia la siguiente manzana y
-          usa el giro doble solo cuando la fruta aparezca detrás de tu cuerpo.
+          <strong><a href="/modos/sin-paredes/">Sin paredes</a>:</strong> aprovecha los bordes para
+          acortar distancias hacia la manzana, pero comprueba siempre el lado opuesto del tablero
+          antes de cruzar para no toparte de frente con tu propia cola.
+        </li>
+        <li>
+          <strong><a href="/modos/fantasma/">Fantasma</a>:</strong> puedes atravesar tu propio
+          cuerpo sin perder, así que el único peligro real son los cuatro muros exteriores; evita
+          acelerar en paralelo pegado a una pared sin margen de giro.
+        </li>
+        <li>
+          <strong>Bombas y Ladrillos:</strong> en Bombas aparecen nuevas cargas cada{' '}
+          {BOMBS_SPAWN_EVERY_FOODS} frutas (se arman en {BOMBS_ARM_TICKS} ticks y detonan a los{' '}
+          {BOMBS_FUSE_TICKS}); mantén rutas abiertas alrededor de los obstáculos en lugar de rodear
+          esquinas ciegas.
+        </li>
+        <li>
+          <strong>Contrarreloj:</strong> empiezas con <strong>{CONTRARRELOJ_START_SECONDS} segundos</strong>{' '}
+          y cada fruta suma <strong>{CONTRARRELOJ_BONUS_SECONDS} segundos</strong>; aquí conviene ir
+          en línea recta hacia cada manzana en vez de dar rodeos largos por el perímetro.
+        </li>
+        <li>
+          <strong><a href="/snake-2-jugadores/">Snake para 2 jugadores</a>:</strong> en duelo local
+          no hace falta llenar el tablero; prioriza dominar el centro del mapa 19×15 y usar tu
+          cuerpo para cortar el paso al rival.
         </li>
       </ul>
       <div class="game-island-actions">
-        <a class="primary-cta" href="/modos-de-juego/">Explorar los 22 modos</a>
+        <a class="primary-cta" href="/">Jugar ahora en Clásico</a>
+        <a class="secondary-cta" href="/modos-de-juego/">Explorar los 22 modos</a>
         <a class="secondary-cta" href="/reto-diario/">Probar el Reto diario</a>
       </div>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="tr-faq">
+      <h2 id="tr-faq">Preguntas frecuentes sobre trucos para Snake</h2>
+      <dl class="faq-list">
+        {
+          TRUCOS_FAQS.map((item) => (
+            <div class="faq-item">
+              <dt>{item.q}</dt>
+              <dd>{item.a}</dd>
+            </div>
+          ))
+        }
+      </dl>
     </section>
   </article>
 </BaseLayout>

@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="arrow-dark" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#0C2423"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#0E7A69"/>
+    </marker>
+  </defs>
+
+  <!-- Outer card -->
+  <rect width="640" height="360" rx="20" fill="#0C2423"/>
+  <rect x="20" y="18" width="600" height="324" rx="14" fill="#B8ECD4"/>
+
+  <!-- Subtle checkerboard bands for visual depth -->
+  <g opacity="0.55" fill="#A6E0C8">
+    <rect x="44" y="54" width="60" height="232" rx="6"/>
+    <rect x="164" y="54" width="60" height="232" rx="6"/>
+    <rect x="284" y="54" width="60" height="232" rx="6"/>
+    <rect x="404" y="54" width="60" height="232" rx="6"/>
+  </g>
+
+  <!-- Highlighted reserved return corridor (col 15) -->
+  <rect x="524" y="54" width="68" height="232" rx="10" fill="#D5F5E7" stroke="#0E7A69" stroke-width="3" stroke-dasharray="8 6"/>
+
+  <!-- Title pills -->
+  <rect x="44" y="28" width="196" height="22" rx="11" fill="#0C2423"/>
+  <text x="142" y="43" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">14 columnas en zigzag</text>
+
+  <rect x="488" y="28" width="118" height="22" rx="11" fill="#0E7A69"/>
+  <text x="547" y="43" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">Pasillo de retorno</text>
+
+  <!-- Zigzag snake body path -->
+  <path
+    d="M 74 264 V 88 H 134 V 256 H 194 V 88 H 254 V 256 H 314 V 88 H 374 V 256 H 434 V 88 H 494 V 256"
+    fill="none"
+    stroke="#7B5CFF"
+    stroke-width="26"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Subtle inner sheen along body -->
+  <path
+    d="M 74 264 V 88 H 134 V 256 H 194 V 88 H 254 V 256 H 314 V 88 H 374 V 256 H 434 V 88 H 494 V 256"
+    fill="none"
+    stroke="#9A82FF"
+    stroke-width="6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    opacity="0.45"
+  />
+
+  <!-- Flow arrows inside zigzag -->
+  <line x1="74" y1="205" x2="74" y2="155" stroke="#FFFFFF" stroke-width="2.5" opacity="0.85" marker-end="url(#arrow-dark)"/>
+  <line x1="134" y1="135" x2="134" y2="185" stroke="#FFFFFF" stroke-width="2.5" opacity="0.85" marker-end="url(#arrow-dark)"/>
+  <line x1="254" y1="135" x2="254" y2="185" stroke="#FFFFFF" stroke-width="2.5" opacity="0.85" marker-end="url(#arrow-dark)"/>
+  <line x1="374" y1="135" x2="374" y2="185" stroke="#FFFFFF" stroke-width="2.5" opacity="0.85" marker-end="url(#arrow-dark)"/>
+  <line x1="494" y1="135" x2="494" y2="185" stroke="#FFFFFF" stroke-width="2.5" opacity="0.85" marker-end="url(#arrow-dark)"/>
+
+  <!-- Chispa head entering bottom turn toward return lane -->
+  <circle cx="494" cy="256" r="18" fill="#5E41E6"/>
+  <circle cx="499" cy="251" r="4.8" fill="#FFFFFF"/>
+  <circle cx="499" cy="261" r="4.8" fill="#FFFFFF"/>
+  <circle cx="501" cy="251" r="2.3" fill="#1B1340"/>
+  <circle cx="501" cy="261" r="2.3" fill="#1B1340"/>
+
+  <!-- Return loop arrow inside reserved corridor -->
+  <path
+    d="M 520 256 H 558 V 74 H 74"
+    fill="none"
+    stroke="#0E7A69"
+    stroke-width="4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-dasharray="9 6"
+    marker-end="url(#arrow-teal)"
+  />
+
+  <!-- Apple waiting in corridor / lane -->
+  <circle cx="558" cy="172" r="11" fill="#E0343B"/>
+  <path d="M 558 161 Q 561 154 566 155" fill="none" stroke="#0E7A69" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Tail label and bottom legend -->
+  <circle cx="74" cy="264" r="7" fill="#FFFFFF" opacity="0.9"/>
+  <text x="74" y="302" text-anchor="middle" fill="#0C2423" font-size="11.5" font-weight="700">Cola (salida)</text>
+  <text x="320" y="324" text-anchor="middle" fill="#0C2423" font-size="12" font-weight="700">Mantén el pasillo derecho libre para volver al inicio sin encerrarte</text>
+  <text x="494" y="302" text-anchor="middle" fill="#0C2423" font-size="11.5" font-weight="700">Cabeza</text>
+</svg>

@@ -26,6 +26,31 @@ export function GET() {
   </url>`);
   }
 
+  const trucosImgs = [
+    {
+      file: 'trucos-patron-zigzag-15x15.svg',
+      caption: 'Patrón en zigzag con pasillo de retorno para llenar el tablero de Snake 15×15',
+    },
+    {
+      file: 'trucos-giro-bufer.svg',
+      caption: 'Giro en U compacto con búfer de dos pulsaciones en Snake',
+    },
+  ]
+    .filter((img) => existsSync(resolve(rootImgDir, img.file)))
+    .map(
+      (img) => `    <image:image>
+      <image:loc>${SITE_CONFIG.siteUrl}/images/${img.file}</image:loc>
+      <image:caption>${img.caption}</image:caption>
+    </image:image>`,
+    );
+
+  if (trucosImgs.length > 0) {
+    extraEntries.push(`  <url>
+    <loc>${SITE_CONFIG.siteUrl}/trucos/</loc>
+${trucosImgs.join('\n')}
+  </url>`);
+  }
+
   const urlEntries = builtModes
     .map((m) => {
       const pageUrl = `${SITE_CONFIG.siteUrl}/modos/${m.slug}/`;
