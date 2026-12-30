@@ -61,6 +61,16 @@ ${trucosImgs.join('\n')}
   </url>`);
   }
 
+  if (existsSync(resolve(rootImgDir, 'snake-nokia-retro.avif'))) {
+    extraEntries.push(`  <url>
+    <loc>${SITE_CONFIG.siteUrl}/snake-nokia/</loc>
+    <image:image>
+      <image:loc>${SITE_CONFIG.siteUrl}/images/snake-nokia-retro.avif</image:loc>
+      <image:caption>Captura real del modo Retro monocromo estilo Nokia 3310 en Jugar Snake</image:caption>
+    </image:image>
+  </url>`);
+  }
+
   const urlEntries = builtModes
     .map((m) => {
       const pageUrl = `${SITE_CONFIG.siteUrl}/modos/${m.slug}/`;

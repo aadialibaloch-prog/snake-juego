@@ -777,6 +777,10 @@ button:focus-visible {
   gap: 20px;
 }
 
+.mode-article > * {
+  min-width: 0;
+}
+
 .mode-header-card,
 .mode-section-card,
 .mode-media-card,
@@ -903,6 +907,23 @@ button:focus-visible {
 
 .gameplay-capture img {
   margin: 0 auto;
+}
+
+.code-block {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 12px 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #0c2423;
+  color: #e9f9f1;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.code-block code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre;
 }
 
 .gameplay-capture,

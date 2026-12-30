@@ -147,6 +147,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
 
 export function resolvePalette(envId: string, snakeColorId: string): ThemePalette {
   const env = THEMES[envId as ThemeId] ?? THEMES.laguna;
+  if (envId === 'retro' || envId === 'alto_contraste') return env;
   const snake = SNAKE_COLORS[snakeColorId] ?? SNAKE_COLORS['violeta']!;
   return {
     ...env,

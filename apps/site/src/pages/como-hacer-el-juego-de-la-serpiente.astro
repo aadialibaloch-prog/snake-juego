@@ -1,0 +1,328 @@
+---
+import { SITE_CONFIG, VERIFIED_DATE } from '@snake-juego/shared';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const PAGE_TITLE = 'Cómo Hacer el Juego de Snake en HTML y Python | Jugar Snake';
+const PAGE_DESC =
+  'Tutorial paso a paso para programar el juego de la serpiente (Snake) desde cero en HTML5 Canvas con JavaScript y en Python con Pygame, con código.';
+
+const htmlCode = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mini Snake JS</title>
+  <style>
+    body { margin: 0; display: grid; place-items: center; height: 100vh; background: #0c2423; }
+    canvas { background: #b8ecd4; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="300" height="300"></canvas>
+  <script>
+    const ctx = document.getElementById('c').getContext('2d');
+    const S = 20, N = 15;
+    let snake = [{ x: 7, y: 7 }, { x: 6, y: 7 }, { x: 5, y: 7 }];
+    let dir = { x: 1, y: 0 }, next = dir, food = spawn(), score = 0;
+
+    function spawn() {
+      let cell;
+      do {
+        cell = { x: Math.floor(Math.random() * N), y: Math.floor(Math.random() * N) };
+      } while (snake.some((p) => p.x === cell.x && p.y === cell.y));
+      return cell;
+    }
+
+    addEventListener('keydown', (e) => {
+      const m = { ArrowUp:[0,-1], w:[0,-1], ArrowDown:[0,1], s:[0,1],
+                  ArrowLeft:[-1,0], a:[-1,0], ArrowRight:[1,0], d:[1,0] }[e.key];
+      if (m && (m[0] !== -dir.x || m[1] !== -dir.y)) next = { x: m[0], y: m[1] };
+    });
+
+    setInterval(() => {
+      dir = next;
+      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+      const hitWall = head.x < 0 || head.y < 0 || head.x >= N || head.y >= N;
+      const hitSelf = snake.some((p) => p.x === head.x && p.y === head.y);
+      if (hitWall || hitSelf) {
+        snake = [{ x: 7, y: 7 }, { x: 6, y: 7 }, { x: 5, y: 7 }];
+        dir = next = { x: 1, y: 0 }; food = spawn(); score = 0; return;
+      }
+      snake.unshift(head);
+      if (head.x === food.x && head.y === food.y) { score++; food = spawn(); }
+      else snake.pop();
+
+      ctx.clearRect(0, 0, 300, 300);
+      ctx.fillStyle = '#e0343b';
+      ctx.fillRect(food.x * S + 2, food.y * S + 2, S - 4, S - 4);
+      ctx.fillStyle = '#7b5cff';
+      snake.forEach((p) => ctx.fillRect(p.x * S + 1, p.y * S + 1, S - 2, S - 2));
+      ctx.fillStyle = '#0c2423';
+      ctx.fillText('Puntos: ' + score, 8, 16);
+    }, 140);
+  </script>
+</body>
+</html>`;
+
+const pythonCode = `import random, sys, pygame
+
+pygame.init()
+S, N = 20, 15
+screen = pygame.display.set_mode((S * N, S * N))
+clock = pygame.time.Clock()
+
+def reset():
+    return [(7, 7), (6, 7), (5, 7)], (1, 0), spawn([(7, 7), (6, 7), (5, 7)])
+
+def spawn(body):
+    while True:
+        c = (random.randrange(N), random.randrange(N))
+        if c not in body:
+            return c
+
+snake, dir_, food = reset()
+while True:
+    for e in pygame.event.get():
+        if e.type == pygame.QUIT:
+            pygame.quit(); sys.exit()
+        if e.type == pygame.KEYDOWN:
+            nxt = {pygame.K_UP:(0,-1), pygame.K_DOWN:(0,1),
+                   pygame.K_LEFT:(-1,0), pygame.K_RIGHT:(1,0)}.get(e.key)
+            if nxt and (nxt[0] != -dir_[0] or nxt[1] != -dir_[1]):
+                dir_ = nxt
+
+    hx, hy = snake[0][0] + dir_[0], snake[0][1] + dir_[1]
+    if not (0 <= hx < N and 0 <= hy < N) or (hx, hy) in snake:
+        snake, dir_, food = reset()
+    else:
+        snake.insert(0, (hx, hy))
+        if (hx, hy) == food:
+            food = spawn(snake)
+        else:
+            snake.pop()
+
+    screen.fill((184, 236, 212))
+    pygame.draw.rect(screen, (224, 52, 59), (food[0]*S+2, food[1]*S+2, S-4, S-4))
+    for x, y in snake:
+        pygame.draw.rect(screen, (123, 92, 255), (x*S+1, y*S+1, S-2, S-2))
+    pygame.display.flip()
+    clock.tick(8)`;
+
+const CODE_FAQS = [
+  {
+    q: '¿Qué lenguaje es más fácil para hacer el juego de la serpiente por primera vez?',
+    a: 'HTML5 con JavaScript es ideal porque no requiere instalar compiladores ni librerías: guardas el archivo como snake.html y lo abres con doble clic en cualquier navegador. Python con Pygame es igual de claro si prefieres programar en consola.',
+  },
+  {
+    q: '¿Cómo se evita que la serpiente gire 180 grados sobre sí misma?',
+    a: 'Antes de aceptar una nueva dirección, comprueba que no sea exactamente opuesta a la dirección actual (por ejemplo, si vas a la derecha [1, 0], ignora izquierda [-1, 0]).',
+  },
+  {
+    q: '¿Por qué mi serpiente pierde el giro cuando pulso dos teclas muy rápido?',
+    a: 'Si guardas solo una variable de dirección, el segundo toque sobrescribe al primero antes del siguiente tick. La solución profesional consiste en usar una cola (búfer) de 2 direcciones válidas.',
+  },
+  {
+    q: '¿Cómo hacer que la comida no aparezca encima del cuerpo de la serpiente?',
+    a: 'Genera coordenadas aleatorias dentro de un bucle y repite mientras la celda coincida con algún segmento del array del cuerpo.',
+  },
+] as const;
+
+const jsonLd = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Cómo hacer el juego de la serpiente',
+        item: `${SITE_CONFIG.siteUrl}/como-hacer-el-juego-de-la-serpiente/`,
+      },
+    ],
+  },
+  {
+    '@type': 'Article',
+    headline: 'Cómo hacer el juego de la serpiente (Snake) en HTML5 y Python',
+    description: PAGE_DESC,
+    url: `${SITE_CONFIG.siteUrl}/como-hacer-el-juego-de-la-serpiente/`,
+    mainEntityOfPage: `${SITE_CONFIG.siteUrl}/como-hacer-el-juego-de-la-serpiente/`,
+    inLanguage: 'es-ES',
+    dateModified: VERIFIED_DATE,
+    author: { '@id': `${SITE_CONFIG.siteUrl}/#organization` },
+    publisher: { '@id': `${SITE_CONFIG.siteUrl}/#organization` },
+  },
+  {
+    '@type': 'HowTo',
+    name: 'Cómo programar Snake desde cero',
+    description: PAGE_DESC,
+    inLanguage: 'es-ES',
+    step: [
+      {
+        '@type': 'HowToStep',
+        position: 1,
+        name: 'Define la cuadrícula y la serpiente',
+        text: 'Representa el tablero como una matriz N×N y la serpiente como una lista ordenada de coordenadas empezando por la cabeza.',
+      },
+      {
+        '@type': 'HowToStep',
+        position: 2,
+        name: 'Lee el teclado y bloquea giros de 180°',
+        text: 'Escucha flechas o WASD e ignora direcciones opuestas a la trayectoria actual.',
+      },
+      {
+        '@type': 'HowToStep',
+        position: 3,
+        name: 'Avanza en un bucle fijo y comprueba colisiones',
+        text: 'En cada tick calcula la nueva cabeza, detecta choques contra paredes o cuerpo, inserta la cabeza y elimina la cola si no comió fruta.',
+      },
+      {
+        '@type': 'HowToStep',
+        position: 4,
+        name: 'Dibuja y mejora la jugabilidad',
+        text: 'Renderiza fruta y segmentos en Canvas o Pygame; después añade búfer de 2 giros, bordes envolventes o portales.',
+      },
+    ],
+  },
+  {
+    '@type': 'FAQPage',
+    mainEntity: CODE_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={PAGE_TITLE}
+  description={PAGE_DESC}
+  canonicalPath="/como-hacer-el-juego-de-la-serpiente/"
+  ogType="article"
+  jsonLd={jsonLd}
+>
+  <article class="mode-article">
+    <header class="mode-header-card">
+      <nav class="breadcrumbs" aria-label="Migas de pan">
+        <ol>
+          <li><a href="/">Inicio</a></li>
+          <li aria-current="page">Cómo hacer Snake en código</li>
+        </ol>
+      </nav>
+      <h1>Cómo hacer el juego de la serpiente (Snake) en HTML5 y Python</h1>
+      <p class="mode-lead">
+        Aprende a programar Snake desde cero con dos ejemplos completos y listos para ejecutar: un
+        único archivo HTML5 Canvas con JavaScript y un script sencillo en Python con Pygame.
+      </p>
+    </header>
+
+    <section class="mode-section-card" aria-labelledby="dev-piezas">
+      <h2 id="dev-piezas">1. Las 5 piezas básicas de cualquier Snake</h2>
+      <p>
+        Tanto si usas JavaScript, Python, Scratch o Arduino, la lógica del juego siempre se reduce a
+        cinco elementos:
+      </p>
+      <ol class="strategy-list">
+        <li>
+          <strong>Cuadrícula de celdas:</strong> un tablero de <code>N×N</code> posiciones (por
+          ejemplo, 15×15 igual que el tablero estándar de <a href="/">Jugar Snake</a>).
+        </li>
+        <li>
+          <strong>Lista de segmentos:</strong> un array donde el índice <code>0</code> es la cabeza
+          y el último elemento es la punta de la cola.
+        </li>
+        <li>
+          <strong>Dirección y bloqueo de giro de 180°:</strong> evita que el jugador muera al
+          chocar instantáneamente contra su propio cuello.
+        </li>
+        <li>
+          <strong>Bucle de actualización fijo:</strong> en cada paso añade una nueva cabeza delante;
+          si no hay fruta, elimina el último segmento para simular el movimiento.
+        </li>
+        <li>
+          <strong>Colisiones y fruta libre:</strong> detecta bordes o autocolisión y coloca cada
+          nueva manzana solo en celdas vacías.
+        </li>
+      </ol>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="dev-html">
+      <h2 id="dev-html">2. Tutorial en HTML5 Canvas y JavaScript (1 solo archivo)</h2>
+      <p>
+        Guarda el siguiente código como <code>snake.html</code> y ábrelo con doble clic en tu
+        navegador. Incluye controles con <strong>flechas</strong> y <strong>WASD</strong>, bloqueo
+        de giro opuesto, puntuación y reinicio automático al chocar:
+      </p>
+      <pre class="code-block"><code>{htmlCode}</code></pre>
+      <p>
+        Fíjate en dos detalles clave: <code>snake.unshift(head)</code> añade la nueva cabeza y{' '}
+        <code>snake.pop()</code> recorta la cola únicamente cuando la serpiente no acaba de comer
+        la manzana. Así crece exactamente 1 casilla por fruta.
+      </p>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="dev-python">
+      <h2 id="dev-python">3. Tutorial en Python con Pygame</h2>
+      <p>
+        Si prefieres practicar en Python, instala la librería ejecutando{' '}
+        <code>pip install pygame</code> en tu terminal, guarda este archivo como{' '}
+        <code>snake.py</code> y ejecútalo con <code>python snake.py</code>:
+      </p>
+      <pre class="code-block"><code>{pythonCode}</code></pre>
+      <p>
+        El método <code>clock.tick(8)</code> limita el avance a 8 pasos por segundo. Para replicar
+        una curva de dificultad real, puedes subir ese valor progresivamente cada 5 frutas.
+      </p>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="dev-pro">
+      <h2 id="dev-pro">4. Cómo llevar tu prototipo al siguiente nivel</h2>
+      <p>
+        Una vez que tu versión básica funcione, puedes aplicar las mismas mejoras de ingeniería que
+        utiliza nuestro motor en producción:
+      </p>
+      <ul>
+        <li>
+          <strong>Búfer de entrada de 2 giros:</strong> usa una cola FIFO para encadenar vueltas en
+          U sin perder pulsaciones. Puedes ver cómo afecta a la jugabilidad en nuestra guía de{' '}
+          <a href="/trucos/">trucos para Snake</a>.
+        </li>
+        <li>
+          <strong>Animación fluida con <code>requestAnimationFrame</code>:</strong> separa los ticks
+          lógicos del renderizado e interpola la posición de la cabeza para que se mueva suave a 60
+          o 120 Hz.
+        </li>
+        <li>
+          <strong>Variantes y modos especiales:</strong> añadir bordes envolventes (operador módulo{' '}
+          <code>% N</code>) o teletransporte entre dos coordenadas te permite crear variantes como{' '}
+          <a href="/modos/sin-paredes/">Sin paredes</a> o <a href="/modos/portales/">Portales</a>.
+        </li>
+        <li>
+          <strong>Controles táctiles y multijugador local:</strong> añade gestos <em>swipe</em> o
+          una segunda serpiente en el mismo teclado como en{' '}
+          <a href="/snake-2-jugadores/">Snake para 2 jugadores</a>.
+        </li>
+      </ul>
+      <div class="game-island-actions">
+        <a class="primary-cta" href="/">Probar el resultado en Jugar Snake</a>
+        <a class="secondary-cta" href="/como-jugar/">Ver controles y reglas</a>
+      </div>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="dev-faq">
+      <h2 id="dev-faq">Preguntas frecuentes sobre programar Snake</h2>
+      <dl class="faq-list">
+        {
+          CODE_FAQS.map((item) => (
+            <div class="faq-item">
+              <dt>{item.q}</dt>
+              <dd>{item.a}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+  </article>
+</BaseLayout>

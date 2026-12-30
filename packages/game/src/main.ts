@@ -35,6 +35,7 @@ import { type createProgressStore, type MISSION_POOL } from './progress/store';
 import { type BoardReserve } from './render/canvas';
 import { isCrashReason } from './render/concussion';
 import { createRenderer } from './render/renderer';
+import { type ThemeId } from './render/themes';
 import { createLiveAnnouncer } from './ui/a11y';
 import { createCards } from './ui/cards';
 import { createHud } from './ui/hud';
@@ -50,6 +51,7 @@ import {
 export interface MountGameOptions {
   readonly initialMode?: GameModeId;
   readonly initialDifficulty?: Difficulty;
+  readonly initialTheme?: ThemeId;
   readonly mapSize?: MapSize;
   readonly foodCount?: FoodCount;
   readonly mode?: WallMode;
@@ -66,14 +68,26 @@ export function resolveDeepLinkOptions(search: string): MountGameOptions {
   const rawDiff = params.get('dificultad')?.trim();
   const diff: Difficulty | undefined =
     rawDiff === 'calm' || rawDiff === 'normal' || rawDiff === 'fast' ? rawDiff : undefined;
+  const rawTheme = params.get('tema')?.trim().toLowerCase();
+  const initialTheme: ThemeId | undefined =
+    rawTheme === 'retro' ||
+    rawTheme === 'alto_contraste' ||
+    rawTheme === 'laguna' ||
+    rawTheme === 'pradera' ||
+    rawTheme === 'noche' ||
+    rawTheme === 'desierto'
+      ? rawTheme
+      : undefined;
   const autoStart = params.get('jugar') === '1' || params.get('auto') === '1';
   const result: {
     initialMode?: GameModeId;
     initialDifficulty?: Difficulty;
+    initialTheme?: ThemeId;
     autoStart?: boolean;
   } = {};
   if (matched) result.initialMode = matched;
   if (diff) result.initialDifficulty = diff;
+  if (initialTheme) result.initialTheme = initialTheme;
   if (autoStart) result.autoStart = true;
   return result;
 }
@@ -127,9 +141,13 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     mountOpts.mode ??
     (mountOpts.initialMode ? effectiveMeta.wallMode : settings.wallMode);
   const effectiveTheme =
-    mountOpts.initialMode || activeRun ? effectiveMeta.defaultEnv : settings.theme;
+    mountOpts.initialTheme ??
+    (mountOpts.initialMode || activeRun ? effectiveMeta.defaultEnv : settings.theme);
 
-  if (!activeRun && (mountOpts.initialMode || mountOpts.initialDifficulty)) {
+  if (
+    !activeRun &&
+    (mountOpts.initialMode || mountOpts.initialDifficulty || mountOpts.initialTheme)
+  ) {
     settings = {
       ...settings,
       gameMode: effectiveModeId,
@@ -205,10 +223,10 @@ export function mountSnakeGame(app: HTMLElement, mountOpts: MountGameOptions = {
     return progressPromise;
   }
   let selectedCosmetics: SelectedCosmetics = cosmeticsStore.getSelected();
-  if (mountOpts.initialMode || activeRun) {
+  if (mountOpts.initialTheme || mountOpts.initialMode || activeRun) {
     selectedCosmetics = {
       ...selectedCosmetics,
-      environment: effectiveMeta.defaultEnv,
+      environment: mountOpts.initialTheme ?? effectiveMeta.defaultEnv,
     };
   }
 

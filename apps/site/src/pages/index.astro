@@ -29,7 +29,7 @@ const HOME_FAQS = [
   },
   {
     q: '¿Es lo mismo Snake que el juego de la culebrita?',
-    a: 'Sí. Snake, el juego de la serpiente y el juego de la culebrita son distintos nombres para el mismo clásico arcade: en España suele buscarse como «Snake» o «juego de la serpiente», mientras que en muchos países de Latinoamérica se conoce como «la culebrita».',
+    a: 'Sí. Snake Game, el juego de la serpiente come manzanas, la culebrita, la viborita y el gusanito son nombres distintos para el mismo clásico arcade: en España suele buscarse como «Snake» o «Snake Game», mientras que en Latinoamérica destacan «la culebrita», «la viborita» y «el gusanito».',
   },
   {
     q: '¿Qué es la fruta dorada con estrella?',
@@ -55,7 +55,15 @@ const homeJsonLd = [
   {
     '@type': 'VideoGame',
     name: SITE_CONFIG.brandName,
-    alternateName: ['Juego de la serpiente', 'Juego de la culebrita', 'Snake online'],
+    alternateName: [
+      'Juego de la serpiente',
+      'Juego de la culebrita',
+      'Juego de la viborita',
+      'Juego del gusanito',
+      'Juego de la serpiente come manzanas',
+      'Snake Game',
+      'Snake online',
+    ],
     url: `${SITE_CONFIG.siteUrl}/`,
     description:
       'Juego de la serpiente (culebrita) gratis en español con 22 modos sin mods, reto diario, modo para dos jugadores y funcionamiento sin conexión.',
@@ -151,8 +159,10 @@ const homeJsonLd = [
       <h2>Cómo jugar al juego de la serpiente (o culebrita) online</h2>
       <p>
         En {SITE_CONFIG.brandName} ({SITE_CONFIG.domainDisplay}) puedes disfrutar del clásico
-        juego de la serpiente —conocido también como el <strong>juego de la culebrita</strong> en
-        gran parte de Latinoamérica— directamente en el navegador, gratis, sin descargas y sin
+        juego de la serpiente —conocido también como el{' '}
+        <strong>juego de la serpiente come manzanas</strong>, <strong>la culebrita</strong>,{' '}
+        <strong>la viborita</strong>, <strong>el gusanito</strong> o{' '}
+        <strong>Snake Game</strong>— directamente en el navegador, gratis, sin descargas y sin
         registrarte. El tablero estándar tiene {GRID_COLS}×{GRID_ROWS} casillas y admite hasta{' '}
         {MAX_NORMAL_APPLES} manzanas hasta completar el mapa entero. Cada fruta suma puntos y hace
         crecer el cuerpo en una casilla; si chocas contra una pared sólida o contra tu propia cola,
@@ -231,8 +241,14 @@ const homeJsonLd = [
       </div>
       <p>
         Puedes explorar las {MODES_DATA.length} variantes y filtrarlas por dificultad en el
-        catálogo de <a href="/modos-de-juego/">modos de juego</a> o retar a un amigo en el mismo
-        teclado desde <a href="/snake-2-jugadores/">Snake para 2 jugadores</a>.
+        catálogo de <a href="/modos-de-juego/">modos de juego</a>, probar el modo{' '}
+        <a href="/modos/portales/">Snake Portales</a>, revivir el estilo clásico en{' '}
+        <a href="/snake-nokia/">Snake Nokia 3310</a>, consultar nuestra{' '}
+        <a href="/juego-de-la-serpiente-de-google/">
+          alternativa al juego de la serpiente de Google sin mods
+        </a>{' '}
+        o retar a un amigo en el mismo teclado desde{' '}
+        <a href="/snake-2-jugadores/">Snake para 2 jugadores</a>.
       </p>
     </section>
 

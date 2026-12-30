@@ -1,0 +1,256 @@
+---
+import { MODES_DATA, SITE_CONFIG } from '@snake-juego/shared';
+import GameIsland from '../components/GameIsland.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const classicMode = MODES_DATA.find((m) => m.slug === 'clasico') ?? MODES_DATA[0]!;
+
+const PAGE_TITLE = 'Juego de la Serpiente de Google: 22 Modos | Jugar Snake';
+const PAGE_DESC =
+  'Alternativa gratis al juego de la serpiente de Google (Google Snake) sin mods: 22 modos con portales, bombas, sin paredes, 2 jugadores y modo offline.';
+
+const GOOGLE_FAQS = [
+  {
+    q: '¿Jugar Snake es el juego oficial de Google?',
+    a: 'No. Jugar Snake es un proyecto independiente en español no afiliado a Google LLC. Ofrece una alternativa gratuita y directa en el navegador con 22 modos integrados que no requieren mods ni extensiones.',
+  },
+  {
+    q: '¿Cómo jugar modos tipo Google Snake (Portales, Sin paredes, múltiples manzanas) sin instalar mods?',
+    a: 'Solo pulsa «Jugar ahora» en esta página o abre el selector de Modos dentro del tablero. Los 22 modos vienen incluidos de serie sin necesidad de extensiones de Chrome ni scripts externos.',
+  },
+  {
+    q: '¿Se puede elegir cuántas manzanas aparecen a la vez en el tablero?',
+    a: 'Sí. En Ajustes puedes seleccionar 1, 3 o 5 manzanas simultáneas en la mayoría de los modos, o probar directamente el modo Banquete con varias frutas en pantalla.',
+  },
+  {
+    q: '¿Funciona en Chromebooks, ordenadores de clase y teléfonos móviles?',
+    a: 'Sí. Al ser una web HTML5 ligera sin descargas, carga en segundos en cualquier navegador moderno con controles de teclado (WASD/flechas) y soporte táctil con gestos o cruceta opcional.',
+  },
+  {
+    q: '¿Puedo jugar sin conexión a internet?',
+    a: 'Sí. Tras la primera visita, el juego queda guardado como aplicación web progresiva (PWA) para que puedas jugar sin cobertura en móvil u ordenador.',
+  },
+] as const;
+
+const jsonLd = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Juego de la serpiente de Google',
+        item: `${SITE_CONFIG.siteUrl}/juego-de-la-serpiente-de-google/`,
+      },
+    ],
+  },
+  {
+    '@type': 'VideoGame',
+    name: 'Alternativa al Juego de la Serpiente de Google | Jugar Snake',
+    alternateName: [
+      'Google Snake sin mods',
+      'Juego de la serpiente de Google alternativa',
+      'Snake Google mods gratis',
+    ],
+    url: `${SITE_CONFIG.siteUrl}/juego-de-la-serpiente-de-google/`,
+    description: PAGE_DESC,
+    genre: 'Arcade',
+    inLanguage: 'es-ES',
+    gamePlatform: 'Web Browser',
+    applicationCategory: 'Game',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'EUR',
+    },
+  },
+  {
+    '@type': 'FAQPage',
+    mainEntity: GOOGLE_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={PAGE_TITLE}
+  description={PAGE_DESC}
+  canonicalPath="/juego-de-la-serpiente-de-google/"
+  jsonLd={jsonLd}
+>
+  <article class="mode-article">
+    <header class="mode-header-card">
+      <nav class="breadcrumbs" aria-label="Migas de pan">
+        <ol>
+          <li><a href="/">Inicio</a></li>
+          <li aria-current="page">Juego de la serpiente de Google</li>
+        </ol>
+      </nav>
+
+      <h1>Juego de la serpiente de Google: juega gratis con 22 modos sin mods</h1>
+      <p class="mode-lead">
+        ¿Buscas la experiencia ágil de Google Snake con portales, varias manzanas, bordes
+        envolventes y velocidad configurable sin instalar extensiones? Jugar Snake es una
+        alternativa independiente gratuita en español con los {MODES_DATA.length} modos listos de
+        serie.
+      </p>
+
+      <GameIsland
+        mode={classicMode}
+        pillLabel="22 modos integrados · Sin instalar mods"
+        ctaLabel="Jugar ahora en el navegador"
+        fullscreenHref="/jugar/?modo=clasico&jugar=1"
+      />
+    </header>
+
+    <section class="mode-section-card" aria-labelledby="gs-mods">
+      <h2 id="gs-mods">Por qué muchos jugadores buscan mods de Google Snake</h2>
+      <p>
+        El clásico minijuego de la serpiente de Google triunfa por su respuesta limpia, su ritmo
+        ágil y la posibilidad de cambiar el número de manzanas o el tamaño del mapa. Sin embargo,
+        para desbloquear variantes más locas en el buscador suele ser necesario instalar{' '}
+        <strong>mods, marcadores JavaScript (bookmarklets) o extensiones de terceros</strong> que no
+        funcionan bien en teléfonos móviles y suelen quedar bloqueados en ordenadores compartidos o
+        de clase.
+      </p>
+      <p>
+        En <strong>Jugar Snake</strong> tienes una alternativa HTML5 rápida, en español y
+        totalmente independiente que integra esas mecánicas —y varias propias como{' '}
+        <strong>Dos mundos</strong> o <strong>2 jugadores en el mismo teclado</strong>— listas para
+        abrir con un solo clic.
+      </p>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="gs-galeria">
+      <h2 id="gs-galeria">22 modos listos para jugar sin instalar extensiones ni scripts</h2>
+      <p>
+        Cambia de variante en segundos desde el menú de modos del tablero sin tocar archivos ni
+        configurar nada extra:
+      </p>
+
+      <div class="steps-grid home-modes-grid">
+        <figure class="step-card">
+          <picture>
+            <source srcset="/images/modos/portales-juego.avif" type="image/avif" />
+            <img
+              src="/images/modos/portales-juego.webp"
+              width="960"
+              height="540"
+              loading="lazy"
+              decoding="async"
+              alt="Captura del modo Snake Portales con dos portales enlazados azul y naranja"
+            />
+          </picture>
+          <figcaption>
+            <strong>Portales</strong>
+            <span>Cruza un portal azul o naranja y sal por el otro sin perder tu rumbo.</span>
+            <a href="/modos/portales/">Ver guía de Portales</a>
+          </figcaption>
+        </figure>
+        <figure class="step-card">
+          <picture>
+            <source srcset="/images/modos/sin-paredes-juego.avif" type="image/avif" />
+            <img
+              src="/images/modos/sin-paredes-juego.webp"
+              width="960"
+              height="540"
+              loading="lazy"
+              decoding="async"
+              alt="Captura del modo Snake Sin paredes cruzando los bordes del tablero"
+            />
+          </picture>
+          <figcaption>
+            <strong>Sin paredes</strong>
+            <span>Atraviesa los 4 bordes y reaparece al instante en el lado opuesto.</span>
+            <a href="/modos/sin-paredes/">Ver guía de Sin paredes</a>
+          </figcaption>
+        </figure>
+        <figure class="step-card">
+          <picture>
+            <source srcset="/images/modos/fantasma-juego.avif" type="image/avif" />
+            <img
+              src="/images/modos/fantasma-juego.webp"
+              width="960"
+              height="540"
+              loading="lazy"
+              decoding="async"
+              alt="Captura del modo Snake Fantasma atravesando su propio cuerpo"
+            />
+          </picture>
+          <figcaption>
+            <strong>Fantasma</strong>
+            <span>Atraviesa tu propio cuerpo para entrenar velocidad y giros cerrados.</span>
+            <a href="/modos/fantasma/">Ver guía de Fantasma</a>
+          </figcaption>
+        </figure>
+      </div>
+
+      <ul>
+        <li>
+          <strong>Múltiples manzanas y Banquete:</strong> juega con 1, 3 o 5 manzanas simultáneas
+          en Ajustes o entra directo en Banquete.
+        </li>
+        <li>
+          <strong>Retos de acción y obstáculos:</strong> prueba <strong>Bombas</strong>,{' '}
+          <strong>Ladrillos</strong>, <strong>Estatuas</strong>, <strong>Contrarreloj</strong>,{' '}
+          <strong>Dos mundos</strong> y <strong>Sol y luna</strong>.
+        </li>
+        <li>
+          <strong>Duelos locales y clásicos retro:</strong> reta a un amigo en{' '}
+          <a href="/snake-2-jugadores/">Snake para 2 jugadores</a> o cambia a la pantalla verde
+          monocroma en <a href="/snake-nokia/">Snake Nokia 3310</a>.
+        </li>
+      </ul>
+      <div class="game-island-actions">
+        <a class="primary-cta" href="/modos-de-juego/">Ver los {MODES_DATA.length} modos</a>
+        <a class="secondary-cta" href="/reto-diario/">Probar el Reto diario</a>
+      </div>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="gs-ventajas">
+      <h2 id="gs-ventajas">Ventajas clave en ordenador, Chromebook y móvil</h2>
+      <ul>
+        <li>
+          <strong>Sin descargas ni registro:</strong> abre la página y empieza en menos de dos
+          segundos desde Chrome, Edge, Safari o Firefox.
+        </li>
+        <li>
+          <strong>Controles táctiles optimizados:</strong> en móvil y tableta puedes deslizar el
+          dedo por cualquier punto del tablero o activar la cruceta flotante. Consulta todos los
+          detalles en <a href="/como-jugar/">Cómo jugar</a>.
+        </li>
+        <li>
+          <strong>Modo sin conexión (PWA):</strong> guarda el motor del juego en tu dispositivo tras
+          la primera visita para jugar incluso sin cobertura.
+        </li>
+        <li>
+          <strong>Personalización y accesibilidad:</strong> temas visuales,{' '}
+          <strong>Retro monocromo</strong>, <strong>Alto contraste</strong>, sonido configurable y
+          exportación de récords por código. Si buscas mejorar tu puntuación, visita nuestra guía de{' '}
+          <a href="/trucos/">trucos para Snake</a>.
+        </li>
+      </ul>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="gs-faq">
+      <h2 id="gs-faq">Preguntas frecuentes sobre Google Snake y los modos sin mods</h2>
+      <dl class="faq-list">
+        {
+          GOOGLE_FAQS.map((item) => (
+            <div class="faq-item">
+              <dt>{item.q}</dt>
+              <dd>{item.a}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+  </article>
+</BaseLayout>

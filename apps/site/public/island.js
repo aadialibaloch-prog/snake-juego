@@ -46,6 +46,7 @@
       const cssUrl = btn.dataset.css || '';
       const jsUrl = btn.dataset.js || '';
       const modeId = btn.dataset.mode || 'classic';
+      const themeId = btn.dataset.theme || '';
       const status = host.querySelector('[data-island-status]');
       if (status) status.textContent = 'Preparando tablero interactivo…';
 
@@ -66,6 +67,7 @@
         host.appendChild(mountTarget);
         mountFn(mountTarget, {
           initialMode: modeId,
+          ...(themeId ? { initialTheme: themeId } : {}),
           autoStart: true,
           manageConsent: false,
         });

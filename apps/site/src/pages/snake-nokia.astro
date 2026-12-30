@@ -1,0 +1,241 @@
+---
+import {
+  BOARD_DIMENSIONS,
+  BONUS_DURATION_MS,
+  BONUS_EVERY_FOODS,
+  BONUS_POINTS,
+  MODE_DIFFICULTY_SPEEDS,
+  MODES_DATA,
+  SITE_CONFIG,
+} from '@snake-juego/shared';
+import GameIsland from '../components/GameIsland.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const classicMode = MODES_DATA.find((m) => m.slug === 'clasico') ?? MODES_DATA[0]!;
+const bonusSeconds = Math.round(BONUS_DURATION_MS / 1000);
+
+const PAGE_TITLE = 'Snake Nokia 3310 Online Gratis: Modo Retro | Jugar Snake';
+const PAGE_DESC =
+  'Juega a Snake Nokia 3310 online gratis en modo Retro monocromo: pantalla verde clásica, reglas de Snake Xenzia, controles en móvil y PC sin descargar.';
+
+const NOKIA_FAQS = [
+  {
+    q: '¿Cómo se activa el aspecto verde del Nokia 3310?',
+    a: 'En esta página el botón «Jugar ahora a Snake Nokia» arranca directamente con el tema Retro monocromo. También puedes activarlo en cualquier momento desde Ajustes → Tema → Retro monocromo.',
+  },
+  {
+    q: '¿En qué se diferencia Snake Nokia de Snake II y Snake Xenzia?',
+    a: 'El Snake original del Nokia 6110 (1997) tenía paredes sólidas y pantalla monocroma. Snake II en el Nokia 3310 (2000) añadió bordes que envolvían al lado opuesto y bichos de bonificación; Snake Xenzia mantuvo esa estética verde clásica en modelos como el Nokia 1100.',
+  },
+  {
+    q: '¿Se puede jugar a Snake Nokia desde el móvil o PC sin instalar nada?',
+    a: 'Sí. Funciona gratis en el navegador con flechas o WASD en ordenador, y con gestos táctiles o cruceta opcional en móvil y tableta.',
+  },
+  {
+    q: '¿Puedo cambiar entre paredes sólidas y bordes envolventes?',
+    a: 'Sí. Desde el menú Ajustes del tablero puedes elegir entre Paredes sólidas (estilo Nokia 6110) o Sin paredes (estilo Snake II del Nokia 3310).',
+  },
+  {
+    q: '¿Funciona Snake Nokia sin conexión a internet?',
+    a: 'Sí. Tras tu primera visita, el juego queda almacenado como aplicación web progresiva (PWA) para que puedas jugar sin cobertura.',
+  },
+] as const;
+
+const jsonLd = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Snake Nokia 3310',
+        item: `${SITE_CONFIG.siteUrl}/snake-nokia/`,
+      },
+    ],
+  },
+  {
+    '@type': 'VideoGame',
+    name: 'Snake Nokia 3310 Retro | Jugar Snake',
+    alternateName: ['Snake Nokia', 'Snake 3310', 'Snake Xenzia online', 'Snake retro monocromo'],
+    url: `${SITE_CONFIG.siteUrl}/snake-nokia/`,
+    description: PAGE_DESC,
+    genre: 'Arcade',
+    inLanguage: 'es-ES',
+    gamePlatform: 'Web Browser',
+    applicationCategory: 'Game',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'EUR',
+    },
+  },
+  {
+    '@type': 'FAQPage',
+    mainEntity: NOKIA_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={PAGE_TITLE}
+  description={PAGE_DESC}
+  canonicalPath="/snake-nokia/"
+  jsonLd={jsonLd}
+>
+  <article class="mode-article">
+    <header class="mode-header-card">
+      <nav class="breadcrumbs" aria-label="Migas de pan">
+        <ol>
+          <li><a href="/">Inicio</a></li>
+          <li aria-current="page">Snake Nokia</li>
+        </ol>
+      </nav>
+
+      <h1>Snake Nokia online gratis: revive el clásico del Nokia 3310</h1>
+      <p class="mode-lead">
+        Juega al clásico juego de la serpiente con la estética verde monocroma de los míticos
+        Nokia 3310 y 1100. Sin descargas, sin anuncios invasivos y compatible con ordenador y móvil.
+      </p>
+
+      <GameIsland
+        mode={classicMode}
+        theme="retro"
+        pillLabel="Modo Retro monocromo · Estilo Nokia 3310"
+        ctaLabel="Jugar ahora a Snake Nokia"
+        fullscreenHref="/jugar/?modo=clasico&tema=retro&jugar=1"
+      />
+    </header>
+
+    <section class="mode-section-card" aria-labelledby="nk-controles">
+      <h2 id="nk-controles">Cómo jugar al Snake de Nokia en modo Retro monocromo</h2>
+      <p>
+        Pulsa el botón superior para cargar al instante el tablero en paleta verde LCD con
+        serpiente verde oscuro. Todas las mecánicas responden con precisión moderna manteniendo la
+        sencillez del clásico:
+      </p>
+      <ul>
+        <li>
+          <strong>En ordenador:</strong> usa las <strong>flechas de dirección</strong> o{' '}
+          <strong>W A S D</strong>. El búfer interno guarda dos pulsaciones seguidas para clavar
+          esquinas cerradas en U.
+        </li>
+        <li>
+          <strong>En móvil o tableta:</strong> desliza el dedo sobre la pantalla o pulsa el botón
+          flotante de flechas para jugar con cruceta táctil, igual que con el teclado numérico del
+          móvil clásico.
+        </li>
+        <li>
+          <strong>Velocidad y tamaño del tablero:</strong> en Ajustes puedes elegir entre{' '}
+          <strong>Pequeño ({BOARD_DIMENSIONS.small.label})</strong>,{' '}
+          <strong>Normal ({BOARD_DIMENSIONS.normal.label})</strong> y{' '}
+          <strong>Grande ({BOARD_DIMENSIONS.large.label})</strong>, además de los ritmos{' '}
+          <strong>{MODE_DIFFICULTY_SPEEDS.calm.label}</strong>,{' '}
+          <strong>{MODE_DIFFICULTY_SPEEDS.normal.label}</strong> y{' '}
+          <strong>{MODE_DIFFICULTY_SPEEDS.fast.label}</strong>.
+        </li>
+      </ul>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="nk-historia">
+      <h2 id="nk-historia">De Nokia 6110 (1997) al legendario Nokia 3310 y Snake Xenzia</h2>
+      <p>
+        El fenómeno móvil comenzó en <strong>1997</strong>, cuando el ingeniero Taneli Armanto
+        programó el primer <strong>Snake</strong> para el <strong>Nokia 6110</strong> aprovechando
+        la pantalla monocroma de baja resolución y los botones numéricos 2, 4, 6 y 8.
+      </p>
+      <p>
+        En el año <strong>2000</strong>, el <strong>Nokia 3310</strong> popularizó{' '}
+        <strong>Snake II</strong> en todo el mundo: incorporó bordes que envolvían al lado opuesto,
+        laberintos y pequeñas presas de bonificación temporales. Poco después, modelos como el{' '}
+        <strong>Nokia 1100</strong> consolidaron la era de <strong>Snake Xenzia</strong> antes de
+        dar el salto a las pantallas en color.
+      </p>
+      <figure class="gameplay-capture">
+        <picture>
+          <source srcset="/images/snake-nokia-retro.avif" type="image/avif" />
+          <img
+            src="/images/snake-nokia-retro.webp"
+            width="760"
+            height="500"
+            loading="lazy"
+            decoding="async"
+            alt="Captura real del modo Retro monocromo de Jugar Snake con pantalla verde estilo Nokia 3310"
+          />
+        </picture>
+        <figcaption>
+          Paleta Retro monocromo real en Jugar Snake: fondo verde LCD inspirado en las pantallas de
+          Nokia 3310 y 1100.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="nk-extras">
+      <h2 id="nk-extras">Qué añade Jugar Snake sobre el clásico de botones</h2>
+      <ul>
+        <li>
+          <strong>Estrella dorada de bonificación:</strong> cada {BONUS_EVERY_FOODS} frutas
+          normales aparece una estrella durante {bonusSeconds} segundos que otorga{' '}
+          <strong>+{BONUS_POINTS} puntos</strong>, recordando los premios temporales de Snake II.
+        </li>
+        <li>
+          <strong>22 modos integrados:</strong> además del estilo clásico, puedes combinar tu
+          partida con <a href="/modos/sin-paredes/">Sin paredes</a>,{' '}
+          <a href="/modos/portales/">Portales</a>, <a href="/modos/fantasma/">Fantasma</a> o
+          explorar el <a href="/modos-de-juego/">catálogo completo</a>.
+        </li>
+        <li>
+          <strong>Reto diario y 2 jugadores:</strong> compite en la semilla del día en{' '}
+          <a href="/reto-diario/">Reto diario</a> o desafía a alguien en el mismo teclado en{' '}
+          <a href="/snake-2-jugadores/">Snake para 2 jugadores</a>.
+        </li>
+        <li>
+          <strong>Juego sin conexión (PWA):</strong> guarda el tablero en caché tras la primera
+          carga para jugar sin internet desde cualquier móvil u ordenador.
+        </li>
+      </ul>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="nk-consejos">
+      <h2 id="nk-consejos">Consejos para superar tu récord retro</h2>
+      <p>
+        En las partidas largas del estilo Nokia, la clave sigue siendo mantener tu cuerpo ordenado
+        en franjas paralelas y reservar un pasillo lateral de retorno antes de cerrar el centro.
+        Repasa el patrón completo con diagramas en nuestra guía de{' '}
+        <a href="/trucos/">trucos para Snake</a>, consulta los atajos en{' '}
+        <a href="/como-jugar/">Cómo jugar</a> o prueba nuestra{' '}
+        <a href="/juego-de-la-serpiente-de-google/">
+          alternativa al juego de la serpiente de Google sin mods
+        </a>
+        .
+      </p>
+      <div class="game-island-actions">
+        <a class="primary-cta" href="/jugar/?modo=clasico&tema=retro&jugar=1">
+          Abrir Retro monocromo en pantalla completa
+        </a>
+        <a class="secondary-cta" href="/trucos/">Ver trucos y zigzag 15×15</a>
+      </div>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="nk-faq">
+      <h2 id="nk-faq">Preguntas frecuentes sobre Snake Nokia</h2>
+      <dl class="faq-list">
+        {
+          NOKIA_FAQS.map((item) => (
+            <div class="faq-item">
+              <dt>{item.q}</dt>
+              <dd>{item.a}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+  </article>
+</BaseLayout>
