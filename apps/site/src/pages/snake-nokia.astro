@@ -1,18 +1,6 @@
 ---
-import {
-  BOARD_DIMENSIONS,
-  BONUS_DURATION_MS,
-  BONUS_EVERY_FOODS,
-  BONUS_POINTS,
-  MODE_DIFFICULTY_SPEEDS,
-  MODES_DATA,
-  SITE_CONFIG,
-} from '@snake-juego/shared';
-import GameIsland from '../components/GameIsland.astro';
+import { SITE_CONFIG } from '@snake-juego/shared';
 import BaseLayout from '../layouts/BaseLayout.astro';
-
-const classicMode = MODES_DATA.find((m) => m.slug === 'clasico') ?? MODES_DATA[0]!;
-const bonusSeconds = Math.round(BONUS_DURATION_MS / 1000);
 
 const PAGE_TITLE = 'Snake Nokia 3310 Online Gratis: Modo Retro | Jugar Snake';
 const PAGE_DESC =
@@ -20,24 +8,24 @@ const PAGE_DESC =
 
 const NOKIA_FAQS = [
   {
-    q: '¿Cómo se activa el aspecto verde del Nokia 3310?',
-    a: 'En esta página el botón «Jugar ahora a Snake Nokia» arranca directamente con el tema Retro monocromo. También puedes activarlo en cualquier momento desde Ajustes → Tema → Retro monocromo.',
+    q: '¿Qué modelos clásicos de Snake Nokia puedo elegir aquí?',
+    a: 'Puedes cambiar al instante entre tres pantallas auténticas: Nokia 3310 (Snake II verde lima), Nokia 1110 (Snake Xenzia oliva con barra inferior) y Nokia Color (fondo negro con serpiente roja de bloques).',
   },
   {
-    q: '¿En qué se diferencia Snake Nokia de Snake II y Snake Xenzia?',
-    a: 'El Snake original del Nokia 6110 (1997) tenía paredes sólidas y pantalla monocroma. Snake II en el Nokia 3310 (2000) añadió bordes que envolvían al lado opuesto y bichos de bonificación; Snake Xenzia mantuvo esa estética verde clásica en modelos como el Nokia 1100.',
+    q: '¿En qué se diferencia Snake I, Snake II y Snake Xenzia?',
+    a: 'El Snake original del Nokia 6110 (1997) tenía 4 paredes sólidas. Snake II en el Nokia 3310 (2000) añadió bordes envolventes y bichos de bonificación temporales. Snake Xenzia mantuvo esa pantalla LCD verde y añadió variantes con paredes laterales.',
   },
   {
-    q: '¿Se puede jugar a Snake Nokia desde el móvil o PC sin instalar nada?',
-    a: 'Sí. Funciona gratis en el navegador con flechas o WASD en ordenador, y con gestos táctiles o cruceta opcional en móvil y tableta.',
+    q: '¿Puedo controlar el juego con las teclas 2, 4, 6 y 8 como en el teléfono?',
+    a: 'Sí. Funcionan tanto las teclas numéricas 2/4/6/8 del teclado como los botones táctiles dibujados en la carcasa del teléfono, además de flechas, WASD y gestos táctiles sobre la pantalla LCD.',
   },
   {
-    q: '¿Puedo cambiar entre paredes sólidas y bordes envolventes?',
-    a: 'Sí. Desde el menú Ajustes del tablero puedes elegir entre Paredes sólidas (estilo Nokia 6110) o Sin paredes (estilo Snake II del Nokia 3310).',
+    q: '¿Cómo funciona la velocidad y el bicho de bonificación?',
+    a: 'Tienes 9 niveles de velocidad ajustables antes o durante la partida. Cada 5 cruces de comida aparece un bonus temporal con una barra de tiempo en la pantalla LCD: cuanto antes lo atrapes, más puntos extra sumas.',
   },
   {
-    q: '¿Funciona Snake Nokia sin conexión a internet?',
-    a: 'Sí. Tras tu primera visita, el juego queda almacenado como aplicación web progresiva (PWA) para que puedas jugar sin cobertura.',
+    q: '¿Necesito descargar alguna app o pagar para jugar?',
+    a: 'No. El emulador retro funciona gratis directamente en el navegador en móvil y ordenador, guarda tu récord local y funciona sin conexión tras la primera visita.',
   },
 ] as const;
 
@@ -57,7 +45,7 @@ const jsonLd = [
   {
     '@type': 'VideoGame',
     name: 'Snake Nokia 3310 Retro | Jugar Snake',
-    alternateName: ['Snake Nokia', 'Snake 3310', 'Snake Xenzia online', 'Snake retro monocromo'],
+    alternateName: ['Snake Nokia', 'Snake 3310', 'Snake II', 'Snake Xenzia online'],
     url: `${SITE_CONFIG.siteUrl}/snake-nokia/`,
     description: PAGE_DESC,
     genre: 'Arcade',
@@ -101,63 +89,169 @@ const jsonLd = [
 
       <h1>Snake Nokia online gratis: revive el clásico del Nokia 3310</h1>
       <p class="mode-lead">
-        Juega al clásico juego de la serpiente con la estética verde monocroma de los míticos
-        Nokia 3310 y 1100. Sin descargas, sin anuncios invasivos y compatible con ordenador y móvil.
+        Juega al auténtico Snake de píxeles con pantalla LCD verde, marcador digital de 4 dígitos,
+        bicho de bonificación y teclado numérico <strong>2/4/6/8</strong>. Cambia al instante entre{' '}
+        <strong>Nokia 3310 (Snake II)</strong>, <strong>Nokia 1110 (Snake Xenzia)</strong> y{' '}
+        <strong>Snake Xenzia Color</strong>.
       </p>
 
-      <GameIsland
-        mode={classicMode}
-        theme="retro"
-        pillLabel="Modo Retro monocromo · Estilo Nokia 3310"
-        ctaLabel="Jugar ahora a Snake Nokia"
-        fullscreenHref="/jugar/?modo=clasico&tema=retro&jugar=1"
-      />
+      <div class="nokia-toolbar">
+        <label class="two-p-select-label">
+          Modelo:
+          <select id="nokia-model">
+            <option value="3310" selected>Nokia 3310 · Snake II</option>
+            <option value="1110">Nokia 1110 · Snake Xenzia</option>
+            <option value="color">Snake Xenzia Color</option>
+          </select>
+        </label>
+        <label class="two-p-select-label">
+          Bordes:
+          <select id="nokia-walls">
+            <option value="wrap" selected>Sin paredes (Snake II)</option>
+            <option value="box">Con paredes (Nokia 6110)</option>
+            <option value="sides">Paredes laterales (Xenzia)</option>
+          </select>
+        </label>
+        <label class="two-p-select-label">
+          Velocidad:
+          <select id="nokia-speed">
+            <option value="1">Nivel 1 (Lento)</option>
+            <option value="2">Nivel 2</option>
+            <option value="3">Nivel 3</option>
+            <option value="4">Nivel 4</option>
+            <option value="5" selected>Nivel 5 (Clásico)</option>
+            <option value="6">Nivel 6</option>
+            <option value="7">Nivel 7</option>
+            <option value="8">Nivel 8</option>
+            <option value="9">Nivel 9 (Experto)</option>
+          </select>
+        </label>
+        <button type="button" class="primary-cta" id="nokia-start">Iniciar</button>
+        <button type="button" class="secondary-cta" id="nokia-sound">Sonido: Sí</button>
+      </div>
     </header>
 
-    <section class="mode-section-card" aria-labelledby="nk-controles">
-      <h2 id="nk-controles">Cómo jugar al Snake de Nokia en modo Retro monocromo</h2>
-      <p>
-        Pulsa el botón superior para cargar al instante el tablero en paleta verde LCD con
-        serpiente verde oscuro. Todas las mecánicas responden con precisión moderna manteniendo la
-        sencillez del clásico:
-      </p>
-      <ul>
-        <li>
-          <strong>En ordenador:</strong> usa las <strong>flechas de dirección</strong> o{' '}
-          <strong>W A S D</strong>. El búfer interno guarda dos pulsaciones seguidas para clavar
-          esquinas cerradas en U.
-        </li>
-        <li>
-          <strong>En móvil o tableta:</strong> desliza el dedo sobre la pantalla o pulsa el botón
-          flotante de flechas para jugar con cruceta táctil, igual que con el teclado numérico del
-          móvil clásico.
-        </li>
-        <li>
-          <strong>Velocidad y tamaño del tablero:</strong> en Ajustes puedes elegir entre{' '}
-          <strong>Pequeño ({BOARD_DIMENSIONS.small.label})</strong>,{' '}
-          <strong>Normal ({BOARD_DIMENSIONS.normal.label})</strong> y{' '}
-          <strong>Grande ({BOARD_DIMENSIONS.large.label})</strong>, además de los ritmos{' '}
-          <strong>{MODE_DIFFICULTY_SPEEDS.calm.label}</strong>,{' '}
-          <strong>{MODE_DIFFICULTY_SPEEDS.normal.label}</strong> y{' '}
-          <strong>{MODE_DIFFICULTY_SPEEDS.fast.label}</strong>.
-        </li>
-      </ul>
+    <section class="nokia-stage" aria-label="Consola retro Snake Nokia">
+      <div class="nokia-phone" id="nokia-phone" data-nokia-model="3310">
+        <div class="nokia-earpiece" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="nokia-brand" aria-hidden="true">RETRO · 3310</div>
+
+        <div class="nokia-bezel">
+          <canvas
+            id="nokia-canvas"
+            width="352"
+            height="232"
+            role="img"
+            aria-label="Pantalla LCD de píxeles del juego Snake Nokia"
+          ></canvas>
+        </div>
+
+        <div class="nokia-meta-row">
+          <span id="nokia-best">Récord: 0000</span>
+          <span id="nokia-status" role="status" aria-live="polite">
+            Pulsa Iniciar o usa flechas, WASD o las teclas 2/4/6/8.
+          </span>
+        </div>
+
+        <div class="nokia-dpad" role="group" aria-label="Cruceta retro">
+          <button type="button" class="nokia-nav-btn nokia-nav-up" data-dir="up" aria-label="Arriba">
+            ▲
+          </button>
+          <button
+            type="button"
+            class="nokia-nav-btn nokia-nav-left"
+            data-dir="left"
+            aria-label="Izquierda"
+          >
+            ◀
+          </button>
+          <button
+            type="button"
+            class="nokia-nav-btn nokia-nav-ok"
+            data-act="pause"
+            aria-label="Pausa o iniciar"
+          >
+            OK
+          </button>
+          <button
+            type="button"
+            class="nokia-nav-btn nokia-nav-right"
+            data-dir="right"
+            aria-label="Derecha"
+          >
+            ▶
+          </button>
+          <button
+            type="button"
+            class="nokia-nav-btn nokia-nav-down"
+            data-dir="down"
+            aria-label="Abajo"
+          >
+            ▼
+          </button>
+        </div>
+
+        <div class="nokia-keypad" role="group" aria-label="Teclado numérico clásico Nokia">
+          <button type="button" class="nokia-key" data-act="none">
+            <strong>1</strong><span>∞</span>
+          </button>
+          <button type="button" class="nokia-key nokia-key--dir" data-dir="up">
+            <strong>2</strong><span>abc ↑</span>
+          </button>
+          <button type="button" class="nokia-key" data-act="none">
+            <strong>3</strong><span>def</span>
+          </button>
+          <button type="button" class="nokia-key nokia-key--dir" data-dir="left">
+            <strong>4</strong><span>ghi ←</span>
+          </button>
+          <button type="button" class="nokia-key" data-act="pause">
+            <strong>5</strong><span>jkl ❚❚</span>
+          </button>
+          <button type="button" class="nokia-key nokia-key--dir" data-dir="right">
+            <strong>6</strong><span>mno →</span>
+          </button>
+          <button type="button" class="nokia-key" data-act="none">
+            <strong>7</strong><span>pqrs</span>
+          </button>
+          <button type="button" class="nokia-key nokia-key--dir" data-dir="down">
+            <strong>8</strong><span>tuv ↓</span>
+          </button>
+          <button type="button" class="nokia-key" data-act="none">
+            <strong>9</strong><span>wxyz</span>
+          </button>
+          <button type="button" class="nokia-key" data-act="sound">
+            <strong>*</strong><span>pitido</span>
+          </button>
+          <button type="button" class="nokia-key" data-act="none">
+            <strong>0</strong><span>␣</span>
+          </button>
+          <button type="button" class="nokia-key" data-act="restart">
+            <strong>#</strong><span>↻</span>
+          </button>
+        </div>
+      </div>
     </section>
 
-    <section class="mode-section-card" aria-labelledby="nk-historia">
-      <h2 id="nk-historia">De Nokia 6110 (1997) al legendario Nokia 3310 y Snake Xenzia</h2>
-      <p>
-        El fenómeno móvil comenzó en <strong>1997</strong>, cuando el ingeniero Taneli Armanto
-        programó el primer <strong>Snake</strong> para el <strong>Nokia 6110</strong> aprovechando
-        la pantalla monocroma de baja resolución y los botones numéricos 2, 4, 6 y 8.
-      </p>
-      <p>
-        En el año <strong>2000</strong>, el <strong>Nokia 3310</strong> popularizó{' '}
-        <strong>Snake II</strong> en todo el mundo: incorporó bordes que envolvían al lado opuesto,
-        laberintos y pequeñas presas de bonificación temporales. Poco después, modelos como el{' '}
-        <strong>Nokia 1100</strong> consolidaron la era de <strong>Snake Xenzia</strong> antes de
-        dar el salto a las pantallas en color.
-      </p>
+    <section class="mode-section-card" aria-labelledby="nk-modelos">
+      <h2 id="nk-modelos">Tres pantallas Nokia reales en un solo emulador</h2>
+      <ul>
+        <li>
+          <strong>Nokia 3310 · Snake II:</strong> la icónica pantalla verde lima con marcador de 4
+          dígitos arriba, cuerpo de píxeles con bulto al tragar fruta, mandíbula abierta al
+          acercarse a la cruz <code>+</code> y bicho temporal de bonificación.
+        </li>
+        <li>
+          <strong>Nokia 1110 · Snake Xenzia:</strong> LCD amarillo verdoso con línea divisoria,
+          puntuación y barra de bonus en la parte inferior y serpiente ondulada clásica.
+        </li>
+        <li>
+          <strong>Snake Xenzia Color:</strong> fondo negro puro con serpiente roja de bloques y
+          puntos blancos, comida azul en cruz, paredes laterales discontinuas y chispas amarillas
+          al chocar.
+        </li>
+      </ul>
       <figure class="gameplay-capture">
         <picture>
           <source srcset="/images/snake-nokia-retro.avif" type="image/avif" />
@@ -167,60 +261,48 @@ const jsonLd = [
             height="500"
             loading="lazy"
             decoding="async"
-            alt="Captura real del modo Retro monocromo de Jugar Snake con pantalla verde estilo Nokia 3310"
+            alt="Captura real del emulador Snake Nokia 3310 en Jugar Snake con pantalla LCD verde y serpiente de píxeles"
           />
         </picture>
         <figcaption>
-          Paleta Retro monocromo real en Jugar Snake: fondo verde LCD inspirado en las pantallas de
-          Nokia 3310 y 1100.
+          Renderizado de matriz de píxeles real en Jugar Snake: Nokia 3310 con contador LCD y cruz
+          de comida clásica.
         </figcaption>
       </figure>
     </section>
 
-    <section class="mode-section-card" aria-labelledby="nk-extras">
-      <h2 id="nk-extras">Qué añade Jugar Snake sobre el clásico de botones</h2>
-      <ul>
-        <li>
-          <strong>Estrella dorada de bonificación:</strong> cada {BONUS_EVERY_FOODS} frutas
-          normales aparece una estrella durante {bonusSeconds} segundos que otorga{' '}
-          <strong>+{BONUS_POINTS} puntos</strong>, recordando los premios temporales de Snake II.
-        </li>
-        <li>
-          <strong>22 modos integrados:</strong> además del estilo clásico, puedes combinar tu
-          partida con <a href="/modos/sin-paredes/">Sin paredes</a>,{' '}
-          <a href="/modos/portales/">Portales</a>, <a href="/modos/fantasma/">Fantasma</a> o
-          explorar el <a href="/modos-de-juego/">catálogo completo</a>.
-        </li>
-        <li>
-          <strong>Reto diario y 2 jugadores:</strong> compite en la semilla del día en{' '}
-          <a href="/reto-diario/">Reto diario</a> o desafía a alguien en el mismo teclado en{' '}
-          <a href="/snake-2-jugadores/">Snake para 2 jugadores</a>.
-        </li>
-        <li>
-          <strong>Juego sin conexión (PWA):</strong> guarda el tablero en caché tras la primera
-          carga para jugar sin internet desde cualquier móvil u ordenador.
-        </li>
-      </ul>
+    <section class="mode-section-card" aria-labelledby="nk-historia">
+      <h2 id="nk-historia">De Nokia 6110 (1997) al Nokia 3310 y Snake Xenzia</h2>
+      <p>
+        El clásico móvil nació en <strong>1997</strong>, cuando Taneli Armanto programó el primer{' '}
+        <strong>Snake</strong> para el <strong>Nokia 6110</strong> sobre una pantalla monocroma de
+        baja resolución con paredes sólidas y controles en los botones <strong>2, 4, 6 y 8</strong>.
+      </p>
+      <p>
+        En el año <strong>2000</strong>, el <strong>Nokia 3310</strong> popularizó{' '}
+        <strong>Snake II</strong> en todo el mundo con bordes envolventes, laberintos y presas de
+        bonificación por tiempo. Más tarde, la serie <strong>Nokia 1100 / 1110</strong> y los
+        modelos en color mantuvieron vivo el legado con <strong>Snake Xenzia</strong>.
+      </p>
     </section>
 
     <section class="mode-section-card" aria-labelledby="nk-consejos">
-      <h2 id="nk-consejos">Consejos para superar tu récord retro</h2>
+      <h2 id="nk-consejos">Explora más modos de Snake gratis</h2>
       <p>
-        En las partidas largas del estilo Nokia, la clave sigue siendo mantener tu cuerpo ordenado
-        en franjas paralelas y reservar un pasillo lateral de retorno antes de cerrar el centro.
-        Repasa el patrón completo con diagramas en nuestra guía de{' '}
-        <a href="/trucos/">trucos para Snake</a>, consulta los atajos en{' '}
-        <a href="/como-jugar/">Cómo jugar</a> o prueba nuestra{' '}
+        Cuando termines de batir tu marca retro, prueba el tablero moderno de{' '}
+        <a href="/">Jugar Snake</a> con 22 modos integrados (<a href="/modos/portales/">Portales</a>,{' '}
+        <a href="/modos/sin-paredes/">Sin paredes</a>, <a href="/modos/fantasma/">Fantasma</a>),
+        descubre nuestra{' '}
         <a href="/juego-de-la-serpiente-de-google/">
           alternativa al juego de la serpiente de Google sin mods
         </a>
-        .
+        , reta a un amigo en <a href="/snake-2-jugadores/">Snake para 2 jugadores</a> o mejora tu
+        técnica con <a href="/trucos/">trucos para Snake</a> y{' '}
+        <a href="/como-jugar/">Cómo jugar</a>.
       </p>
       <div class="game-island-actions">
-        <a class="primary-cta" href="/jugar/?modo=clasico&tema=retro&jugar=1">
-          Abrir Retro monocromo en pantalla completa
-        </a>
-        <a class="secondary-cta" href="/trucos/">Ver trucos y zigzag 15×15</a>
+        <a class="primary-cta" href="/modos-de-juego/">Ver los 22 modos</a>
+        <a class="secondary-cta" href="/reto-diario/">Probar el Reto diario</a>
       </div>
     </section>
 
@@ -238,4 +320,318 @@ const jsonLd = [
       </dl>
     </section>
   </article>
+
+  <script>
+    import {
+      createNokiaSnake,
+      type NokiaDir,
+      type NokiaModel,
+      type NokiaWallMode,
+    } from '../lib/nokia-snake';
+
+    const canvas = document.getElementById('nokia-canvas') as HTMLCanvasElement | null;
+    const phone = document.getElementById('nokia-phone');
+    const brandLabel = phone?.querySelector('.nokia-brand');
+    const modelSel = document.getElementById('nokia-model') as HTMLSelectElement | null;
+    const wallsSel = document.getElementById('nokia-walls') as HTMLSelectElement | null;
+    const speedSel = document.getElementById('nokia-speed') as HTMLSelectElement | null;
+    const startBtn = document.getElementById('nokia-start') as HTMLButtonElement | null;
+    const soundBtn = document.getElementById('nokia-sound') as HTMLButtonElement | null;
+    const bestEl = document.getElementById('nokia-best');
+    const statusEl = document.getElementById('nokia-status');
+
+    const BRAND_TEXT: Record<NokiaModel, string> = {
+      '3310': 'RETRO · 3310',
+      '1110': 'RETRO · 1110',
+      color: 'RETRO · XENZIA',
+    };
+
+    const game = canvas
+      ? createNokiaSnake(canvas, {
+          onHudUpdate: ({ best, status, sound, message }) => {
+            if (bestEl) bestEl.textContent = `Récord: ${String(best).padStart(4, '0')}`;
+            if (statusEl) statusEl.textContent = message;
+            if (soundBtn) soundBtn.textContent = sound ? 'Sonido: Sí' : 'Sonido: No';
+            if (startBtn) {
+              startBtn.textContent =
+                status === 'PLAYING'
+                  ? 'Reiniciar'
+                  : status === 'PAUSED'
+                    ? 'Continuar'
+                    : status === 'GAME_OVER'
+                      ? 'Reintentar'
+                      : 'Iniciar';
+            }
+          },
+        })
+      : null;
+
+    modelSel?.addEventListener('change', () => {
+      const m = modelSel.value as NokiaModel;
+      phone?.setAttribute('data-nokia-model', m);
+      if (brandLabel) brandLabel.textContent = BRAND_TEXT[m];
+      if (m === 'color' && wallsSel) {
+        wallsSel.value = 'sides';
+        game?.setWallMode('sides');
+      } else if (m === '3310' && wallsSel) {
+        wallsSel.value = 'wrap';
+        game?.setWallMode('wrap');
+      }
+      game?.setModel(m);
+      modelSel.blur();
+    });
+
+    wallsSel?.addEventListener('change', () => {
+      game?.setWallMode(wallsSel.value as NokiaWallMode);
+      wallsSel.blur();
+    });
+
+    speedSel?.addEventListener('change', () => {
+      game?.setSpeedLevel(Number(speedSel.value));
+      speedSel.blur();
+    });
+
+    startBtn?.addEventListener('click', () => game?.start());
+    soundBtn?.addEventListener('click', () => game?.toggleSound());
+
+    const keyToDir: Record<string, NokiaDir> = {
+      ArrowUp: 'up',
+      ArrowDown: 'down',
+      ArrowLeft: 'left',
+      ArrowRight: 'right',
+      w: 'up',
+      s: 'down',
+      a: 'left',
+      d: 'right',
+      '2': 'up',
+      '8': 'down',
+      '4': 'left',
+      '6': 'right',
+    };
+
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      const d = keyToDir[e.key] ?? keyToDir[e.key.toLowerCase()];
+      if (d) {
+        e.preventDefault();
+        game?.steer(d);
+      } else if (e.key === '5' || e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+        e.preventDefault();
+        game?.togglePause();
+      } else if (e.key === ' ' || e.key === 'Enter' || e.key === '#') {
+        e.preventDefault();
+        game?.start();
+      } else if (e.key === '*') {
+        e.preventDefault();
+        game?.toggleSound();
+      }
+    });
+
+    for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-dir]')) {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        game?.steer(btn.dataset['dir'] as NokiaDir);
+      });
+    }
+
+    for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-act]')) {
+      btn.addEventListener('click', () => {
+        const act = btn.dataset['act'];
+        if (act === 'pause') game?.togglePause();
+        else if (act === 'restart') game?.start();
+        else if (act === 'sound') game?.toggleSound();
+      });
+    }
+  </script>
+
+  <style>
+    .nokia-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 12px;
+      margin-top: 14px;
+    }
+
+    .nokia-stage {
+      display: flex;
+      justify-content: center;
+      padding: 6px 0;
+    }
+
+    .nokia-phone {
+      width: min(100%, 416px);
+      padding: 18px 18px 22px;
+      border-radius: 34px 34px 48px 48px;
+      background: linear-gradient(165deg, #4b5563, #2c3544 55%, #1e2530);
+      border: 3px solid #6b7280;
+      box-shadow:
+        inset 0 2px 6px rgba(255, 255, 255, 0.22),
+        0 18px 34px rgba(12, 36, 35, 0.28);
+      color: #f8fafc;
+    }
+
+    .nokia-phone[data-nokia-model='1110'] {
+      background: linear-gradient(165deg, #cbd5e1, #94a3b8 58%, #64748b);
+      border-color: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .nokia-phone[data-nokia-model='color'] {
+      background: linear-gradient(165deg, #1f2937, #0f172a 60%, #030712);
+      border-color: #475569;
+      color: #f8fafc;
+    }
+
+    .nokia-earpiece {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .nokia-earpiece span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.72);
+    }
+
+    .nokia-brand {
+      text-align: center;
+      font-family: var(--display-font);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      opacity: 0.85;
+      margin-bottom: 10px;
+    }
+
+    .nokia-bezel {
+      padding: 10px;
+      border-radius: 14px;
+      background: #1f2937;
+      border: 2px solid rgba(0, 0, 0, 0.45);
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.55);
+    }
+
+    #nokia-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+    }
+
+    .nokia-meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 10px 2px 12px;
+      font-size: 0.78rem;
+      line-height: 1.3;
+      font-weight: 700;
+    }
+
+    #nokia-best {
+      white-space: nowrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    #nokia-status {
+      text-align: right;
+      opacity: 0.9;
+    }
+
+    .nokia-dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      grid-template-rows: repeat(3, 38px);
+      justify-content: center;
+      gap: 6px;
+      margin: 0 auto 14px;
+    }
+
+    .nokia-nav-up {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .nokia-nav-left {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    .nokia-nav-ok {
+      grid-column: 2;
+      grid-row: 2;
+      font-size: 0.78rem;
+    }
+    .nokia-nav-right {
+      grid-column: 3;
+      grid-row: 2;
+    }
+    .nokia-nav-down {
+      grid-column: 2;
+      grid-row: 3;
+    }
+
+    .nokia-nav-btn,
+    .nokia-key {
+      border: 1px solid rgba(15, 23, 42, 0.35);
+      border-radius: 12px;
+      background: linear-gradient(180deg, #f8fafc, #cbd5e1);
+      color: #0f172a;
+      font-family: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.35);
+    }
+
+    .nokia-nav-btn:active,
+    .nokia-key:active {
+      transform: translateY(1px);
+    }
+
+    .nokia-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .nokia-key {
+      min-height: 44px;
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 0.96rem;
+    }
+
+    .nokia-key span {
+      font-size: 0.68rem;
+      font-weight: 700;
+      opacity: 0.72;
+    }
+
+    .nokia-key--dir {
+      background: linear-gradient(180deg, #fef9c3, #fde047);
+    }
+
+    @media (max-width: 380px) {
+      .nokia-phone {
+        padding: 14px 12px 18px;
+      }
+      .nokia-meta-row {
+        flex-direction: column;
+        gap: 2px;
+      }
+      #nokia-status {
+        text-align: left;
+      }
+    }
+  </style>
 </BaseLayout>
