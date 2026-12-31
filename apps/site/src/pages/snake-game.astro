@@ -1,0 +1,247 @@
+---
+import { MODES_DATA, SITE_CONFIG } from '@snake-juego/shared';
+import GameIsland from '../components/GameIsland.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const classicMode = MODES_DATA.find((m) => m.slug === 'clasico') ?? MODES_DATA[0]!;
+
+const PAGE_TITLE = 'Snake Game Online Gratis en Español | Jugar Snake';
+const PAGE_DESC =
+  'Juega a Snake Game online gratis en tu navegador: 22 modos, control instantáneo en PC y móvil, sin descargas ni anuncios intrusivos y modo sin conexión.';
+
+const SNAKE_GAME_FAQS = [
+  {
+    q: '¿Es este Snake Game totalmente gratis y sin descargas?',
+    a: 'Sí. Se ejecuta al instante en tu navegador (Chrome, Safari, Firefox o Edge) en ordenador, Chromebook o móvil, sin registros, pagos ni archivos que instalar.',
+  },
+  {
+    q: '¿Funciona en teléfonos Android, iPhone y sin internet?',
+    a: 'Sí. La interfaz se adapta a cualquier pantalla con gestos táctiles y cruceta opcional. Tras la primera visita, la aplicación web progresiva (PWA) permite jugar sin conexión.',
+  },
+  {
+    q: '¿En qué se diferencia de Google Snake y del Nokia 3310?',
+    a: 'El tablero principal incluye 22 modos modernos con controles suaves a 60 FPS sin necesidad de extensiones. Si buscas la experiencia de píxeles monocromos, tienes nuestro emulador real de Nokia 3310, 1110 y Xenzia Color en /snake-nokia/.',
+  },
+  {
+    q: '¿Cómo puedo activar la cruceta direccional en el móvil?',
+    a: 'Dentro de la partida puedes deslizar el dedo en cualquier parte del tablero o pulsar el botón de cruceta en la esquina para mostrar los cuatro botones táctiles.',
+  },
+  {
+    q: '¿Se guardan mis récords y partidas?',
+    a: 'Sí. Tu mejor puntuación por modo y tus preferencias visuales se guardan localmente en tu navegador, sin crear cuenta ni compartir datos.',
+  },
+] as const;
+
+const jsonLd = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Snake Game',
+        item: `${SITE_CONFIG.siteUrl}/snake-game/`,
+      },
+    ],
+  },
+  {
+    '@type': 'VideoGame',
+    name: 'Snake Game Online Gratis en Español | Jugar Snake',
+    alternateName: ['Snake Game', 'Snake Game Online', 'Snake Game Free', 'Classic Snake Game'],
+    url: `${SITE_CONFIG.siteUrl}/snake-game/`,
+    description: PAGE_DESC,
+    genre: 'Arcade',
+    inLanguage: 'es-ES',
+    gamePlatform: 'Web Browser',
+    applicationCategory: 'Game',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'EUR',
+    },
+  },
+  {
+    '@type': 'FAQPage',
+    mainEntity: SNAKE_GAME_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={PAGE_TITLE}
+  description={PAGE_DESC}
+  canonicalPath="/snake-game/"
+  jsonLd={jsonLd}
+>
+  <article class="mode-article">
+    <header class="mode-header-card">
+      <nav class="breadcrumbs" aria-label="Migas de pan">
+        <ol>
+          <li><a href="/">Inicio</a></li>
+          <li aria-current="page">Snake Game</li>
+        </ol>
+      </nav>
+
+      <h1>Snake Game online gratis: juega al clásico en tu navegador</h1>
+      <p class="mode-lead">
+        Empieza una partida de <strong>Classic Snake Game</strong> en menos de dos segundos desde
+        cualquier ordenador o móvil. Respuesta instantánea, {MODES_DATA.length} modos incluidos,
+        búfer de dos giros y juego sin conexión en español.
+      </p>
+
+      <GameIsland
+        mode={classicMode}
+        pillLabel="Snake Game · 22 modos integrados"
+        ctaLabel="Jugar a Snake Game ahora"
+        fullscreenHref="/jugar/?modo=clasico&jugar=1"
+      />
+    </header>
+
+    <section class="mode-section-card" aria-labelledby="sg-incluye">
+      <h2 id="sg-incluye">Qué incluye este Snake Game online (sin descargas)</h2>
+      <p>
+        Frente a portales pesados llenos de ventanas emergentes, este tablero está construido en
+        HTML5 ligero sobre un motor Canvas fluido a 60 FPS para que cada giro responda al instante.
+      </p>
+
+      <h3>22 modos integrados sin instalar extras</h3>
+      <p>
+        Pasa en un clic del tablero <a href="/modos/clasico/">Clásico</a> a variantes como{' '}
+        <a href="/modos/sin-paredes/">Sin paredes</a>, <a href="/modos/portales/">Portales</a>,{' '}
+        <a href="/modos/fantasma/">Fantasma</a>, Bombas, Ladrillos o Contrarreloj. Todos están
+        detallados en el catálogo de <a href="/modos-de-juego/">modos de juego</a> y cada día tienes
+        un nuevo tablero compartido en el <a href="/reto-diario/">Reto diario</a>.
+      </p>
+
+      <h3>Controles precisos en PC y móvil</h3>
+      <p>
+        En ordenador funcionan las <strong>flechas</strong> y <strong>WASD</strong> con búfer de dos
+        pulsaciones para encadenar giros en U. En pantalla táctil puedes deslizar el dedo en
+        cualquier dirección o activar la cruceta direccional en la pantalla de juego.
+      </p>
+
+      <h3>Modo offline (PWA) y carga rápida</h3>
+      <p>
+        Al tratarse de una aplicación web progresiva ligera, puedes instalarla en la pantalla de
+        inicio de tu teléfono o abrirla sin internet tras la primera carga.
+      </p>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="sg-estilos">
+      <h2 id="sg-estilos">Elige tu estilo de Snake Game</h2>
+      <p>
+        Tanto si buscas el arcade moderno como si quieres nostalgia de píxeles o un duelo en el
+        mismo teclado, tienes una versión lista:
+      </p>
+
+      <div class="steps-grid home-modes-grid">
+        <figure class="step-card">
+          <picture>
+            <source srcset="/images/modos/clasico-hero.avif" type="image/avif" />
+            <img
+              src="/images/modos/clasico-hero.webp"
+              width="960"
+              height="540"
+              loading="lazy"
+              decoding="async"
+              alt="Vista del modo Clásico de Snake Game en Jugar Snake"
+            />
+          </picture>
+          <figcaption>
+            <strong>Classic Snake Game</strong>
+            <span>Tablero 15×15 con muros sólidos, manzanas y curva de velocidad progresiva.</span>
+            <a href="/modos/clasico/">Ver guía de Clásico</a>
+          </figcaption>
+        </figure>
+        <figure class="step-card">
+          <picture>
+            <source srcset="/images/snake-nokia-3310-lcd.avif" type="image/avif" />
+            <img
+              src="/images/snake-nokia-3310-lcd.webp"
+              width="528"
+              height="348"
+              loading="lazy"
+              decoding="async"
+              alt="Emulador real de Snake Nokia 3310 con pantalla LCD verde lima"
+            />
+          </picture>
+          <figcaption>
+            <strong>Snake Nokia 3310 / 1110</strong>
+            <span>Pantalla LCD verde de píxeles reales, teclado 2/4/6/8 y pitidos retro.</span>
+            <a href="/snake-nokia/">Jugar al emulador Nokia</a>
+          </figcaption>
+        </figure>
+        <figure class="step-card">
+          <picture>
+            <source srcset="/images/snake-2-jugadores-duelo.avif" type="image/avif" />
+            <img
+              src="/images/snake-2-jugadores-duelo.webp"
+              width="760"
+              height="500"
+              loading="lazy"
+              decoding="async"
+              alt="Partida real de Snake para 2 jugadores en un mismo teclado"
+            />
+          </picture>
+          <figcaption>
+            <strong>Snake 2 Jugadores</strong>
+            <span>Compite en duelo local en el mismo teclado o contra la IA en tres niveles.</span>
+            <a href="/snake-2-jugadores/">Ir a 2 Jugadores</a>
+          </figcaption>
+        </figure>
+      </div>
+
+      <p>
+        ¿Buscas una alternativa a los mods de navegador? Explora nuestra página de{' '}
+        <a href="/juego-de-la-serpiente-de-google/">
+          juego de la serpiente de Google sin extensiones
+        </a>{' '}
+        o vuelve a la portada principal de <a href="/">Jugar Snake</a>.
+      </p>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="sg-empezar">
+      <h2 id="sg-empezar">Cómo empezar y subir tu puntuación rápido</h2>
+      <ol>
+        <li>
+          <strong>Arranca en modo Clásico</strong> para dominar el giro sin tocar los muros
+          exteriores ni tu propia cola.
+        </li>
+        <li>
+          <strong>Usa el búfer de dos giros:</strong> encadena dos teclas seguidas para dar la
+          vuelta en dos columnas estrechas sin perder el ritmo.
+        </li>
+        <li>
+          <strong>Aplica el patrón en zigzag:</strong> cuando superes las 40 manzanas, reserva un
+          pasillo lateral para volver siempre al inicio con seguridad.
+        </li>
+      </ol>
+      <div class="game-island-actions">
+        <a class="primary-cta" href="/trucos/">Ver trucos para Snake</a>
+        <a class="secondary-cta" href="/como-jugar/">Leer guía Cómo jugar</a>
+      </div>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="sg-faq">
+      <h2 id="sg-faq">Preguntas frecuentes sobre Snake Game</h2>
+      <dl class="faq-list">
+        {
+          SNAKE_GAME_FAQS.map((item) => (
+            <div class="faq-item">
+              <dt>{item.q}</dt>
+              <dd>{item.a}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+  </article>
+</BaseLayout>

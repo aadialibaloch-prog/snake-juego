@@ -1,0 +1,248 @@
+---
+import { SITE_CONFIG } from '@snake-juego/shared';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const PAGE_TITLE = 'Cómo Jugar Snake en Spotify (Eat This Playlist) y Más';
+const PAGE_DESC =
+  'Descubre cómo activar Eat This Playlist en Spotify paso a paso, qué hacer si no aparece en Android o PC y dónde encontrar otros Snake ocultos y gratis.';
+
+const HOWTO_STEPS = [
+  {
+    name: 'Abre la app móvil de Spotify',
+    text: 'Asegúrate de tener Spotify actualizado a su última versión en tu teléfono. Este huevo de pascua no está disponible en la versión de escritorio ni en el reproductor web.',
+  },
+  {
+    name: 'Elige una playlist de al menos 10 a 12 canciones',
+    text: 'Entra en tu biblioteca y abre una lista de reproducción variada con al menos una decena de pistas para que el juego pueda generar las portadas que irás comiendo.',
+  },
+  {
+    name: 'Toca el botón de los tres puntos (···)',
+    text: 'En la cabecera de la playlist, junto a los controles de descarga y reproducción aleatoria, abre el menú desplegable de opciones.',
+  },
+  {
+    name: 'Selecciona «Eat This Playlist» o «Cómete esta lista»',
+    text: 'Desplázate hasta el final del menú desplegable y pulsa la opción del minijuego si tu cuenta y dispositivo la tienen habilitada.',
+  },
+  {
+    name: 'Desliza para comer las portadas de los temas',
+    text: 'Guía a la serpiente con el dedo sobre la pantalla para atrapar las carátulas; con cada portada que comes suena la canción correspondiente y aumenta la longitud.',
+  },
+] as const;
+
+const SPOTIFY_FAQS = [
+  {
+    q: '¿Cómo se llama exactamente el juego de Snake en Spotify?',
+    a: 'En inglés aparece como «Eat This Playlist» y en cuentas en español suele mostrarse como «Cómete esta lista».',
+  },
+  {
+    q: '¿Cuántas canciones necesita la playlist para que aparezca?',
+    a: 'Suele recomendarse abrir una lista de reproducción con al menos 10 o 12 canciones diferentes para que el minijuego cargue las portadas correctamente.',
+  },
+  {
+    q: '¿Funciona Snake en Spotify en Android y en PC?',
+    a: 'No en todos los casos. Spotify desplegó el minijuego principalmente en iOS (iPhone) y de forma progresiva o limitada en Android. En ordenador (Windows, Mac y web) no existe la opción oficial.',
+  },
+  {
+    q: '¿Por qué no me sale la opción «Eat This Playlist» aunque actualice la app?',
+    a: 'Al ser un huevo de pascua con despliegue gradual y pruebas A/B, no aparece en todas las cuentas ni regiones. También conviene comprobar que la lista sea una playlist normal (no un álbum corto) y que la app esté al día.',
+  },
+  {
+    q: '¿Se puede seguir jugando a Snake en Google Maps o YouTube hoy en día?',
+    a: 'Google Maps tuvo un Snake temporal por April Fools en 2019 y YouTube mostró un Snake oculto en su rueda de carga años atrás, pero ambos eran huevos de pascua puntuales o retirados. Hoy la forma más fiable de jugar gratis en el navegador es usar Google Snake o un sitio especializado como Jugar Snake.',
+  },
+] as const;
+
+const jsonLd = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Cómo jugar Snake en Spotify',
+        item: `${SITE_CONFIG.siteUrl}/como-jugar-snake-en-spotify/`,
+      },
+    ],
+  },
+  {
+    '@type': 'HowTo',
+    name: 'Cómo activar Eat This Playlist (Snake) en Spotify',
+    description: PAGE_DESC,
+    inLanguage: 'es-ES',
+    step: HOWTO_STEPS.map((s, idx) => ({
+      '@type': 'HowToStep',
+      position: idx + 1,
+      name: s.name,
+      text: s.text,
+    })),
+  },
+  {
+    '@type': 'FAQPage',
+    mainEntity: SPOTIFY_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={PAGE_TITLE}
+  description={PAGE_DESC}
+  canonicalPath="/como-jugar-snake-en-spotify/"
+  jsonLd={jsonLd}
+>
+  <article class="mode-article">
+    <header class="mode-header-card">
+      <nav class="breadcrumbs" aria-label="Migas de pan">
+        <ol>
+          <li><a href="/">Inicio</a></li>
+          <li aria-current="page">Cómo jugar Snake en Spotify</li>
+        </ol>
+      </nav>
+
+      <h1>Cómo jugar a Snake en Spotify («Eat This Playlist») y otros Snake ocultos</h1>
+      <p class="mode-lead">
+        Spotify esconde un divertido minijuego de la serpiente llamado{' '}
+        <strong>Eat This Playlist</strong> (<em>Cómete esta lista</em>) en el que devoras las
+        portadas de tus canciones. Aquí tienes los pasos reales para activarlo, por qué a veces no
+        aparece y qué alternativas funcionan siempre en cualquier móvil o PC.
+      </p>
+      <div class="game-island-actions">
+        <a class="primary-cta" href="/snake-game/">Jugar a Snake Game ahora</a>
+        <a class="secondary-cta" href="/snake-nokia/">Probar Snake Nokia 3310</a>
+      </div>
+    </header>
+
+    <section class="mode-section-card" aria-labelledby="sp-pasos">
+      <h2 id="sp-pasos">Paso a paso: cómo activar «Eat This Playlist» en Spotify</h2>
+      <ol>
+        {
+          HOWTO_STEPS.map((step) => (
+            <li>
+              <strong>{step.name}:</strong> {step.text}
+            </li>
+          ))
+        }
+      </ol>
+      <figure class="gameplay-capture">
+        <img
+          src="/images/como-jugar-snake-spotify-pasos.svg"
+          width="760"
+          height="260"
+          loading="lazy"
+          decoding="async"
+          alt="Diagrama en 4 pasos para activar Eat This Playlist en Spotify: abrir playlist, pulsar menú de tres puntos, elegir Eat This Playlist y comer portadas"
+        />
+        <figcaption>
+          Resumen visual del recorrido en la app móvil de Spotify cuando la función está activa en
+          tu cuenta.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="sp-problema">
+      <h2 id="sp-problema">Por qué no te aparece Snake en Spotify (iOS vs Android y PC)</h2>
+      <p>
+        Es una duda muy habitual y no significa que estés haciendo nada mal. La realidad técnica de
+        este huevo de pascua es sencilla:
+      </p>
+      <ul>
+        <li>
+          <strong>Prioridad en iOS y despliegue desigual en Android:</strong> «Eat This Playlist» se
+          popularizó primero en iPhone (iOS). En Android se ha desplegado de manera parcial y puede
+          desaparecer o no aparecer según la versión de la app o el grupo de prueba de la cuenta.
+        </li>
+        <li>
+          <strong>No existe en Spotify para PC ni web:</strong> si buscas la opción en Windows, Mac
+          o navegador, no la encontrarás en el menú de tres puntos.
+        </li>
+        <li>
+          <strong>Tipo y tamaño de la lista:</strong> prueba siempre en una playlist de al menos
+          10–12 pistas y revisa que la aplicación esté actualizada en App Store o Google Play.
+        </li>
+      </ul>
+      <p>
+        Si no te sale la opción o prefieres jugar en pantalla completa sin depender de pruebas de la
+        app, abre directamente <a href="/">Jugar Snake</a> o nuestro tablero de{' '}
+        <a href="/snake-game/">Snake Game online</a>.
+      </p>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="sp-otros">
+      <h2 id="sp-otros">Otros juegos ocultos de Snake en internet</h2>
+
+      <h3>Snake en el buscador de Google</h3>
+      <p>
+        Es el huevo de pascua más conocido y sigue activo hoy: al buscar el juego en Google aparece
+        un widget interactivo con mapa, velocidad y varios modos. Si buscas una alternativa en
+        español con 22 variantes listas sin instalar mods ni extensiones, visita nuestra guía del{' '}
+        <a href="/juego-de-la-serpiente-de-google/">juego de la serpiente de Google</a>.
+      </p>
+
+      <h3>El Snake de Google Maps (April Fools 2019)</h3>
+      <p>
+        En abril de 2019, Google lanzó una edición temporal de Snake dentro de Google Maps donde
+        guiabas un tren o autobús por ciudades como Tokio, Londres, San Francisco o El Cairo para
+        recoger pasajeros. Fue una campaña temporal por el Día de los Inocentes anglosajón y ya no
+        está disponible en la app oficial.
+      </p>
+
+      <h3>El clásico Snake del cargador de YouTube</h3>
+      <p>
+        Durante varios años, los usuarios de escritorio podían pulsar las flechas del teclado sobre
+        el reproductor antiguo de YouTube mientras un vídeo cargaba para convertir los puntos
+        blancos giratorios en una pequeña serpiente. Con la llegada del reproductor HTML5 moderno,
+        ese truco dejó de funcionar.
+      </p>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="sp-alternativas">
+      <h2 id="sp-alternativas">Juega a Snake cuando quieras sin depender de trucos ocultos</h2>
+      <p>
+        Aquí tienes opciones gratuitas y listas al instante en cualquier móvil o ordenador, incluso
+        sin conexión tras la primera carga:
+      </p>
+      <ul>
+        <li>
+          <a href="/"><strong>Jugar Snake (22 modos):</strong></a> Clásico, Sin paredes, Portales,
+          Fantasma, Bombas y Reto diario.
+        </li>
+        <li>
+          <a href="/snake-game/"><strong>Snake Game online:</strong></a> acceso rápido con carga
+          ligera y control instantáneo en PC y móvil.
+        </li>
+        <li>
+          <a href="/snake-nokia/"><strong>Emulador Nokia 3310 / 1110 / Color:</strong></a> pantalla
+          LCD de píxeles reales con teclado numérico 2/4/6/8.
+        </li>
+        <li>
+          <a href="/como-jugar/"><strong>Cómo jugar a Snake</strong></a> y{' '}
+          <a href="/como-hacer-el-juego-de-la-serpiente/">
+            <strong>cómo programar tu propio Snake</strong>
+          </a>{' '}
+          en JavaScript o Python.
+        </li>
+      </ul>
+    </section>
+
+    <section class="mode-section-card" aria-labelledby="sp-faq">
+      <h2 id="sp-faq">Preguntas frecuentes sobre Snake en Spotify</h2>
+      <dl class="faq-list">
+        {
+          SPOTIFY_FAQS.map((item) => (
+            <div class="faq-item">
+              <dt>{item.q}</dt>
+              <dd>{item.a}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+  </article>
+</BaseLayout>

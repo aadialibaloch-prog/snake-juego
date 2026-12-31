@@ -90,6 +90,16 @@ ${nokiaImgs.join('\n')}
   </url>`);
   }
 
+  if (existsSync(resolve(rootImgDir, 'como-jugar-snake-spotify-pasos.svg'))) {
+    extraEntries.push(`  <url>
+    <loc>${SITE_CONFIG.siteUrl}/como-jugar-snake-en-spotify/</loc>
+    <image:image>
+      <image:loc>${SITE_CONFIG.siteUrl}/images/como-jugar-snake-spotify-pasos.svg</image:loc>
+      <image:caption>Pasos para activar Eat This Playlist (Snake oculto) en Spotify</image:caption>
+    </image:image>
+  </url>`);
+  }
+
   const urlEntries = builtModes
     .map((m) => {
       const pageUrl = `${SITE_CONFIG.siteUrl}/modos/${m.slug}/`;
