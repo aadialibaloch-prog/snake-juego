@@ -61,13 +61,32 @@ ${trucosImgs.join('\n')}
   </url>`);
   }
 
-  if (existsSync(resolve(rootImgDir, 'snake-nokia-retro.avif'))) {
+  const nokiaImgs = [
+    {
+      file: 'snake-nokia-3310-lcd.avif',
+      caption: 'Captura real del emulador Nokia 3310 Snake II con pantalla LCD verde lima',
+    },
+    {
+      file: 'snake-nokia-1110-lcd.avif',
+      caption: 'Captura real del emulador Nokia 1110 Snake Xenzia con pantalla LCD oliva',
+    },
+    {
+      file: 'snake-nokia-color-lcd.avif',
+      caption: 'Captura real del emulador Snake Xenzia Color con serpiente roja y muros laterales',
+    },
+  ]
+    .filter((img) => existsSync(resolve(rootImgDir, img.file)))
+    .map(
+      (img) => `    <image:image>
+      <image:loc>${SITE_CONFIG.siteUrl}/images/${img.file}</image:loc>
+      <image:caption>${img.caption}</image:caption>
+    </image:image>`,
+    );
+
+  if (nokiaImgs.length > 0) {
     extraEntries.push(`  <url>
     <loc>${SITE_CONFIG.siteUrl}/snake-nokia/</loc>
-    <image:image>
-      <image:loc>${SITE_CONFIG.siteUrl}/images/snake-nokia-retro.avif</image:loc>
-      <image:caption>Captura real del modo Retro monocromo estilo Nokia 3310 en Jugar Snake</image:caption>
-    </image:image>
+${nokiaImgs.join('\n')}
   </url>`);
   }
 

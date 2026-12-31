@@ -2,9 +2,9 @@
 import { SITE_CONFIG } from '@snake-juego/shared';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
-const PAGE_TITLE = 'Snake Nokia 3310 Online Gratis: Modo Retro | Jugar Snake';
+const PAGE_TITLE = 'Snake Nokia 3310 Online Gratis: Emulador | Jugar Snake';
 const PAGE_DESC =
-  'Juega a Snake Nokia 3310 online gratis en modo Retro monocromo: pantalla verde clásica, reglas de Snake Xenzia, controles en móvil y PC sin descargar.';
+  'Juega al emulador real de Snake Nokia 3310, 1110 y Xenzia Color gratis: pantalla LCD de píxeles, teclado 2/4/6/8, 9 velocidades y sin descargar.';
 
 const NOKIA_FAQS = [
   {
@@ -240,7 +240,7 @@ const jsonLd = [
         <li>
           <strong>Nokia 3310 · Snake II:</strong> la icónica pantalla verde lima con marcador de 4
           dígitos arriba, cuerpo de píxeles con bulto al tragar fruta, mandíbula abierta al
-          acercarse a la cruz <code>+</code> y bicho temporal de bonificación.
+          acercarse a la comida en forma de cruz y bicho temporal de bonificación.
         </li>
         <li>
           <strong>Nokia 1110 · Snake Xenzia:</strong> LCD amarillo verdoso con línea divisoria,
@@ -252,23 +252,52 @@ const jsonLd = [
           al chocar.
         </li>
       </ul>
-      <figure class="gameplay-capture">
-        <picture>
-          <source srcset="/images/snake-nokia-retro.avif" type="image/avif" />
-          <img
-            src="/images/snake-nokia-retro.webp"
-            width="760"
-            height="500"
-            loading="lazy"
-            decoding="async"
-            alt="Captura real del emulador Snake Nokia 3310 en Jugar Snake con pantalla LCD verde y serpiente de píxeles"
-          />
-        </picture>
-        <figcaption>
-          Renderizado de matriz de píxeles real en Jugar Snake: Nokia 3310 con contador LCD y cruz
-          de comida clásica.
-        </figcaption>
-      </figure>
+      <div class="nokia-gallery" role="group" aria-label="Capturas reales de los tres modelos Nokia">
+        <figure class="nokia-gallery-card">
+          <picture>
+            <source srcset="/images/snake-nokia-3310-lcd.avif" type="image/avif" />
+            <img
+              src="/images/snake-nokia-3310-lcd.webp"
+              width="528"
+              height="348"
+              loading="lazy"
+              decoding="async"
+              alt="Captura real del emulador Nokia 3310 Snake II con pantalla LCD verde lima y serpiente de píxeles"
+            />
+          </picture>
+          <figcaption>Nokia 3310 · Snake II: LCD verde lima con marcador superior.</figcaption>
+        </figure>
+        <figure class="nokia-gallery-card">
+          <picture>
+            <source srcset="/images/snake-nokia-1110-lcd.avif" type="image/avif" />
+            <img
+              src="/images/snake-nokia-1110-lcd.webp"
+              width="528"
+              height="348"
+              loading="lazy"
+              decoding="async"
+              alt="Captura real del emulador Nokia 1110 Snake Xenzia con pantalla oliva y barra inferior"
+            />
+          </picture>
+          <figcaption>Nokia 1110 · Snake Xenzia: LCD oliva con marcador inferior.</figcaption>
+        </figure>
+        <figure class="nokia-gallery-card">
+          <picture>
+            <source srcset="/images/snake-nokia-color-lcd.avif" type="image/avif" />
+            <img
+              src="/images/snake-nokia-color-lcd.webp"
+              width="528"
+              height="348"
+              loading="lazy"
+              decoding="async"
+              alt="Captura real del emulador Snake Xenzia Color con fondo negro, serpiente roja y muros laterales"
+            />
+          </picture>
+          <figcaption>
+            Snake Xenzia Color: pantalla negra, serpiente roja y muros laterales.
+          </figcaption>
+        </figure>
+      </div>
     </section>
 
     <section class="mode-section-card" aria-labelledby="nk-historia">
@@ -619,6 +648,37 @@ const jsonLd = [
 
     .nokia-key--dir {
       background: linear-gradient(180deg, #fef9c3, #fde047);
+    }
+
+    .nokia-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .nokia-gallery-card {
+      margin: 0;
+      padding: 10px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .nokia-gallery-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      image-rendering: pixelated;
+    }
+
+    .nokia-gallery-card figcaption {
+      margin-top: 8px;
+      font-size: 0.84rem;
+      line-height: 1.35;
+      color: var(--text-muted);
+      text-align: center;
     }
 
     @media (max-width: 380px) {
