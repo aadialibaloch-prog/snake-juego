@@ -71,7 +71,7 @@ jobs:
             exit 1
           fi
 
-          SSH_OPTS="-p ${SSH_PORT} -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/dev/null"
+          SSH_OPTS="-p ${SSH_PORT} -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3"
           KEY_FILE=""
           trap '[[ -n "${KEY_FILE}" ]] && rm -f "${KEY_FILE}"' EXIT
 
@@ -89,20 +89,36 @@ jobs:
             RSYNC_PREFIX=(sshpass -e)
           fi
 
+          retry() {
+            local max_attempts=3
+            local attempt=1
+            until "$@"; do
+              if (( attempt >= max_attempts )); then
+                return 1
+              fi
+              echo "::warning::Attempt ${attempt}/${max_attempts} failed. Retrying in 10s..."
+              sleep 10
+              attempt=$((attempt + 1))
+            done
+          }
+
           echo "Verifying remote directory '${REMOTE_DIR}' on ${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}:${SSH_PORT}..."
-          "${RSYNC_PREFIX[@]}" ${SSH_CMD} "${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}" "test -d '${REMOTE_DIR}'" || {
-            echo "::error::Remote directory '${REMOTE_DIR}' does not exist. Set HOSTINGER_REMOTE_DIR to the exact public_html path for jugarsnake.com."
+          retry "${RSYNC_PREFIX[@]}" ${SSH_CMD} "${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}" "test -d '${REMOTE_DIR}'" || {
+            echo "::error::Remote directory '${REMOTE_DIR}' does not exist or SSH connection failed after 3 attempts. Set HOSTINGER_REMOTE_DIR to the exact public_html path for jugarsnake.com."
             exit 1
           }
 
           echo "Syncing apps/site/dist/ -> ${REMOTE_DIR}/"
-          "${RSYNC_PREFIX[@]}" rsync -avz --delete --delay-updates \
+          retry "${RSYNC_PREFIX[@]}" rsync -avz --delete --delay-updates \
             --exclude='.well-known/' \
             --exclude='cgi-bin/' \
             --exclude='.htpasswd' \
             -e "${SSH_CMD}" \
             apps/site/dist/ \
-            "${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}:${REMOTE_DIR}/"
+            "${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}:${REMOTE_DIR}/" || {
+            echo "::error::rsync upload to Hostinger failed after 3 attempts."
+            exit 1
+          }
 
       - name: Post-deploy smoke check
         run: |
