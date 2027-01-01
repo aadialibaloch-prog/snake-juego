@@ -16,6 +16,32 @@ export function GET() {
   const builtModes = MODES_DATA.filter((m) => PILOT_MODE_SLUGS.has(m.slug));
 
   const extraEntries: string[] = [];
+  const homeImgs = [
+    {
+      file: 'serp-thumb-jugarsnake.png',
+      caption:
+        'Jugar Snake online gratis: collage real con modo Clásico, Nokia 3310, Portales y 2 Jugadores',
+    },
+    {
+      file: 'og-jugarsnake-gameplay.png',
+      caption: 'Vista previa de Jugar Snake con 22 modos y emulador clásico Nokia 3310 de píxeles',
+    },
+  ]
+    .filter((img) => existsSync(resolve(rootImgDir, img.file)))
+    .map(
+      (img) => `    <image:image>
+      <image:loc>${SITE_CONFIG.siteUrl}/images/${img.file}</image:loc>
+      <image:caption>${img.caption}</image:caption>
+    </image:image>`,
+    );
+
+  if (homeImgs.length > 0) {
+    extraEntries.push(`  <url>
+    <loc>${SITE_CONFIG.siteUrl}/</loc>
+${homeImgs.join('\n')}
+  </url>`);
+  }
+
   if (existsSync(resolve(rootImgDir, 'snake-2-jugadores-duelo.avif'))) {
     extraEntries.push(`  <url>
     <loc>${SITE_CONFIG.siteUrl}/snake-2-jugadores/</loc>

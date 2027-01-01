@@ -51,6 +51,16 @@ const homeJsonLd = [
     name: 'Jugar Snake Online Gratis: Juego de la Serpiente (22 Modos)',
     url: `${SITE_CONFIG.siteUrl}/`,
     inLanguage: 'es-ES',
+    primaryImageOfPage: {
+      '@type': 'ImageObject',
+      url: `${SITE_CONFIG.siteUrl}/images/serp-thumb-jugarsnake.png`,
+      width: 800,
+      height: 800,
+    },
+    image: [
+      `${SITE_CONFIG.siteUrl}/images/serp-thumb-jugarsnake.png`,
+      `${SITE_CONFIG.siteUrl}/images/og-jugarsnake-gameplay.png`,
+    ],
   },
   {
     '@type': 'VideoGame',
@@ -65,6 +75,10 @@ const homeJsonLd = [
       'Snake online',
     ],
     url: `${SITE_CONFIG.siteUrl}/`,
+    image: [
+      `${SITE_CONFIG.siteUrl}/images/serp-thumb-jugarsnake.png`,
+      `${SITE_CONFIG.siteUrl}/images/og-jugarsnake-gameplay.png`,
+    ],
     description:
       'Juego de la serpiente (culebrita) gratis en español con 22 modos sin mods, reto diario, modo para dos jugadores y funcionamiento sin conexión.',
     genre: 'Arcade',
