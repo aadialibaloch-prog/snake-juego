@@ -18,9 +18,9 @@ export function GET() {
   const extraEntries: string[] = [];
   const homeImgs = [
     {
-      file: 'serp-thumb-jugarsnake.png',
+      file: 'serp-snake-clasico-1x1.png',
       caption:
-        'Jugar Snake online gratis: collage real con modo Clásico, Nokia 3310, Portales y 2 Jugadores',
+        'Jugar Snake online gratis: serpiente Chispa con manzana roja y estrella dorada en tablero clásico',
     },
     {
       file: 'og-jugarsnake-gameplay.png',
@@ -88,6 +88,10 @@ ${trucosImgs.join('\n')}
   }
 
   const nokiaImgs = [
+    {
+      file: 'serp-snake-nokia-1x1.png',
+      caption: 'Snake Nokia 3310 clásico con serpiente de píxeles en pantalla LCD verde lima',
+    },
     {
       file: 'snake-nokia-3310-lcd.avif',
       caption: 'Captura real del emulador Nokia 3310 Snake II con pantalla LCD verde lima',
